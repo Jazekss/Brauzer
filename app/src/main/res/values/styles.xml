@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- WebView konteksta tēmas: nosaka lapām prefers-color-scheme (gaišs/tumšs) -->
+    <style name="Web.Light" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Web.Dark" parent="android:Theme.Material.NoActionBar" />
+</resources>

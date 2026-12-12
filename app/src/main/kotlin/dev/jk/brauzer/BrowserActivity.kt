@@ -1,0 +1,928 @@
+package dev.jk.brauzer
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.DownloadManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Environment
+import android.os.Message
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.ContextThemeWrapper
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
+import android.webkit.URLUtil
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.PopupWindow
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
+import androidx.webkit.ProfileStore
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import org.json.JSONObject
+
+class BrowserActivity : Activity() {
+
+    lateinit var prefs: Prefs
+    private val stores = HashMap<Mode, Store>()
+    fun store(m: Mode): Store = stores.getOrPut(m) { Store(applicationContext, m).also { it.pruneHistory(30) } }
+
+    var mode = Mode.NORMAL
+    val tabs = hashMapOf(Mode.NORMAL to ArrayList<Tab>(), Mode.SECRET to ArrayList())
+    private val loaded = HashSet<Mode>()
+    private val current = HashMap<Mode, Tab?>()
+    val cur: Tab? get() = current[mode]
+
+    private val multiProfile by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }
+    private val msgListener by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) }
+
+    lateinit var net: NetMonitor
+    @Volatile var liteActive = false
+
+    // ---- skati ----
+    lateinit var root: FrameLayout
+    private lateinit var column: LinearLayout
+    private lateinit var webHolder: FrameLayout
+    lateinit var bar: LinearLayout
+    private lateinit var fieldBox: LinearLayout
+    private lateinit var siteIcon: ImageView
+    lateinit var address: EditText
+    private lateinit var tabsBtn: TextView
+    private lateinit var menuBtn: ImageView
+    private lateinit var progress: ProgressBar
+    private lateinit var suggestBox: LinearLayout
+    private lateinit var promptBox: LinearLayout
+
+    var pal: Palette = Palette.of(Mode.NORMAL, false, false)
+    var popup: PopupWindow? = null
+    /** Atvērts pilnekrāna panelis (vēsture, cilnes, ...) – aizveras ar "atpakaļ". */
+    var panel: View? = null
+    private var customView: View? = null
+    private var customCallback: WebChromeClient.CustomViewCallback? = null
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+
+    private lateinit var uaMobile: String
+    private lateinit var uaDesktop: String
+
+    companion object {
+        const val NEWTAB = "file:///android_asset/newtab.html"
+        const val MAX_LIVE = 4
+        const val HOLD_MS = 3000L
+        private const val REQ_FILE = 41
+    }
+
+    // ================= Dzīves cikls =================
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        prefs = Prefs(this)
+        Blocker.load(this)
+
+        val def = WebSettings.getDefaultUserAgent(this)
+        uaMobile = def.replace("; wv", "").replace(Regex("Version/\\d+\\.\\d+ "), "")
+        uaDesktop = uaMobile.replace(Regex("\\(Linux; Android[^)]*\\)"), "(X11; Linux x86_64)").replace(" Mobile", "")
+
+        // Inkognito profili nekad nepārdzīvo aplikācijas restartu
+        if (multiProfile) Mode.entries.forEach { m -> runCatching { ProfileStore.getInstance().deleteProfile(m.incognitoProfile) } }
+
+        buildUi()
+        setupEdgeToEdge()
+
+        net = NetMonitor(this) { updateLite() }
+        net.start()
+        updateLite()
+
+        // Vienmēr startē parastajā režīmā
+        loadMode(Mode.NORMAL)
+        applyTheme()
+        if (!handleIntent(intent)) {
+            val list = tabs[Mode.NORMAL]!!
+            if (list.isEmpty()) newTab(null, false) else showTab(current[Mode.NORMAL] ?: list.last())
+        }
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { handleBack() }
+        }
+        if (!multiProfile) toast("Šī WebView versija neatbalsta atsevišķus profilus – atjauno Android System WebView")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(i: Intent?): Boolean {
+        i ?: return false
+        val url = when (i.action) {
+            Intent.ACTION_VIEW -> i.dataString
+            Intent.ACTION_WEB_SEARCH -> i.getStringExtra("query")?.let { resolve(it) }
+            else -> null
+        } ?: return false
+        newTab(url, cur?.incognito == true)
+        return true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        cur?.web?.onPause()
+        saveAll()
+        flushCookies()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        cur?.web?.onResume()
+    }
+
+    override fun onDestroy() {
+        net.stop()
+        tabs.values.flatten().forEach { it.web?.destroy(); it.web = null }
+        super.onDestroy()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (prefs.theme == 0) applyTheme(rebuildWebs = true)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() { handleBack() }
+
+    fun handleBack() {
+        val t = cur
+        when {
+            customView != null -> customCallback?.onCustomViewHidden()
+            popup?.isShowing == true -> popup?.dismiss()
+            panel != null -> closePanel()
+            address.hasFocus() -> address.clearFocus()
+            t?.web?.canGoBack() == true -> t.web!!.goBack()
+            t?.parent != null && tabs[mode]!!.contains(t.parent!!) -> { val p = t.parent!!; closeTab(t); showTab(p) }
+            else -> moveTaskToBack(true)
+        }
+    }
+
+    // ================= UI =================
+
+    @SuppressLint("SetTextI18n")
+    private fun buildUi() {
+        root = FrameLayout(this)
+        column = column()
+        root.addView(column, FrameLayout.LayoutParams(-1, -1))
+
+        webHolder = FrameLayout(this)
+        column.addView(webHolder, lp(h = 0, weight = 1f))
+
+        promptBox = column().apply { visibility = View.GONE }
+        column.addView(promptBox, lp())
+
+        suggestBox = column().apply { visibility = View.GONE }
+        column.addView(suggestBox, lp())
+
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100; visibility = View.INVISIBLE
+        }
+        column.addView(progress, lp(h = dp(2)))
+
+        bar = row().apply { setPadding(dp(8), dp(6), dp(4), dp(6)) }
+        column.addView(bar, lp())
+
+        fieldBox = row().apply { setPadding(dp(10), 0, dp(4), 0) }
+        siteIcon = ImageView(this).apply { setImageResource(R.drawable.ic_search) }
+        fieldBox.addView(siteIcon, LinearLayout.LayoutParams(dp(18), dp(18)))
+        address = EditText(this).apply {
+            background = null
+            setSingleLine()
+            textSize = 15f
+            hint = "Meklē vai ieraksti adresi"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
+            setSelectAllOnFocus(true)
+            setPadding(dp(8), dp(9), dp(4), dp(9))
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        }
+        fieldBox.addView(address, lp(0, -2, 1f))
+        bar.addView(fieldBox, lp(0, dp(42), 1f))
+
+        tabsBtn = label("1", 0, 13f, bold = true).apply {
+            gravity = Gravity.CENTER
+            isClickable = true
+        }
+        val tabsWrap = FrameLayout(this).apply {
+            addView(tabsBtn, FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+            setOnClickListener { openTabs() }
+        }
+        tabsBtn.setOnClickListener { openTabs() }
+        bar.addView(tabsWrap, LinearLayout.LayoutParams(dp(44), dp(44)).apply { leftMargin = dp(4) })
+
+        menuBtn = iconView(R.drawable.ic_menu, 0)
+        menuBtn.setOnClickListener { openMenu() }
+        bar.addView(menuBtn)
+
+        address.setOnEditorActionListener { _, id, ev ->
+            if (id == EditorInfo.IME_ACTION_GO || (ev?.keyCode == KeyEvent.KEYCODE_ENTER && ev.action == KeyEvent.ACTION_DOWN)) {
+                go(address.text.toString()); true
+            } else false
+        }
+        address.setOnFocusChangeListener { _, has ->
+            if (has) {
+                val u = cur?.url ?: ""
+                address.setText(if (isInternal(u)) "" else u)
+                address.selectAll()
+                showSuggestions(address.text.toString())
+            } else {
+                hideKeyboard()
+                suggestBox.visibility = View.GONE
+                updateBar()
+            }
+        }
+        address.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) { if (address.hasFocus()) showSuggestions(s.toString()) }
+        })
+
+        setContentView(root)
+    }
+
+    private fun setupEdgeToEdge() {
+        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
+        else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        }
+        root.setOnApplyWindowInsetsListener { v, ins ->
+            if (customView != null) { v.setPadding(0, 0, 0, 0); return@setOnApplyWindowInsetsListener ins }
+            if (Build.VERSION.SDK_INT >= 30) {
+                val s = ins.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                val ime = ins.getInsets(WindowInsets.Type.ime())
+                v.setPadding(s.left, s.top, s.right, maxOf(s.bottom, ime.bottom))
+            } else {
+                @Suppress("DEPRECATION")
+                v.setPadding(ins.systemWindowInsetLeft, ins.systemWindowInsetTop, ins.systemWindowInsetRight, ins.systemWindowInsetBottom)
+            }
+            // Atstarpes jau ņemtas vērā ar padding – WebView tās nedrīkst saņemt vēlreiz
+            // (citādi lapas pievieno tukšu safe-area joslu apakšā).
+            if (Build.VERSION.SDK_INT >= 30) WindowInsets.CONSUMED
+            else @Suppress("DEPRECATION") ins.consumeSystemWindowInsets()
+        }
+    }
+
+    fun isDark(): Boolean = when (prefs.theme) {
+        1 -> false
+        2 -> true
+        else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    }
+
+    /** Pārkrāso visu atbilstoši režīmam (parastais / slepenais / inkognito) un tēmai. */
+    fun applyTheme(rebuildWebs: Boolean = false) {
+        val incog = cur?.incognito == true
+        val newPal = Palette.of(mode, incog, isDark())
+        val darkChanged = newPal.dark != pal.dark
+        pal = newPal
+        root.setBackgroundColor(pal.bar)
+        webHolder.setBackgroundColor(pal.bg)
+        bar.setBackgroundColor(pal.bar)
+        fieldBox.background = rounded(pal.field, dp(21).toFloat(), 1, pal.divider)
+        address.setTextColor(pal.text)
+        address.setHintTextColor(pal.dim)
+        address.highlightColor = withAlpha(pal.accent, 0x55)
+        tabsBtn.setTextColor(pal.text)
+        tabsBtn.background = rounded(0, dp(6).toFloat(), dp(2), pal.text)
+        (tabsBtn.parent as View).background = ripple(0, withAlpha(pal.text, 0x30), dp(22).toFloat())
+        menuBtn.imageTintList = ColorStateList.valueOf(pal.text)
+        menuBtn.background = ripple(0, withAlpha(pal.text, 0x30), dp(22).toFloat())
+        progress.progressTintList = ColorStateList.valueOf(pal.accent)
+        progress.progressBackgroundTintList = ColorStateList.valueOf(0)
+        suggestBox.setBackgroundColor(pal.bar)
+        promptBox.setBackgroundColor(pal.bar)
+
+        val light = !pal.dark
+        if (Build.VERSION.SDK_INT >= 30) {
+            val f = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (light) f else 0, f)
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (light)
+                window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            else window.decorView.systemUiVisibility and (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR).inv()
+        }
+
+        // Slepenajā režīmā un inkognito: aizliegt ekrānuzņēmumus un priekšskatījumu "Nesenajās lietotnēs"
+        if (mode == Mode.SECRET || incog) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+
+        // Lapu tumšā/gaišā shēma ir piesaistīta WebView kontekstam – mainoties, pārbūvējam dzīvos WebView
+        if (rebuildWebs || darkChanged) {
+            val c = cur
+            tabs.values.flatten().filter { it.web != null && it !== c }.forEach { sleepTab(it) }
+            if (c?.web != null && (c.web!!.context as? ContextThemeWrapper)?.let { webIsDark(it) != pal.dark } == true) {
+                sleepTab(c); showTab(c)
+            }
+        }
+        updateBar()
+    }
+
+    private fun webIsDark(ctx: Context): Boolean {
+        val a = ctx.obtainStyledAttributes(intArrayOf(android.R.attr.isLightTheme))
+        val light = a.getBoolean(0, true); a.recycle()
+        return !light
+    }
+
+    fun updateBar() {
+        val t = cur ?: return
+        if (!address.hasFocus()) {
+            address.setText(displayUrl(t.url))
+        }
+        val icon = when {
+            liteActive -> R.drawable.ic_bolt
+            t.incognito -> R.drawable.ic_incognito
+            t.url.startsWith("https://") -> R.drawable.ic_lock
+            isInternal(t.url) -> R.drawable.ic_search
+            else -> R.drawable.ic_globe
+        }
+        siteIcon.setImageResource(icon)
+        siteIcon.imageTintList = ColorStateList.valueOf(if (liteActive) pal.accent else pal.dim)
+        val group = tabs[mode]!!.count { it.incognito == t.incognito }
+        tabsBtn.text = if (group > 99) ":D" else group.toString()
+        progress.progress = t.progress
+        progress.visibility = if (t.progress in 1..99) View.VISIBLE else View.INVISIBLE
+    }
+
+    private fun displayUrl(u: String): String {
+        if (isInternal(u)) return ""
+        val uri = Uri.parse(u)
+        val host = uri.host ?: return u
+        return host.removePrefix("www.")
+    }
+
+    fun isInternal(u: String) = u.isEmpty() || u.startsWith(NEWTAB) || u == "about:blank"
+
+    // ================= Adreses josla =================
+
+    fun resolve(input: String): String {
+        val t = input.trim()
+        if (t.isEmpty()) return NEWTAB
+        if (t.contains(' ')) return prefs.searchUrl(t)
+        if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(t) || t.startsWith("about:") || t.startsWith("data:")) return t
+        if (Regex("^(localhost|\\d{1,3}(\\.\\d{1,3}){3})(:\\d+)?(/.*)?$").matches(t)) return "http://$t"
+        if (Regex("^[\\w-]+(\\.[\\w-]+)+(:\\d+)?([/?#].*)?$").matches(t) && !t.endsWith(".")) return "https://$t"
+        return prefs.searchUrl(t)
+    }
+
+    fun go(input: String) {
+        val url = resolve(input)
+        address.clearFocus()
+        val t = cur ?: run { newTab(url, false); return }
+        load(t, url)
+    }
+
+    fun load(t: Tab, url: String) {
+        t.url = url
+        val w = t.web
+        if (w == null) { t.state = null; if (t === cur) showTab(t) }
+        else w.loadUrl(url)
+        if (t === cur) updateBar()
+    }
+
+    private fun showSuggestions(q: String) {
+        suggestBox.removeAllViews()
+        val text = q.trim()
+        if (text.isEmpty() && cur?.incognito == true) { suggestBox.visibility = View.GONE; return }
+        val items = if (cur?.incognito == true) emptyList() else store(mode).suggest(text, if (text.isEmpty()) 5 else 6)
+        if (text.isNotEmpty()) {
+            val target = resolve(text)
+            val isSearch = target == prefs.searchUrl(text)
+            suggestBox.addView(suggestRow(if (isSearch) R.drawable.ic_search else R.drawable.ic_globe,
+                if (isSearch) "Meklēt: $text" else text, if (isSearch) null else "Atvērt") { go(text) })
+        }
+        items.forEach { h -> suggestBox.addView(suggestRow(R.drawable.ic_history, h.title.ifBlank { h.url }, h.url) { go(h.url) }) }
+        suggestBox.visibility = if (suggestBox.childCount > 0) View.VISIBLE else View.GONE
+    }
+
+    private fun suggestRow(icon: Int, title: String, sub: String?, onClick: () -> Unit): View {
+        val r = row().apply {
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            background = ripple(0, withAlpha(pal.text, 0x22))
+            setOnClickListener { onClick() }
+        }
+        r.addView(ImageView(this).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(pal.dim) },
+            LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(14) })
+        val col = column()
+        col.addView(label(title, pal.text, 14f))
+        if (sub != null) col.addView(label(sub, pal.dim, 12f))
+        r.addView(col, lp(0, -2, 1f))
+        return r
+    }
+
+    fun hideKeyboard() {
+        getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(address.windowToken, 0)
+    }
+
+    fun focusAddress() {
+        address.requestFocus()
+        address.post { getSystemService(InputMethodManager::class.java)?.showSoftInput(address, InputMethodManager.SHOW_IMPLICIT) }
+    }
+
+    // ================= Režīmi =================
+
+    private fun loadMode(m: Mode) {
+        if (!loaded.add(m)) return
+        val (saved, idx) = store(m).loadTabs()
+        val list = tabs[m]!!
+        saved.forEach { list += Tab(m, false, it.url, it.title, it.desktop) }
+        current[m] = list.getOrNull(idx) ?: list.lastOrNull()
+    }
+
+    /** Pārslēdz parasto <-> slepeno režīmu. Abu režīmu cilnes paliek atvērtas. */
+    fun switchMode() {
+        popup?.dismiss()
+        saveTabs(mode)
+        cur?.web?.let { it.onPause(); webHolder.removeView(it) }
+        mode = mode.other()
+        loadMode(mode)
+        val list = tabs[mode]!!
+        val t = current[mode] ?: list.lastOrNull()
+        if (t == null) newTab(null, false, focus = false) else showTab(t)
+        applyTheme()
+        if (panel?.tag == "tabs") { closePanel(); openTabs() } else closePanel()
+    }
+
+    // ================= Cilnes =================
+
+    fun newTab(url: String?, incognito: Boolean, focus: Boolean = url == null, parent: Tab? = null): Tab {
+        val t = Tab(mode, incognito, url ?: NEWTAB, "", prefs.desktopDefault)
+        t.parent = parent
+        val list = tabs[mode]!!
+        val c = cur
+        val at = if (c != null && list.contains(c)) list.indexOf(c) + 1 else list.size
+        list.add(at, t)
+        showTab(t)
+        if (focus) focusAddress()
+        return t
+    }
+
+    fun showTab(t: Tab) {
+        val prev = cur
+        if (prev !== t) prev?.web?.let { it.onPause(); webHolder.removeView(it) }
+        current[t.base] = t
+        t.lastUsed = System.currentTimeMillis()
+        val w = t.web ?: createWeb(t).also { w ->
+            t.web = w
+            val st = t.state
+            if (st != null && w.restoreState(st) != null) { t.state = null }
+            else w.loadUrl(t.url.ifEmpty { NEWTAB }.let { if (it == NEWTAB) newtabUrl(t) else it })
+        }
+        if (w.parent !== webHolder) { (w.parent as? ViewGroup)?.removeView(w); webHolder.addView(w, FrameLayout.LayoutParams(-1, -1)) }
+        w.onResume()
+        trimLive()
+        if (prev?.incognito != t.incognito || prev?.base != t.base) applyTheme() else updateBar()
+    }
+
+    private fun newtabUrl(t: Tab) = NEWTAB + when { t.incognito -> "#incog"; t.base == Mode.SECRET -> "#secret"; else -> "" }
+
+    /** Atstāj dzīvus tikai MAX_LIVE WebView; pārējos iemidzina (saglabā vēsturi, atbrīvo RAM). */
+    private fun trimLive() {
+        val live = tabs.values.flatten().filter { it.web != null && it !== cur }.sortedByDescending { it.lastUsed }
+        live.drop(MAX_LIVE - 1).forEach { sleepTab(it) }
+    }
+
+    fun sleepTab(t: Tab) {
+        val w = t.web ?: return
+        val b = Bundle()
+        if (w.saveState(b) != null) t.state = b
+        t.url = w.url ?: t.url
+        (w.parent as? ViewGroup)?.removeView(w)
+        w.stopLoading()
+        w.destroy()
+        t.web = null
+    }
+
+    fun closeTab(t: Tab) {
+        val list = tabs[t.base]!!
+        val idx = list.indexOf(t)
+        if (idx < 0) return
+        list.removeAt(idx)
+        t.web?.let { webHolder.removeView(it); it.stopLoading(); it.destroy() }
+        t.web = null
+        tabs.values.flatten().filter { it.parent === t }.forEach { it.parent = null }
+        if (t.incognito && list.none { it.incognito }) wipeIncognito(t.base)
+        if (current[t.base] === t) {
+            current[t.base] = null
+            if (t.base == mode) {
+                val same = list.filter { it.incognito == t.incognito }
+                val next = same.getOrNull(minOf(idx, same.size - 1).coerceAtLeast(0))
+                    ?: list.lastOrNull { !it.incognito } ?: list.lastOrNull()
+                if (next != null) showTab(next) else newTab(null, false, focus = false)
+            }
+        } else updateBar()
+        saveTabs(t.base)
+    }
+
+    fun closeAll(incognito: Boolean) {
+        tabs[mode]!!.filter { it.incognito == incognito }.toList().forEach { closeTab(it) }
+    }
+
+    private fun wipeIncognito(m: Mode) {
+        if (!multiProfile) return
+        root.postDelayed({
+            if (tabs[m]!!.none { it.incognito }) runCatching { ProfileStore.getInstance().deleteProfile(m.incognitoProfile) }
+        }, 600)
+    }
+
+    fun saveTabs(m: Mode) {
+        if (m !in loaded) return
+        val list = tabs[m]!!.filter { !it.incognito }
+        list.forEach { t -> t.web?.url?.let { t.url = it }; t.web?.title?.let { if (it.isNotBlank()) t.title = it } }
+        val c = current[m]
+        store(m).saveTabs(list.map { SavedTab(it.url, it.title, it.desktop) }, list.indexOf(c).coerceAtLeast(0))
+    }
+
+    private fun saveAll() = loaded.forEach { saveTabs(it) }
+
+    private fun profileName(t: Tab) = if (t.incognito) t.base.incognitoProfile else t.base.profile
+
+    fun cookies(t: Tab): CookieManager =
+        if (multiProfile) ProfileStore.getInstance().getOrCreateProfile(profileName(t)).cookieManager
+        else CookieManager.getInstance()
+
+    private fun flushCookies() {
+        runCatching { loaded.forEach { m -> cookies(Tab(m, false, "", "", false)).flush() } }
+    }
+
+    fun clearSiteData(m: Mode) {
+        val t = Tab(m, false, "", "", false)
+        cookies(t).removeAllCookies(null)
+        if (multiProfile) ProfileStore.getInstance().getOrCreateProfile(m.profile).webStorage.deleteAllData()
+        else android.webkit.WebStorage.getInstance().deleteAllData()
+        tabs[m]!!.firstOrNull { it.web != null }?.web?.clearCache(true)
+            ?: cur?.web?.takeIf { cur?.base == m }?.clearCache(true)
+    }
+
+    // ================= WebView =================
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createWeb(t: Tab): WebView {
+        val dark = t.incognito || isDark()
+        val ctx = ContextThemeWrapper(this, if (dark) R.style.Web_Dark else R.style.Web_Light)
+        val w = WebView(ctx)
+        if (multiProfile) WebViewCompat.setProfile(w, profileName(t))
+        w.setBackgroundColor(Palette.of(t.base, t.incognito, dark).bg)
+        w.isVerticalScrollBarEnabled = false
+        applySettings(w, t)
+        // Slepenajā režīmā / inkognito sistēmas Autofill (Google u.c.) neredz šīs lapas
+        w.importantForAutofill = if (t.base == Mode.SECRET || t.incognito) View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        else View.IMPORTANT_FOR_AUTOFILL_AUTO
+
+        w.webViewClient = Client(t)
+        w.webChromeClient = Chrome(t)
+        w.setDownloadListener { url, ua, cd, mime, _ -> download(t, url, ua, cd, mime) }
+        if (msgListener) {
+            WebViewCompat.addWebMessageListener(w, "BzPw", setOf("*")) { view, msg, origin, isMain, _ ->
+                if (isMain) onPwMessage(t, view, msg.data ?: "", origin)
+            }
+        }
+        return w
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    fun applySettings(w: WebView, t: Tab) {
+        val s = w.settings
+        s.javaScriptEnabled = prefs.javascript
+        s.domStorageEnabled = true
+        s.loadWithOverviewMode = true
+        s.useWideViewPort = true
+        s.builtInZoomControls = true
+        s.displayZoomControls = false
+        s.setSupportZoom(true)
+        s.setSupportMultipleWindows(true)
+        s.javaScriptCanOpenWindowsAutomatically = false
+        s.mediaPlaybackRequiresUserGesture = true
+        s.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        s.allowFileAccess = false
+        s.allowContentAccess = false
+        s.offscreenPreRaster = false
+        s.userAgentString = if (t.desktop) uaDesktop else uaMobile
+        s.cacheMode = if (liteActive || net.offline) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST))
+            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, emptySet())
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING))
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(s, prefs.darkPages)
+    }
+
+    fun applySettingsAll() = tabs.values.flatten().forEach { t -> t.web?.let { applySettings(it, t) } }
+
+    fun updateLite() {
+        val a = prefs.lite || (prefs.liteAuto && net.slow)
+        val changed = a != liteActive
+        liteActive = a
+        tabs.values.flatten().forEach { t ->
+            t.web?.settings?.cacheMode = if (a || net.offline) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
+        }
+        if (changed && prefs.liteAuto && !prefs.lite) toast(if (a) "Lēns internets – ieslēgts taupības režīms" else "Taupības režīms izslēgts")
+        if (::bar.isInitialized) updateBar()
+    }
+
+    fun toggleDesktop(t: Tab) {
+        t.desktop = !t.desktop
+        t.web?.let { applySettings(it, t); it.reload() }
+    }
+
+    private inner class Client(val t: Tab) : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+            val u = req.url
+            return when (u.scheme?.lowercase()) {
+                "http", "https", "about", "data", "blob", "file", "javascript" -> false
+                "intent" -> {
+                    runCatching {
+                        val i = Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME)
+                        i.addCategory(Intent.CATEGORY_BROWSABLE); i.component = null; i.selector = null
+                        try { startActivity(i) } catch (_: ActivityNotFoundException) {
+                            i.getStringExtra("browser_fallback_url")?.let { view.loadUrl(it) }
+                        }
+                    }
+                    true
+                }
+                else -> {
+                    if (req.hasGesture()) runCatching { startActivity(Intent(Intent.ACTION_VIEW, u)) }
+                        .onFailure { toast("Nav lietotnes šai saitei") }
+                    true
+                }
+            }
+        }
+
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            t.url = url; t.blocked = 0; t.pwAskedFor = null
+            if (t === cur) updateBar()
+        }
+
+        override fun onPageFinished(view: WebView, url: String) {
+            t.url = url
+            view.title?.let { if (it.isNotBlank() && !isInternal(url)) t.title = it }
+            if (t.desktop) view.evaluateJavascript(DESKTOP_JS, null)
+            injectPw(view)
+            if (t === cur) updateBar()
+        }
+
+        override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
+            t.url = url
+            if (!t.incognito && !isReload && !isInternal(url) && !url.startsWith("data:"))
+                store(t.base).addHistory(url, view.title ?: "")
+            if (t === cur) updateBar()
+        }
+
+        override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? {
+            val r = Blocker.filter(req, prefs.adBlock, liteActive, prefs.liteNoImages)
+            if (r != null) t.blocked++
+            return r
+        }
+
+        override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+            if (t.web === view) {
+                (view.parent as? ViewGroup)?.removeView(view)
+                view.destroy(); t.web = null; t.state = null
+                if (t === cur) showTab(t)
+            }
+            return true
+        }
+    }
+
+    private inner class Chrome(val t: Tab) : WebChromeClient() {
+        override fun onProgressChanged(view: WebView, p: Int) {
+            t.progress = p
+            if (p >= 60) injectPw(view)
+            if (t === cur) {
+                progress.progress = p
+                progress.visibility = if (p in 1..99) View.VISIBLE else View.INVISIBLE
+            }
+        }
+
+        override fun onReceivedTitle(view: WebView, title: String?) {
+            if (title.isNullOrBlank()) return
+            val u = view.url ?: return
+            if (isInternal(u)) return
+            t.title = title
+            if (!t.incognito) store(t.base).updateHistoryTitle(u, title)
+        }
+
+        override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+            if (!isUserGesture) return false // uznirstošos logus bez lietotāja klikšķa bloķējam
+            if (t.base != mode) return false
+            val nt = Tab(t.base, t.incognito, "", "", t.desktop).apply { parent = t }
+            val w = createWeb(nt)
+            nt.web = w
+            val list = tabs[mode]!!
+            list.add(list.indexOf(t) + 1, nt)
+            (resultMsg.obj as WebView.WebViewTransport).webView = w
+            resultMsg.sendToTarget()
+            showTab(nt)
+            return true
+        }
+
+        override fun onCloseWindow(window: WebView) {
+            tabs.values.flatten().firstOrNull { it.web === window }?.let { closeTab(it) }
+        }
+
+        override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+            if (customView != null) { callback.onCustomViewHidden(); return }
+            customView = view; customCallback = callback
+            view.setBackgroundColor(0xFF000000.toInt())
+            root.addView(view, FrameLayout.LayoutParams(-1, -1))
+            root.setPadding(0, 0, 0, 0)
+            if (Build.VERSION.SDK_INT >= 30) window.insetsController?.let {
+                it.hide(WindowInsets.Type.systemBars())
+                it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+
+        override fun onHideCustomView() {
+            customView?.let { root.removeView(it) }
+            customView = null; customCallback = null
+            if (Build.VERSION.SDK_INT >= 30) window.insetsController?.show(WindowInsets.Type.systemBars())
+            root.requestApplyInsets()
+        }
+
+        override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+            fileCallback?.onReceiveValue(null)
+            fileCallback = cb
+            return try {
+                @Suppress("DEPRECATION")
+                startActivityForResult(params.createIntent(), REQ_FILE); true
+            } catch (_: Exception) { fileCallback = null; false }
+        }
+
+        override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
+
+        override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+            callback.invoke(origin, false, false)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_FILE) {
+            fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+            fileCallback = null
+        }
+    }
+
+    // ================= Lejupielādes =================
+
+    private fun download(t: Tab, url: String, ua: String?, cd: String?, mime: String?) {
+        if (!url.startsWith("http")) { toast("Šo failu nevar lejupielādēt"); return }
+        runCatching {
+            val name = URLUtil.guessFileName(url, cd, mime)
+            val req = DownloadManager.Request(Uri.parse(url))
+                .setMimeType(mime)
+                .setTitle(name)
+                .addRequestHeader("User-Agent", ua ?: uaMobile)
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
+            cookies(t).getCookie(url)?.let { req.addRequestHeader("Cookie", it) }
+            val id = getSystemService(DownloadManager::class.java).enqueue(req)
+            if (!t.incognito) store(t.base).addDownload(id, name, url)
+            toast("Lejupielādē: $name")
+        }.onFailure { toast("Lejupielāde neizdevās") }
+    }
+
+    // ================= Paroles =================
+
+    private fun injectPw(view: WebView) {
+        if (msgListener && prefs.javascript) view.evaluateJavascript(PW_JS, null)
+    }
+
+    private fun onPwMessage(t: Tab, view: WebView, data: String, origin: Uri) {
+        val host = origin.host ?: return
+        if (origin.scheme != "https" && host != "localhost") return
+        val o = runCatching { JSONObject(data) }.getOrNull() ?: return
+        when (o.optString("t")) {
+            "save" -> {
+                if (!prefs.savePasswords || t.incognito) return
+                val user = o.optString("u").take(200)
+                val pass = o.optString("p").take(500)
+                if (pass.isEmpty()) return
+                val st = store(t.base)
+                if (st.passwordsFor(host).any { it.user == user && it.pass == pass }) return
+                showSavePrompt(t, host, user, pass)
+            }
+            "need" -> {
+                val cur = view.url?.let { Uri.parse(it).host }
+                if (cur != host || t.pwAskedFor == view.url) return
+                t.pwAskedFor = view.url
+                val creds = store(t.base).passwordsFor(host)
+                when {
+                    creds.size == 1 -> fillPw(view, creds[0])
+                    creds.size > 1 -> {
+                        AlertDialog.Builder(this, dialogTheme())
+                            .setTitle("Pieteikties vietnē $host")
+                            .setItems(creds.map { it.user.ifEmpty { "(bez lietotājvārda)" } }.toTypedArray()) { _, i -> fillPw(view, creds[i]) }
+                            .setNegativeButton("Atcelt", null)
+                            .show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun fillPw(view: WebView, c: Credential) {
+        view.evaluateJavascript("window.__bzFill&&window.__bzFill(${JSONObject.quote(c.user)},${JSONObject.quote(c.pass)})", null)
+    }
+
+    private fun showSavePrompt(t: Tab, host: String, user: String, pass: String) {
+        promptBox.removeAllViews()
+        val r = row().apply { setPadding(dp(14), dp(10), dp(8), dp(10)) }
+        r.addView(ImageView(this).apply { setImageResource(R.drawable.ic_key); imageTintList = ColorStateList.valueOf(pal.accent) },
+            LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(12) })
+        val col = column()
+        col.addView(label("Saglabāt paroli?", pal.text, 14f, bold = true))
+        col.addView(label(if (user.isNotEmpty()) "$user · $host" else host, pal.dim, 12f))
+        r.addView(col, lp(0, -2, 1f))
+        val no = label("Nē", pal.dim, 14f).apply {
+            setPadding(dp(12), dp(8), dp(12), dp(8)); background = ripple(0, withAlpha(pal.text, 0x22), dp(8).toFloat())
+            setOnClickListener { promptBox.visibility = View.GONE }
+        }
+        val yes = label("Saglabāt", pal.accent, 14f, bold = true).apply {
+            setPadding(dp(12), dp(8), dp(12), dp(8)); background = ripple(0, withAlpha(pal.accent, 0x33), dp(8).toFloat())
+            setOnClickListener {
+                store(t.base).savePassword(host, user, pass)
+                promptBox.visibility = View.GONE
+                toast("Parole saglabāta")
+            }
+        }
+        r.addView(no); r.addView(yes)
+        promptBox.addView(hline(this, pal.divider))
+        promptBox.addView(r)
+        promptBox.visibility = View.VISIBLE
+        val stamp = System.nanoTime().also { promptBox.tag = it }
+        promptBox.postDelayed({ if (promptBox.tag == stamp) promptBox.visibility = View.GONE }, 20_000)
+    }
+
+    // ================= Palīgi =================
+
+    fun dialogTheme() = if (pal.dark) android.R.style.Theme_DeviceDefault_Dialog_Alert
+    else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
+
+    fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+
+    fun share(t: Tab) {
+        if (isInternal(t.url)) return
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"; putExtra(Intent.EXTRA_TEXT, t.url); putExtra(Intent.EXTRA_SUBJECT, t.title)
+        }, null))
+    }
+
+}
+
+private const val DESKTOP_JS =
+    "(function(){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');})()"
+
+/** Paroļu pārvaldnieka lapas skripts: pamana pieteikšanos un aizpilda laukus. Ziņo tikai caur BzPw (galvenais rāmis). */
+private const val PW_JS = """(function(){if(window.__bz)return;window.__bz=1;if(typeof BzPw==='undefined')return;
+function vis(e){return e.offsetWidth>0||e.offsetHeight>0}
+function userFor(p){var r=p.form||document;var ins=r.querySelectorAll('input');var u=null;for(var i=0;i<ins.length;i++){var e=ins[i];if(e===p)break;var t=(e.getAttribute('type')||'text').toLowerCase();if((t==='text'||t==='email'||t==='tel')&&vis(e))u=e;}return u}
+var last='';
+function grab(){var ps=document.querySelectorAll('input[type=password]');for(var i=0;i<ps.length;i++){var p=ps[i];if(!p.value)continue;var u=userFor(p);var uv=u?u.value:'';var k=uv+'\n'+p.value;if(k===last)return;last=k;BzPw.postMessage(JSON.stringify({t:'save',u:uv,p:p.value}));return}}
+document.addEventListener('submit',function(){grab()},true);
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button,input[type=submit]'):null;if(!b)return;var ty=(b.getAttribute('type')||'submit').toLowerCase();if(ty==='submit')setTimeout(grab,0)},true);
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.type==='password')grab()},true);
+window.addEventListener('pagehide',grab);
+function set(el,v){var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');d.set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
+window.__bzFill=function(u,p){var ps=document.querySelectorAll('input[type=password]');if(!ps.length)return;var pf=ps[0];var uf=userFor(pf);if(uf&&u&&!uf.value)set(uf,u);if(!pf.value)set(pf,p)};
+var asked=false,mo=null;function check(){if(!asked&&document.querySelector('input[type=password]')){asked=true;if(mo)mo.disconnect();BzPw.postMessage(JSON.stringify({t:'need'}))}}
+check();if(!asked){mo=new MutationObserver(check);mo.observe(document.documentElement,{childList:true,subtree:true})}
+})();"""
