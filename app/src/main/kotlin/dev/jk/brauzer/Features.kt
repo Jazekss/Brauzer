@@ -153,6 +153,7 @@ fun BrowserActivity.startPicker(t: Tab, fx: Float = -1f, fy: Float = -1f) {
 }
 
 fun BrowserActivity.stopPicker() {
+    pickerForWatch = false
     pickerTab?.web?.evaluateJavascript("window.__bzPick&&window.__bzPick.stop()", null)
     pickerTab = null
     pickerBox.visibility = View.GONE
@@ -169,7 +170,7 @@ private fun BrowserActivity.showPickerBox(sel: String?, n: Int) {
     pickerBox.setPadding(dp(14), dp(10), dp(10), dp(8))
     pickerBox.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(-dp(14), -dp(10), -dp(10), dp(8)) })
     if (sel == null) {
-        pickerBox.addView(label("Pieskaries elementam, ko paslēpt. Vari vilkt ar pirkstu.", p.text, 14f, lines = 2))
+        pickerBox.addView(label(if (pickerForWatch) "Pieskaries vietai, kurai sekot (cena, saraksts, teksts…)." else "Pieskaries elementam, ko paslēpt. Vari vilkt ar pirkstu.", p.text, 14f, lines = 2))
     } else {
         pickerBox.addView(label(sel, p.text, 13f, lines = 3).apply { typeface = Typeface.MONOSPACE })
         pickerBox.addView(label(if (n == 1) "Atbilst 1 elements" else "Atbilst $n elementi", p.dim, 12f).apply { setPadding(0, dp(2), 0, 0) })
@@ -194,6 +195,7 @@ private fun BrowserActivity.showPickerBox(sel: String?, n: Int) {
 private fun BrowserActivity.confirmPicker() {
     val t = pickerTab ?: return
     val w = t.web ?: return
+    if (pickerForWatch) { confirmWatchPicker(t, w); return }
     w.evaluateJavascript("window.__bzPick?window.__bzPick.done():''") { res ->
         pickerTab = null
         pickerBox.visibility = View.GONE

@@ -98,8 +98,17 @@ fun BrowserActivity.openMenu() {
         setOnClickListener { popup?.dismiss(); openTabs() }
     })
     box.addView(menuItem(R.drawable.ic_download, "Lejupielādes").apply { setOnClickListener { popup?.dismiss(); openDownloads() } })
+    box.addView(menuItem(R.drawable.ic_bookmark, "Lasīt vēlāk").apply { setOnClickListener { popup?.dismiss(); openSaved() } })
+    box.addView(menuItem(R.drawable.ic_eye, "Lapu sargi", badge = st.watches().count { it.unseen }.takeIf { it > 0 }?.let { "● $it" }).apply {
+        if (childCount > 2) (getChildAt(childCount - 1) as android.widget.TextView).setTextColor(p.accent)
+        setOnClickListener { popup?.dismiss(); openWatches() }
+    })
     if (!isInternal(t.url)) {
         box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(4), 0, dp(4)) })
+        box.addView(menuItem(R.drawable.ic_article, "Lasīšanas režīms").apply { setOnClickListener { popup?.dismiss(); openReaderFromPage(t) } })
+        box.addView(menuItem(R.drawable.ic_headphones, "Lasi man priekšā").apply { setOnClickListener { popup?.dismiss(); openReaderFromPage(t) { a -> openReader(a, t); readerPlayNow(a, t) } } })
+        if (!t.incognito) box.addView(menuItem(R.drawable.ic_bookmark, "Saglabāt lasīšanai vēlāk").apply { setOnClickListener { popup?.dismiss(); saveForLater(t) } })
+        box.addView(menuItem(R.drawable.ic_eye, "Sekot izmaiņām lapā").apply { setOnClickListener { popup?.dismiss(); startWatchPicker(t) } })
         box.addView(menuItem(R.drawable.ic_select, "Bloķēt elementu").apply { setOnClickListener { popup?.dismiss(); startPicker(t) } })
         val host = t.pageHost
         if (host != null && prefs.adBlock) {
@@ -187,6 +196,7 @@ fun BrowserActivity.openSettings() {
     box.addView(label("Ja tīkls lēns:", pal.dim, 13f).apply { setPadding(0, dp(10), 0, dp(4)) })
     box.addView(segmented(listOf("Jautāt", "Automātiski", "Neko"), prefs.liteAuto) { prefs.liteAuto = it; updateLite() })
     box.addView(checkRow("Taupīgajā režīmā neielādēt attēlus", prefs.liteNoImages) { prefs.liteNoImages = it })
+    box.addView(buttonRow("Datu patēriņš un mobilo datu limits" + (prefs.dataLimitMb.takeIf { it > 0 }?.let { " ($it MB)" } ?: "")) { popup?.dismiss(); openDataUsage() })
 
     box.addView(section("Pārlūkošana"))
     box.addView(switchRow("JavaScript", prefs.javascript) { prefs.javascript = it; applySettingsAll() })
@@ -196,6 +206,11 @@ fun BrowserActivity.openSettings() {
     box.addView(section("Paroles"))
     box.addView(switchRow("Piedāvāt saglabāt paroles", prefs.savePasswords) { prefs.savePasswords = it })
     box.addView(buttonRow("Saglabātās paroles") { popup?.dismiss(); openPasswords() })
+
+    box.addView(section("Ātri paslēpt inkognito"))
+    box.addView(label("Uzreiz atgriežas pie parastajām cilnēm. Darbojas arī, ilgi turot ciļņu pogu.", pal.dim, 12.5f, lines = 2))
+    box.addView(switchRow("Apgriežot telefonu ar ekrānu uz leju", prefs.panicFlip) { prefs.panicFlip = it; panicSensor.stop(); panicSensor.start() })
+    box.addView(switchRow("Sakratot telefonu", prefs.panicShake) { prefs.panicShake = it; panicSensor.stop(); panicSensor.start() })
 
     box.addView(section("Atjauninājumi"))
     box.addView(switchRow("Automātiski meklēt jaunu versiju", prefs.updateCheck) { prefs.updateCheck = it })
@@ -332,6 +347,7 @@ fun BrowserActivity.openPanel(tag: String, title: String, action: Pair<String, (
 }
 
 fun BrowserActivity.closePanel() {
+    if (panel?.tag == "reader") readerDetached()
     panel?.let { root.removeView(it) }
     panel = null
 }

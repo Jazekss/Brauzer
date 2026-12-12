@@ -37,6 +37,7 @@ function killOverlays(){
   if(!found)break;
   var r=found.getBoundingClientRect();
   if(r.width*r.height<W*H*0.45||found.querySelector('video'))break;
+  if(/18\s*\+|\b18\s*(gad|year|лет)|pilngad|vecum[sa]|verify your age|are you over|adults? only|совершеннолет/i.test((found.innerText||'').slice(0,4000)))break;
   var under=false;for(i=0;i<els.length;i++){var e=els[i];if(!found.contains(e)&&e!==D.body&&e!==D.documentElement){under=true;break}}
   if(!under)break;
   found.style.setProperty('display','none','important');hit=true}
@@ -81,6 +82,7 @@ window.__bzPick={
  down:function(){if(stack.length)show(stack.pop())},
  done:function(){if(!cur){this.stop();return ''}var r={sel:sel(cur),big:big(cur)};var l=D.querySelectorAll(r.sel);for(var i=0;i<l.length;i++)l[i].style.setProperty('display','none','important');
   if(r.big)[D.documentElement,D.body].forEach(function(e){e.style.setProperty('overflow','auto','important')});this.stop();return JSON.stringify(r)},
+ peek:function(){if(!cur)return '';var s=sel(cur),t=[];D.querySelectorAll(s).forEach(function(e){t.push((e.innerText||'').replace(/\s+/g,' ').trim())});this.stop();return JSON.stringify({sel:s,text:t.join(' | ').slice(0,3000)})},
  stop:function(){if(ov)ov.remove();if(hl)hl.remove();ov=hl=null;cur=null;window.__bzPick=null}
 };
 })();"""

@@ -20,6 +20,20 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("engine", 0)
         set(v) = sp.edit().putInt("engine", v).apply()
 
+    // ---- Lasīšana ----
+    var readerZoom: Int get() = sp.getInt("reader_zoom", 100); set(v) = sp.edit().putInt("reader_zoom", v).apply()
+    var ttsRate: Float get() = sp.getFloat("tts_rate", 1f); set(v) = sp.edit().putFloat("tts_rate", v).apply()
+
+    // ---- Datu patēriņš ----
+    /** Mobilo datu limits mēnesī MB (0 = nav) */
+    var dataLimitMb: Int get() = sp.getInt("data_limit", 0); set(v) = sp.edit().putInt("data_limit", v).apply()
+    /** Kurš brīdinājums šomēnes jau parādīts ("yyyyMM:80" / "yyyyMM:100") */
+    var dataWarned: String get() = sp.getString("data_warned", "") ?: ""; set(v) = sp.edit().putString("data_warned", v).apply()
+
+    // ---- Ātri paslēpt ----
+    var panicFlip: Boolean get() = b("panic_flip", true); set(v) = setB("panic_flip", v)
+    var panicShake: Boolean get() = b("panic_shake", false); set(v) = setB("panic_shake", v)
+
     // ---- Atjauninājumi ----
     var updateCheck: Boolean get() = b("upd_check", true); set(v) = setB("upd_check", v)
     var updateAvail: String get() = sp.getString("upd_avail", "") ?: ""; set(v) = sp.edit().putString("upd_avail", v).apply()

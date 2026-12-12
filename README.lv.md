@@ -1,0 +1,68 @@
+<p align="center"><img src="_materials/Brauzer.svg" width="96" alt="Brauzer"></p>
+
+# Brauzer
+
+Privāts Android pārlūks, kas spēj mazliet vairāk, nekā izskatās. Tas ir veidots uz sistēmas WebView (Kotlin). Tam nav konta, mākoņa un telemetrijas, un APK ir mazāks par 1 MB.
+
+## Jaunumi
+
+**0.5.0**
+- Pavelc lapu uz sāniem, lai ietu atpakaļ vai uz priekšu.
+- Lasīšanas režīms ar **"Lasi man priekšā"**. Tas lasa latviski caur Google runas sintēzi un turpina arī ar izslēgtu ekrānu.
+- **Lasīt vēlāk**: raksti saglabājas lasīšanai bezsaistē.
+- **Lapu sargi**: iezīmē cenu vai sarakstu jebkurā lapā un saņem paziņojumu, kad tas mainās.
+- **Datu patēriņš** pa vietnēm un mobilo datu limits mēnesī. Pie 80 % pārlūks pārslēdzas taupīgajā režīmā, pie 100 % uz tikai tekstu.
+- **Ātri paslēpt**: apgriez telefonu ar ekrānu uz leju, sakrati to vai ilgi turi ciļņu pogu.
+- Sīkdatņu logi tiek noraidīti automātiski, bet vecuma apstiprinājumi netiek aiztikti.
+
+**0.4.0**
+- Ciļņu režģis ar priekšskatījumiem, grupām un vilkšanu.
+- Velc uz leju, lai pārlādētu.
+- Jauna ikona.
+- Atjauninājumu pārbaude.
+
+**0.3.0**
+- Paplašinājumi.
+- Video un audio (arī HLS) lejupielāde.
+
+**0.2.0**
+- Filtru saraksti un elementu bloķētājs.
+- Grāmatzīmes.
+- Lēnā interneta režīmi.
+
+## Iespējas
+
+**Pārlūkošana**
+- Cilnes ar priekšskatījumiem un krāsainām grupām. Secību maina, velkot; aizver, pavelkot uz sāniem.
+- Apakšējā josla.
+- Datora vai telefona skats katrai cilnei.
+- Gaišā, tumšā vai sistēmas tēma.
+- Velc uz leju, lai pārlādētu; velc pa labi vai pa kreisi, lai ietu atpakaļ vai uz priekšu.
+- Inkognito cilnes.
+
+**Privātums un bloķēšana**
+- Iebūvēts reklāmu un izsekotāju bloķētājs ar filtru sarakstiem.
+- Jebkuru elementu var paslēpt, pieskaroties tam.
+- Uznirstošo logu aizvērējs.
+- Automātiska sīkdatņu logu noraidīšana.
+
+**Lasīšana**
+- Lasīšanas režīms ar regulējamu teksta izmēru.
+- Lasīšana priekšā ar rindkopas izcelšanu un ātruma regulēšanu.
+- "Lasīt vēlāk", pieejams arī bezsaistē.
+
+**Sekošana un saglabāšana**
+- Lapu sargi pārbauda lapas fonā un paziņo par izmaiņām.
+- Video un audio lejupielāde, arī HLS (.m3u8), saglabā MP4.
+
+**Lēns vai dārgs internets**
+- Taupīgais un minimālais režīms.
+- Datu statistika pa vietnēm.
+- Mobilo datu limits mēnesī, kas pats par sevi parūpējas.
+
+**Otrā telpa**
+
+Šeit ir vairāk nekā viena istaba. Tai ir sava vēsture, paroles un cilnes. Pirmajā nekas neliecina, ka tā eksistē. Ja tev tā vajadzīga, tu zināsi, kā tajā iekļūt.
+
+---
+Izstrādāja Jazekss.

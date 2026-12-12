@@ -29,6 +29,7 @@ private val MEDIA_EXT = Regex("\\.(m3u8|mp4|m4a|m4v|mp3|webm|ogg|oga|opus|flac|w
 
 /** Paplašinājums ar "media" atļauju ir ieslēgts (atjauno, mainot paplašinājumus). */
 @Volatile var mediaSniff = false
+private val cookieToasted = HashSet<String>()
 
 /** Tīkla pieprasījumu pārbaude (fona pavediens): audio/video faili un HLS saraksti. */
 fun BrowserActivity.sniffMedia(t: Tab, req: WebResourceRequest) {
@@ -47,6 +48,10 @@ fun BrowserActivity.onExtMessage(t: Tab, data: String) {
     val o = runCatching { JSONObject(data) }.getOrNull() ?: return
     val ext = o.optString("ext")
     when (o.optString("t")) {
+        "cookie" -> {
+            val h = t.pageHost ?: return
+            if (cookieToasted.add(h)) toast("Sīkdatnes noraidītas")
+        }
         "media" -> {
             if (!Extensions.canUse(this, ext, "media")) return
             val d = o.optJSONObject("d") ?: return

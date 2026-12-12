@@ -58,6 +58,8 @@ class NetMonitor(ctx: Context, private val onChange: () -> Unit) {
     @Volatile var slow = false; private set
     @Volatile var offline = false; private set
     @Volatile var kbps = 0; private set
+    /** Mobilie dati (nevis Wi-Fi) */
+    @Volatile var mobile = false; private set
 
     private val cb = object : ConnectivityManager.NetworkCallback() {
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = update()
@@ -79,7 +81,10 @@ class NetMonitor(ctx: Context, private val onChange: () -> Unit) {
         // < ~1.5 Mbit/s uzskatām par lēnu (2G/3G/vājš signāls)
         val s = !off && down in 1 until 1500
         val changed = s != slow || off != offline
-        slow = s; offline = off; kbps = down
+        val mob = caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
+        val changedMob = mob != mobile
+        slow = s; offline = off; kbps = down; mobile = mob
+        if (changedMob && !changed) main.post(onChange)
         if (changed) main.post(onChange)
     }
 }

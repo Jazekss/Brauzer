@@ -19,6 +19,12 @@ data class Credential(val host: String, val user: String, val pass: String)
 data class DownloadItem(val dmId: Long, val name: String, val url: String, val ts: Long)
 data class Bookmark(val uuid: String, val url: String, val title: String)
 data class UserRule(val uuid: String, val host: String, val selector: String)
+/** Raksts lasīšanas režīmam (saved = id, ja saglabāts "Lasīt vēlāk") */
+data class Article(val url: String, val title: String, val site: String, val lang: String, val html: String,
+                   val paras: List<String>, val words: Int, val saved: String? = null, val done: Boolean = false)
+/** Lapas elementa izmaiņu sargs; every – minūtes starp pārbaudēm */
+data class Watch(val uuid: String, val url: String, val title: String, val selector: String, val last: String?,
+                 val checked: Long, val changed: Long, val unseen: Boolean, val every: Int)
 
 /** "www.news.delfi.lv" -> [news.delfi.lv, delfi.lv] (bez www, līdz otrā līmeņa domēnam). */
 fun hostChain(host: String): List<String> {
@@ -33,7 +39,7 @@ fun hostChain(host: String): List<String> {
  * Paroles glabājas šifrētas ar Android Keystore atslēgu (AES-GCM), katram režīmam sava atslēga.
  */
 class Store(ctx: Context, private val mode: Mode) :
-    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 3) {
+    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 4) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE history(id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT, ts INTEGER NOT NULL)")
@@ -42,7 +48,7 @@ class Store(ctx: Context, private val mode: Mode) :
         db.execSQL("CREATE TABLE passwords(host TEXT NOT NULL, user TEXT NOT NULL, enc TEXT NOT NULL, ts INTEGER, PRIMARY KEY(host, user))")
         db.execSQL("CREATE TABLE downloads(dm_id INTEGER PRIMARY KEY, name TEXT, url TEXT, ts INTEGER)")
         db.execSQL("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)")
-        onUpgrade(db, 1, 3)
+        onUpgrade(db, 1, 4)
     }
 
     /**
@@ -66,7 +72,72 @@ class Store(ctx: Context, private val mode: Mode) :
             db.execSQL("ALTER TABLE tabs ADD COLUMN grp TEXT")
             db.execSQL("ALTER TABLE tabs ADD COLUMN incog INTEGER DEFAULT 0")
         }
+        // v4 – lasīt vēlāk (raksti bezsaistē), lapu izmaiņu sargi
+        if (oldVersion < 4) {
+            db.execSQL("CREATE TABLE saved(uuid TEXT PRIMARY KEY, url TEXT, title TEXT, site TEXT, lang TEXT, html TEXT, paras TEXT, words INTEGER, ts INTEGER, done INTEGER DEFAULT 0)")
+            db.execSQL("CREATE TABLE watches(uuid TEXT PRIMARY KEY, url TEXT NOT NULL, title TEXT, selector TEXT NOT NULL, last TEXT, checked INTEGER, changed INTEGER, unseen INTEGER DEFAULT 0, every INTEGER DEFAULT 60)")
+        }
     }
+
+    // ---------- Lasīt vēlāk ----------
+    fun saveArticle(a: Article): String {
+        val id = a.saved ?: uuid()
+        writableDatabase.insertWithOnConflict("saved", null, ContentValues().apply {
+            put("uuid", id); put("url", a.url); put("title", a.title); put("site", a.site); put("lang", a.lang)
+            put("html", a.html); put("paras", org.json.JSONArray(a.paras).toString()); put("words", a.words)
+            put("ts", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+        return id
+    }
+
+    fun savedList(): List<Article> = readableDatabase.rawQuery(
+        "SELECT uuid,url,title,site,lang,words,done FROM saved ORDER BY done, ts DESC", null).use { c ->
+        List(c.count) { c.moveToNext(); Article(c.getString(1), c.getString(2) ?: "", c.getString(3) ?: "", c.getString(4) ?: "", "", emptyList(), c.getInt(5), c.getString(0), c.getInt(6) != 0) }
+    }
+
+    fun savedByUrl(url: String): String? = readableDatabase.rawQuery("SELECT uuid FROM saved WHERE url=?", arrayOf(url)).use { if (it.moveToFirst()) it.getString(0) else null }
+
+    fun loadArticle(id: String): Article? = readableDatabase.rawQuery(
+        "SELECT url,title,site,lang,html,paras,words,done FROM saved WHERE uuid=?", arrayOf(id)).use { c ->
+        if (!c.moveToFirst()) return null
+        val arr = org.json.JSONArray(c.getString(5) ?: "[]")
+        Article(c.getString(0), c.getString(1) ?: "", c.getString(2) ?: "", c.getString(3) ?: "", c.getString(4) ?: "",
+            List(arr.length()) { arr.getString(it) }, c.getInt(6), id, c.getInt(7) != 0)
+    }
+
+    fun setArticleDone(id: String, done: Boolean) {
+        writableDatabase.execSQL("UPDATE saved SET done=? WHERE uuid=?", arrayOf<Any>(if (done) 1 else 0, id))
+    }
+
+    fun deleteArticle(id: String) { writableDatabase.delete("saved", "uuid=?", arrayOf(id)) }
+
+    // ---------- Lapu izmaiņu sargi ----------
+    fun watches(): List<Watch> = readableDatabase.rawQuery(
+        "SELECT uuid,url,title,selector,last,checked,changed,unseen,every FROM watches ORDER BY unseen DESC, changed DESC", null).use { c ->
+        List(c.count) { c.moveToNext(); Watch(c.getString(0), c.getString(1), c.getString(2) ?: "", c.getString(3), c.getString(4),
+            c.getLong(5), c.getLong(6), c.getInt(7) != 0, c.getInt(8)) }
+    }
+
+    fun addWatch(url: String, title: String, selector: String, text: String, every: Int): String {
+        val id = uuid(); val now = System.currentTimeMillis()
+        writableDatabase.insert("watches", null, ContentValues().apply {
+            put("uuid", id); put("url", url); put("title", title); put("selector", selector); put("last", text)
+            put("checked", now); put("changed", now); put("every", every)
+        })
+        return id
+    }
+
+    fun updateWatch(id: String, text: String?, changed: Boolean) {
+        val now = System.currentTimeMillis()
+        writableDatabase.update("watches", ContentValues().apply {
+            put("checked", now)
+            if (changed) { put("last", text); put("changed", now); put("unseen", 1) }
+        }, "uuid=?", arrayOf(id))
+    }
+
+    fun seenWatch(id: String) { writableDatabase.execSQL("UPDATE watches SET unseen=0 WHERE uuid=?", arrayOf(id)) }
+    fun setWatchEvery(id: String, every: Int) { writableDatabase.execSQL("UPDATE watches SET every=? WHERE uuid=?", arrayOf<Any>(every, id)) }
+    fun deleteWatch(id: String) { writableDatabase.delete("watches", "uuid=?", arrayOf(id)) }
 
     private fun uuid() = java.util.UUID.randomUUID().toString().replace("-", "")
 

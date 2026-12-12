@@ -67,7 +67,7 @@ class BrowserActivity : Activity() {
     private val current = HashMap<Mode, Tab?>()
     val cur: Tab? get() = current[mode]
 
-    private val multiProfile by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }
+    val multiProfile by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }
     val msgListener by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) }
     private val docStart by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) }
     val docStartSupported get() = msgListener && docStart
@@ -98,8 +98,11 @@ class BrowserActivity : Activity() {
     lateinit var pickerBox: LinearLayout
     private lateinit var promptBox: LinearLayout
     var pickerTab: Tab? = null
+    /** Iezīmētājs izvēlas elementu izmaiņu sargam (nevis slēpšanai) */
+    var pickerForWatch = false
     lateinit var mediaBtn: FrameLayout
     lateinit var pullIcon: ImageView
+    lateinit var navIcon: ImageView
     lateinit var updateDot: View
     private lateinit var reloadBtn: ImageView
     lateinit var mediaIcon: ImageView
@@ -174,6 +177,12 @@ class BrowserActivity : Activity() {
 
     private fun handleIntent(i: Intent?): Boolean {
         i ?: return false
+        i.getStringExtra("bz_watch")?.let { id ->
+            // No paziņojuma: atver lapu tikai tad, ja sargs ir no pašreizējā režīma
+            val m = Mode.entries.firstOrNull { it.key == i.getStringExtra("bz_mode") }
+            if (m == mode) store(m).watches().firstOrNull { it.uuid == id }?.let { w -> store(m).seenWatch(id); newTab(w.url, false) }
+            return true
+        }
         val url = when (i.action) {
             Intent.ACTION_VIEW -> i.dataString
             Intent.ACTION_WEB_SEARCH -> i.getStringExtra("query")?.let { resolve(it) }
@@ -185,15 +194,27 @@ class BrowserActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        panicSensor.stop()
+        root.removeCallbacks(usageTicker)
+        Usage.tick(this); Usage.flush(this)
         cur?.web?.onPause()
         saveAll()
         prefs.addStats(Stats.blocked.getAndSet(0), Stats.saved.getAndSet(0))
         flushCookies()
     }
 
+    val panicSensor by lazy { Panic(this) }
+    private val usageTicker = object : Runnable {
+        override fun run() { Usage.tick(this@BrowserActivity); root.postDelayed(this, 3000) }
+    }
+
     override fun onResume() {
         super.onResume()
         cur?.web?.onResume()
+        panicSensor.start()
+        Usage.resetBaseline()
+        WatchJob.schedule(this)
+        root.post(usageTicker)
     }
 
     override fun onDestroy() {
@@ -296,6 +317,9 @@ class BrowserActivity : Activity() {
             setOnClickListener { openTabs() }
         }
         tabsBtn.setOnClickListener { openTabs() }
+        // Ilgi turot ciļņu pogu – ātri paslēpt (neredzama funkcija)
+        tabsBtn.setOnLongClickListener { if (mode == Mode.SECRET || cur?.incognito == true) { panic(); true } else false }
+        tabsWrap.setOnLongClickListener { tabsBtn.performLongClick() }
         bar.addView(tabsWrap, LinearLayout.LayoutParams(dp(44), dp(44)).apply { leftMargin = dp(4) })
 
         menuBtn = iconView(R.drawable.ic_menu, 0)
@@ -540,6 +564,7 @@ class BrowserActivity : Activity() {
     fun showTab(t: Tab) {
         if (pickerTab != null && pickerTab !== t) stopPicker()
         val prev = cur
+        if (prev !== t && prev != null) Usage.tick(this)
         if (prev !== t) prev?.let { captureThumb(it) }
         if (prev !== t) prev?.web?.let { it.onPause(); webHolder.removeView(it) }
         current[t.base] = t
@@ -628,7 +653,7 @@ class BrowserActivity : Activity() {
         root.postDelayed({ pendingSave.remove(m); saveTabs(m) }, 1500)
     }
 
-    private fun profileName(t: Tab) = if (t.incognito) t.base.incognitoProfile else t.base.profile
+    fun profileName(t: Tab) = if (t.incognito) t.base.incognitoProfile else t.base.profile
 
     fun cookies(t: Tab): CookieManager = t.cookies ?: cookiesFor(t).also { t.cookies = it }
 
@@ -725,8 +750,10 @@ class BrowserActivity : Activity() {
     /** Pārrēķina lēnā interneta līmeni (manuāli / automātiski / pajautāts). */
     fun updateLite(reloadCurrent: Boolean = false) {
         val manual = prefs.liteLevel
+        val quota = Usage.quotaLevel(this)
         val lvl = when {
-            manual > 0 -> manual
+            manual > 0 -> maxOf(manual, quota)
+            quota > 0 -> quota
             !net.slow -> 0
             prefs.liteAuto == 1 -> prefs.liteAutoLevel
             prefs.liteAuto == 0 -> sessionLite ?: 0.also { if (::bar.isInitialized) askLite() }
@@ -773,6 +800,7 @@ class BrowserActivity : Activity() {
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            if (t === cur) Usage.tick(this@BrowserActivity)
             t.url = url; t.blocked = 0; t.pwAskedFor = null; t.overlays = 0
             t.media.clear(); t.mediaChildren.clear(); t.mediaDirs.clear()
             if (t === cur) updateMediaButton()
