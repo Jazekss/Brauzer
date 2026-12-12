@@ -9,3 +9,4 @@ BUILDS/
 RELEASE/
 keystore.properties
 *.jks
+extensions/*.zip

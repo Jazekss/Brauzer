@@ -80,7 +80,10 @@ fun BrowserActivity.openMenu() {
         setOnClickListener { popup?.dismiss(); newTab(null, true) }
     })
     box.addView(menuItem(R.drawable.ic_history, "Vēsture").apply { setOnClickListener { popup?.dismiss(); openHistory() } })
-    box.addView(menuItem(R.drawable.ic_extension, "Paplašinājumi").apply { setOnClickListener { popup?.dismiss(); openExtensions() } })
+    val found = visibleMedia(t).size
+    box.addView(menuItem(R.drawable.ic_extension, "Paplašinājumi", badge = if (found > 0) "● $found" else null).apply {
+        if (found > 0) (getChildAt(childCount - 1) as android.widget.TextView).setTextColor(p.accent)
+    }.apply { setOnClickListener { popup?.dismiss(); openExtensions() } })
     box.addView(menuItem(R.drawable.ic_add, "Cilnes", badge = tabs[mode]!!.size.toString()).apply {
         (getChildAt(0) as ImageView).setImageResource(0)
         (getChildAt(0) as ImageView).background = rounded(0, dp(4).toFloat(), dp(2), p.text)
@@ -476,12 +479,28 @@ fun BrowserActivity.openDownloads() {
             }
         }
     }.getOrDefault("")
+    fun statusOf(d: DownloadItem): String {
+        if (d.dmId >= 0) return status(d.dmId)
+        HlsService.status[d.dmId]?.let { return it }
+        return if (d.url.startsWith("content://")) "Pabeigts" else "Pārtraukts"
+    }
     fun refresh() {
         adapter.items = st.downloads(); adapter.notifyDataSetChanged()
         empty.visibility = if (adapter.items.isEmpty()) View.VISIBLE else View.GONE
     }
     adapter = LambdaAdapter(emptyList()) { d ->
-        listRow(R.drawable.ic_download, d.name, status(d.dmId), {
+        listRow(R.drawable.ic_download, d.name, statusOf(d), {
+            if (d.dmId < 0) {
+                if (d.url.startsWith("content://")) runCatching {
+                    val uri = Uri.parse(d.url)
+                    startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, contentResolver.getType(uri) ?: "video/*")
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                }.onFailure { toast("Nav lietotnes, ar ko atvērt") }
+                else if (HlsService.status[d.dmId]?.startsWith("Lejupielādē") == true || HlsService.status[d.dmId] == "Gaida…")
+                    confirm("Atcelt lejupielādi?") { HlsService.cancel(d.dmId); refresh() }
+                else toast(HlsService.status[d.dmId] ?: "Fails nav pieejams")
+                return@listRow
+            }
             val uri = dm.getUriForDownloadedFile(d.dmId)
             if (uri == null) toast("Fails nav pieejams")
             else runCatching {
@@ -595,9 +614,43 @@ fun BrowserActivity.openExtensions() {
     header(R.drawable.ic_desktop, "Tumšais režīms lapām",
         "Pārkrāso gaišas lapas tumšā tēmā (strādā, ja ieslēgta tumšā tēma).", prefs.darkPages) { prefs.darkPages = it; applySettingsAll() }
 
-    box.addView(label("Drīzumā: savi paplašinājumi (piemēram, satura lejupielādētājs) un iespēja tos pievienot no ierīces.", p.dim, 13f, lines = 0).apply {
-        setPadding(0, dp(18), 0, 0)
-    })
+    box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(10) })
+
+    // ---- Paplašinājumi (iebūvētie + instalētie) ----
+    box.addView(label("PAPLAŠINĀJUMI", p.accent, 12f, bold = true).apply { letterSpacing = 0.08f; setPadding(0, dp(18), 0, dp(2)) })
+    Extensions.all.forEach { e ->
+        val sub = buildString {
+            append("v").append(e.version)
+            if (e.builtin) append(" · iebūvēts") else if (e.author.isNotBlank()) append(" · ").append(e.author)
+            if (e.description.isNotBlank()) append("\n").append(e.description)
+        }
+        header(if (e.permissions.contains("media")) R.drawable.ic_download else R.drawable.ic_extension, e.name, sub,
+            Extensions.isEnabled(this, e.id)) { on -> Extensions.setEnabled(this, e.id, on); refreshExtensions() }
+        if (e.permissions.contains("media") && Extensions.isEnabled(this, e.id)) {
+            val n = visibleMedia(t).size
+            box.addView(label(if (n > 0) "Šajā lapā atrasti $n faili – spied lejupielādes pogu virs adreses joslas." else "Šajā lapā lejupielādējams saturs nav atrasts.",
+                if (n > 0) p.accent else p.dim, 12.5f, lines = 2).apply { setPadding(dp(40), 0, 0, dp(4)) })
+        }
+        if (!e.builtin) box.addView(label("Noņemt", 0xFFE53935.toInt(), 13.5f).apply {
+            setPadding(dp(40), dp(4), 0, dp(8))
+            setOnClickListener { confirm("Noņemt paplašinājumu \"${e.name}\"?") { Extensions.remove(applicationContext, e.id); refreshExtensions(); openExtensions() } }
+        })
+    }
+    box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(12) })
+    val add = row().apply {
+        setPadding(0, dp(14), 0, dp(14))
+        background = ripple(0, withAlpha(p.accent, 0x22), dp(10).toFloat())
+        isClickable = true
+        setOnClickListener { pickExtensionFile() }
+    }
+    add.addView(ImageView(this).apply { setImageResource(R.drawable.ic_add); imageTintList = ColorStateList.valueOf(p.accent) },
+        LinearLayout.LayoutParams(dp(26), dp(26)).apply { rightMargin = dp(14) })
+    val addCol = column()
+    addCol.addView(label("Pievienot paplašinājumu no ierīces", p.accent, 15f, bold = true))
+    addCol.addView(label(".zip fails ar manifest.json", p.dim, 12.5f))
+    add.addView(addCol, lp(0, -2, 1f))
+    box.addView(add)
+    box.addView(label("Paplašinājumu veikals (telefonam un Windows) – drīzumā.", p.dim, 12.5f, lines = 2).apply { setPadding(dp(40), 0, 0, 0) })
     openPanel("ext", "Paplašinājumi", null, ScrollView(this).apply { addView(box) })
 }
 

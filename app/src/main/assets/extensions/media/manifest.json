@@ -1,0 +1,11 @@
+{
+  "id": "lv.brauzer.media",
+  "name": "Satura lejupielādētājs",
+  "version": "1.0",
+  "description": "Atrod lapā audio un video failus (arī HLS straumes) un ļauj tos lejupielādēt. Nedarbojas ar DRM aizsargātu saturu (Netflix, Spotify) un YouTube.",
+  "author": "Brauzer",
+  "permissions": ["media"],
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_start", "all_frames": true }
+  ]
+}

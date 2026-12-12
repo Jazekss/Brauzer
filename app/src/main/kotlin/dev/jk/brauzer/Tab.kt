@@ -28,6 +28,14 @@ class Tab(
     @Volatile var siteOff: Boolean = false
     var overlays: Int = 0
     var cookies: android.webkit.CookieManager? = null
+    /** Lapā atrastais lejupielādējamais saturs (url -> ieraksts), tikai UI pavedienā */
+    val media = LinkedHashMap<String, MediaItem>()
+    /** HLS variantu saraksti (lai nerādītu katru kvalitāti atsevišķi) */
+    val mediaChildren = HashSet<String>()
+    /** Mapes, no kurām nāk daudzi faili (segmenti) – tās ignorē */
+    val mediaDirs = HashMap<String, Int>()
+    /** Paplašinājumu skripti šajā WebView (lai tos var noņemt, izslēdzot paplašinājumu) */
+    val extScripts = ArrayList<androidx.webkit.ScriptHandler>()
 
     companion object { private var nextId = 1L }
 }

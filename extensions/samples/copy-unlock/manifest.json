@@ -1,0 +1,15 @@
+{
+  "id": "lv.brauzer.copy-unlock",
+  "name": "Kopēšanas atbloķētājs",
+  "version": "1.0",
+  "description": "Atļauj iezīmēt un kopēt tekstu lapās, kas to aizliedz.",
+  "author": "Brauzer paraugs",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "css": ["style.css"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

@@ -1,0 +1,305 @@
+package dev.jk.brauzer
+
+import android.app.AlertDialog
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.net.Uri
+import android.view.Gravity
+import android.view.View
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.PopupWindow
+import android.widget.ScrollView
+import androidx.webkit.WebViewCompat
+import org.json.JSONObject
+import java.util.concurrent.Executors
+
+/** Lapā atrasts lejupielādējams fails vai straume. */
+class MediaItem(val url: String, val kind: String, var label: String, val pageUrl: String) {
+    var info: String? = null
+    var variants: List<Hls.Variant>? = null
+    val hls get() = kind == "hls"
+}
+
+private val mediaPool = Executors.newFixedThreadPool(2)
+private val MEDIA_EXT = Regex("\\.(m3u8|mp4|m4a|m4v|mp3|webm|ogg|oga|opus|flac|wav|aac|mov)$")
+
+/** Paplašinājums ar "media" atļauju ir ieslēgts (atjauno, mainot paplašinājumus). */
+@Volatile var mediaSniff = false
+
+/** Tīkla pieprasījumu pārbaude (fona pavediens): audio/video faili un HLS saraksti. */
+fun BrowserActivity.sniffMedia(t: Tab, req: WebResourceRequest) {
+    if (!mediaSniff || req.isForMainFrame) return
+    val u = req.url
+    val path = u.path?.lowercase() ?: return
+    val m = MEDIA_EXT.find(path) ?: return
+    val ext = m.groupValues[1]
+    val kind = if (ext == "m3u8") "hls" else if (ext in setOf("mp3", "m4a", "oga", "opus", "flac", "wav", "aac")) "audio" else "video"
+    val url = u.toString()
+    runOnUiThread { addMedia(t, url, kind, "", fromNet = true) }
+}
+
+/** Ziņa no paplašinājuma skripta (BzExt). */
+fun BrowserActivity.onExtMessage(t: Tab, data: String) {
+    val o = runCatching { JSONObject(data) }.getOrNull() ?: return
+    val ext = o.optString("ext")
+    when (o.optString("t")) {
+        "media" -> {
+            if (!Extensions.canUse(this, ext, "media")) return
+            val d = o.optJSONObject("d") ?: return
+            val url = d.optString("url")
+            if (!url.startsWith("http")) return
+            val kind = when {
+                url.substringBefore('?').lowercase().endsWith(".m3u8") -> "hls"
+                d.optString("kind") == "audio" -> "audio"
+                d.optString("kind") == "link" -> if (Regex("\\.(mp3|m4a|oga|opus|flac|wav|aac)").containsMatchIn(url.lowercase())) "audio" else "video"
+                else -> "video"
+            }
+            addMedia(t, url, kind, d.optString("label"), fromNet = false)
+        }
+    }
+}
+
+fun BrowserActivity.addMedia(t: Tab, url: String, kind: String, label: String, fromNet: Boolean) {
+    if (url in t.media || url in t.mediaChildren) {
+        if (label.isNotBlank()) t.media[url]?.let { if (it.label.isBlank()) it.label = label }
+        return
+    }
+    // Daudz failu no vienas mapes = straumes segmenti, nevis atsevišķi faili
+    if (fromNet && kind != "hls") {
+        val dir = url.substringBefore('?').substringBeforeLast('/')
+        val n = (t.mediaDirs[dir] ?: 0) + 1
+        t.mediaDirs[dir] = n
+        if (n > 2) { t.media.keys.removeAll { it.substringBefore('?').substringBeforeLast('/') == dir }; updateMediaButton(); return }
+    }
+    val item = MediaItem(url, kind, label, t.url)
+    t.media[url] = item
+    updateMediaButton()
+    if (kind == "hls") {
+        val headers = mediaHeaders(t, url)
+        mediaPool.execute {
+            runCatching {
+                val text = String(Hls.fetch(url, headers))
+                if (Hls.isMaster(text)) {
+                    val v = Hls.variants(url, text)
+                    runOnUiThread {
+                        item.variants = v
+                        item.info = "${v.size} kvalitātes" + (v.firstOrNull()?.height?.takeIf { it > 0 }?.let { ", līdz ${it}p" } ?: "")
+                        v.forEach { x -> t.mediaChildren += x.url; x.audioUrl?.let { t.mediaChildren += it }; t.media.remove(x.url); x.audioUrl?.let { t.media.remove(it) } }
+                        updateMediaButton()
+                    }
+                } else {
+                    val m = Hls.media(url, text, headers)
+                    runOnUiThread {
+                        item.info = when { m.sampleAes -> "aizsargāts (DRM)"; m.live -> "tiešraide"; else -> Hls.formatDuration(m.duration) }
+                        updateMediaButton()
+                    }
+                }
+            }
+        }
+    }
+}
+
+fun BrowserActivity.mediaHeaders(t: Tab, url: String): Map<String, String> {
+    val h = HashMap<String, String>()
+    h["User-Agent"] = t.web?.settings?.userAgentString ?: uaMobile
+    if (!isInternal(t.url)) h["Referer"] = t.url
+    runCatching { t.cookies?.getCookie(url) }.getOrNull()?.let { h["Cookie"] = it }
+    return h
+}
+
+fun BrowserActivity.visibleMedia(t: Tab?) = t?.media?.values?.filter { it.url !in t.mediaChildren && it.info != "aizsargāts (DRM)" } ?: emptyList()
+
+fun BrowserActivity.updateMediaButton() {
+    val n = visibleMedia(cur).size
+    mediaBtn.visibility = if (n > 0 && panel == null && pickerTab == null) View.VISIBLE else View.GONE
+    mediaCount.text = n.toString()
+    mediaCount.visibility = if (n > 1) View.VISIBLE else View.GONE
+}
+
+/** Lejupielādes poga virs adreses joslas (labajā apakšējā stūrī). */
+fun BrowserActivity.buildMediaButton(area: FrameLayout) {
+    val btn = FrameLayout(this).apply { visibility = View.GONE }
+    val icon = ImageView(this).apply {
+        setImageResource(R.drawable.ic_download)
+        setPadding(dp(13), dp(13), dp(13), dp(13))
+        elevation = dp(6).toFloat()
+        setOnClickListener { openMediaSheet() }
+        contentDescription = "Lejupielādēt saturu"
+    }
+    btn.addView(icon, FrameLayout.LayoutParams(dp(50), dp(50)))
+    val count = label("1", 0xFFFFFFFF.toInt(), 11f, bold = true).apply {
+        gravity = Gravity.CENTER; elevation = dp(7).toFloat(); minWidth = dp(18)
+        setPadding(dp(4), 0, dp(4), 0)
+    }
+    btn.addView(count, FrameLayout.LayoutParams(-2, dp(18), Gravity.TOP or Gravity.END))
+    area.addView(btn, FrameLayout.LayoutParams(dp(54), dp(54), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(14), dp(14)) })
+    mediaBtn = btn; mediaIcon = icon; mediaCount = count
+}
+
+fun BrowserActivity.styleMediaButton() {
+    mediaIcon.background = rounded(pal.accent, dp(25).toFloat())
+    mediaIcon.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+    mediaCount.background = rounded(0xFFE53935.toInt(), dp(9).toFloat())
+}
+
+/** Apakšējā loga failu izvēle. */
+fun BrowserActivity.openMediaSheet() {
+    val t = cur ?: return
+    val items = visibleMedia(t)
+    if (items.isEmpty()) return
+    popup?.dismiss()
+    val p = pal
+    val box = column().apply {
+        background = rounded(p.bar, dp(18).toFloat(), 1, p.divider)
+        setPadding(dp(8), dp(12), dp(8), dp(12))
+    }
+    box.addView(label("Atrasts saturs", p.text, 16f, bold = true).apply { setPadding(dp(12), 0, 0, dp(2)) })
+    box.addView(label(Uri.parse(t.url).host?.removePrefix("www.") ?: "", p.dim, 12.5f).apply { setPadding(dp(12), 0, 0, dp(8)) })
+    items.forEach { m ->
+        val r = row().apply {
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = ripple(0, withAlpha(p.text, 0x22), dp(10).toFloat())
+            isClickable = true
+            setOnClickListener { popup?.dismiss(); downloadMedia(t, m) }
+        }
+        val badge = label(when (m.kind) { "hls" -> "HLS"; "audio" -> "AUDIO"; else -> "VIDEO" }, p.accent, 10.5f, bold = true).apply {
+            background = rounded(withAlpha(p.accent, 0x26), dp(6).toFloat())
+            setPadding(dp(6), dp(3), dp(6), dp(3))
+        }
+        r.addView(badge, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(12) })
+        val col = column()
+        val file = Uri.parse(m.url).lastPathSegment ?: m.url
+        col.addView(label(m.label.ifBlank { t.title.ifBlank { file } }, p.text, 14f, lines = 2))
+        col.addView(label(listOfNotNull(m.info, if (m.hls) "straume → MP4" else file).joinToString(" · "), p.dim, 12f))
+        r.addView(col, lp(0, -2, 1f))
+        r.addView(ImageView(this).apply { setImageResource(R.drawable.ic_download); imageTintList = ColorStateList.valueOf(p.dim) },
+            LinearLayout.LayoutParams(dp(22), dp(22)).apply { leftMargin = dp(10) })
+        box.addView(r)
+    }
+    box.addView(label("Aizsargāts (DRM) saturs un YouTube netiek atbalstīti.", p.dim, 11.5f, lines = 2).apply { setPadding(dp(12), dp(8), dp(12), 0) })
+
+    val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(box) }
+    val w = resources.displayMetrics.widthPixels - dp(16)
+    box.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+    val maxH = (root.height * 0.6f).toInt()
+    val pw = PopupWindow(scroll, w, box.measuredHeight.coerceAtMost(maxH), true).apply {
+        elevation = dp(12).toFloat()
+        setBackgroundDrawable(transparent())
+        animationStyle = android.R.style.Animation_InputMethod
+    }
+    popup = pw
+    val loc = IntArray(2); bar.getLocationInWindow(loc)
+    pw.showAtLocation(root, Gravity.TOP or Gravity.START, dp(8), loc[1] - pw.height - dp(6))
+}
+
+fun BrowserActivity.downloadMedia(t: Tab, m: MediaItem) {
+    val base = safeName(m.label.ifBlank { t.title }.ifBlank { Uri.parse(m.url).host ?: "video" })
+    if (!m.hls) {
+        startDownload(t, m.url, t.web?.settings?.userAgentString, null, null, referer = t.url)
+        return
+    }
+    val v = m.variants
+    when {
+        v == null -> startHls(t, base, m.url, null)
+        v.size == 1 -> startHls(t, base, v[0].url, v[0].audioUrl)
+        else -> AlertDialog.Builder(this, dialogTheme())
+            .setTitle("Izvēlies kvalitāti")
+            .setItems(v.map { it.label }.toTypedArray()) { _, i -> startHls(t, base, v[i].url, v[i].audioUrl) }
+            .setNegativeButton("Atcelt", null)
+            .show()
+    }
+}
+
+private fun safeName(s: String) = s.replace(Regex("[\\\\/:*?\"<>|\\n\\r\\t]+"), " ").trim().take(80).ifBlank { "video" }
+
+private fun BrowserActivity.startHls(t: Tab, name: String, video: String, audio: String?) {
+    if (android.os.Build.VERSION.SDK_INT >= 33 &&
+        checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 43)
+    val id = -System.currentTimeMillis()
+    val modeKey = if (t.incognito) null else t.base.key
+    if (modeKey != null) store(t.base).addDownload(id, "$name.mp4", "")
+    HlsService.start(applicationContext, HlsService.Job(id, name, video, audio, mediaHeaders(t, video), modeKey))
+    toast("Lejupielādē straumi: $name")
+}
+
+// ======================================================================
+//  Paplašinājumu skriptu ievadīšana WebView
+// ======================================================================
+
+fun BrowserActivity.installExtScripts(w: WebView, t: Tab) {
+    t.extScripts.forEach { runCatching { it.remove() } }
+    t.extScripts.clear()
+    if (!docStartSupported) return
+    Extensions.enabled(this).forEach { e ->
+        if (e.scripts.isNotEmpty()) runCatching { t.extScripts += WebViewCompat.addDocumentStartJavaScript(w, e.wrapped, setOf("*")) }
+    }
+}
+
+/** Pēc paplašinājumu ieslēgšanas/izslēgšanas: pārreģistrē skriptus visās dzīvajās cilnēs. */
+fun BrowserActivity.refreshExtensions(reload: Boolean = true) {
+    mediaSniff = Extensions.hasPermission(this, "media")
+    tabs.values.flatten().forEach { t -> t.web?.let { installExtScripts(it, t) } }
+    if (!mediaSniff) tabs.values.flatten().forEach { it.media.clear() }
+    updateMediaButton()
+    if (reload) cur?.web?.takeIf { !isInternal(cur!!.url) }?.reload()
+}
+
+// ======================================================================
+//  Instalēšana no ierīces
+// ======================================================================
+
+const val REQ_EXT = 42
+
+fun BrowserActivity.pickExtensionFile() {
+    val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+        addCategory(Intent.CATEGORY_OPENABLE)
+        type = "*/*"
+        putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+    }
+    runCatching { startActivityForResult(i, REQ_EXT) }.onFailure { toast("Nav failu pārvaldnieka") }
+}
+
+fun BrowserActivity.onExtensionFile(uri: Uri) {
+    Thread {
+        val res = runCatching { Extensions.read(applicationContext, uri) }
+        runOnUiThread {
+            res.onFailure { toast("Nevar instalēt: ${it.message}") }
+            res.onSuccess { p -> confirmInstall(p) }
+        }
+    }.start()
+}
+
+private fun BrowserActivity.confirmInstall(p: Extensions.Pending) {
+    val e = p.ext
+    val sites = e.scripts.flatMap { it.matches }.distinct()
+        .joinToString(", ") { if (it == "<all_urls>" || it == "*://*/*") "visās vietnēs" else it }
+    val perms = e.permissions.map { Extensions.PERMISSION_NAMES[it] ?: it }
+    val replace = Extensions.all.any { it.id == e.id }
+    val msg = buildString {
+        append(e.description.ifBlank { "(bez apraksta)" }).append("\n\n")
+        if (e.author.isNotBlank()) append("Autors: ").append(e.author).append("\n")
+        append("Versija: ").append(e.version).append("\n\n")
+        if (sites.isNotEmpty()) append("⚠ Varēs lasīt un mainīt lapas: ").append(sites).append("\n")
+        perms.forEach { append("• ").append(it).append("\n") }
+        append("\nInstalē tikai paplašinājumus no avotiem, kam uzticies.")
+    }
+    AlertDialog.Builder(this, dialogTheme())
+        .setTitle((if (replace) "Atjaunināt " else "Instalēt ") + "\"${e.name}\"?")
+        .setMessage(msg)
+        .setPositiveButton(if (replace) "Atjaunināt" else "Instalēt") { _, _ ->
+            Thread {
+                val r = runCatching { Extensions.install(applicationContext, p) }
+                runOnUiThread {
+                    r.onFailure { toast("Neizdevās: ${it.message}") }
+                    r.onSuccess { toast("Instalēts: ${e.name}"); refreshExtensions(); if (panel?.tag == "ext") openExtensions() }
+                }
+            }.start()
+        }
+        .setNegativeButton("Atcelt", null)
+        .show()
+}

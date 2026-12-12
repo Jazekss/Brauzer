@@ -69,6 +69,7 @@ class BrowserActivity : Activity() {
     private val multiProfile by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }
     val msgListener by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) }
     private val docStart by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) }
+    val docStartSupported get() = msgListener && docStart
 
     lateinit var net: NetMonitor
     /** Aktīvais lēnā interneta līmenis: 0 = parasts, 1 = taupīgais, 2 = minimālais */
@@ -96,6 +97,9 @@ class BrowserActivity : Activity() {
     lateinit var pickerBox: LinearLayout
     private lateinit var promptBox: LinearLayout
     var pickerTab: Tab? = null
+    lateinit var mediaBtn: FrameLayout
+    lateinit var mediaIcon: ImageView
+    lateinit var mediaCount: TextView
     var touchX = 0f
     var touchY = 0f
 
@@ -107,7 +111,7 @@ class BrowserActivity : Activity() {
     private var customCallback: WebChromeClient.CustomViewCallback? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
-    private lateinit var uaMobile: String
+    lateinit var uaMobile: String
     private lateinit var uaDesktop: String
 
     companion object {
@@ -132,6 +136,8 @@ class BrowserActivity : Activity() {
 
         buildUi()
         setupEdgeToEdge()
+        Extensions.load(applicationContext)
+        mediaSniff = Extensions.hasPermission(this, "media")
 
         net = NetMonitor(this) { updateLite() }
         net.start()
@@ -222,7 +228,10 @@ class BrowserActivity : Activity() {
         root.addView(column, FrameLayout.LayoutParams(-1, -1))
 
         webHolder = FrameLayout(this)
-        column.addView(webHolder, lp(h = 0, weight = 1f))
+        val webArea = FrameLayout(this)
+        webArea.addView(webHolder, FrameLayout.LayoutParams(-1, -1))
+        buildMediaButton(webArea)
+        column.addView(webArea, lp(h = 0, weight = 1f))
 
         promptBox = column().apply { visibility = View.GONE }
         column.addView(promptBox, lp())
@@ -361,6 +370,7 @@ class BrowserActivity : Activity() {
         suggestWrap.setBackgroundColor(pal.bar)
         promptBox.setBackgroundColor(pal.bar)
         pickerBox.setBackgroundColor(pal.bar)
+        styleMediaButton()
 
         val light = !pal.dark
         if (Build.VERSION.SDK_INT >= 30) {
@@ -514,6 +524,7 @@ class BrowserActivity : Activity() {
         w.onResume()
         trimLive()
         if (prev?.incognito != t.incognito || prev?.base != t.base) applyTheme() else updateBar()
+        updateMediaButton()
     }
 
     private fun newtabUrl(t: Tab) = NEWTAB + when { t.incognito -> "#incog"; t.base == Mode.SECRET -> "#secret"; else -> "" }
@@ -624,9 +635,13 @@ class BrowserActivity : Activity() {
             WebViewCompat.addWebMessageListener(w, "BzC", setOf("*")) { _, msg, origin, isMain, reply ->
                 onCoreMessage(t, msg.data ?: "", origin, isMain, reply)
             }
+            WebViewCompat.addWebMessageListener(w, "BzExt", setOf("*")) { _, msg, _, _, _ ->
+                onExtMessage(t, msg.data ?: "")
+            }
             if (docStart) {
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.CORE, setOf("*"))
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.PASSWORDS, setOf("*"))
+                installExtScripts(w, t)
             }
         }
         // Turēšanas izvēlne (saites, attēli, "Bloķēt elementu")
@@ -715,6 +730,8 @@ class BrowserActivity : Activity() {
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             t.url = url; t.blocked = 0; t.pwAskedFor = null; t.overlays = 0
+            t.media.clear(); t.mediaChildren.clear(); t.mediaDirs.clear()
+            if (t === cur) updateMediaButton()
             t.pageHost = Uri.parse(url).host
             t.siteOff = t.pageHost?.let { store(t.base).adblockOff(it) } == true
             if (pickerTab === t) stopPicker()
@@ -747,7 +764,7 @@ class BrowserActivity : Activity() {
                 return res.response
             }
             val r = Blocker.filter(req, prefs.adBlock && !t.siteOff, t.pageHost, lvl, prefs.liteNoImages)
-            if (r != null) { t.blocked++; Stats.blocked.incrementAndGet() }
+            if (r != null) { t.blocked++; Stats.blocked.incrementAndGet() } else sniffMedia(t, req)
             return r
         }
 
@@ -836,6 +853,7 @@ class BrowserActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_EXT && resultCode == RESULT_OK) data?.data?.let { onExtensionFile(it) }
         if (requestCode == REQ_FILE) {
             fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
             fileCallback = null
@@ -844,7 +862,7 @@ class BrowserActivity : Activity() {
 
     // ================= Lejupielādes =================
 
-    fun startDownload(t: Tab, url: String, ua: String?, cd: String?, mime: String?) {
+    fun startDownload(t: Tab, url: String, ua: String?, cd: String?, mime: String?, referer: String? = null) {
         if (!url.startsWith("http")) { toast("Šo failu nevar lejupielādēt"); return }
         runCatching {
             val name = URLUtil.guessFileName(url, cd, mime)
@@ -855,6 +873,7 @@ class BrowserActivity : Activity() {
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
             cookies(t).getCookie(url)?.let { req.addRequestHeader("Cookie", it) }
+            if (referer != null && referer.startsWith("http")) req.addRequestHeader("Referer", referer)
             val id = getSystemService(DownloadManager::class.java).enqueue(req)
             if (!t.incognito) store(t.base).addDownload(id, name, url)
             toast("Lejupielādē: $name")
