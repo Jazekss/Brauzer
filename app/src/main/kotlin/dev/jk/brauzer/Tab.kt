@@ -11,6 +11,12 @@ class Tab(
     var desktop: Boolean,
 ) {
     val id: Long = nextId++
+    /** Stabils id (saglabājas starp palaišanām) – priekšskatījuma failam */
+    var uid: String = java.util.UUID.randomUUID().toString().replace("-", "")
+    /** Ciļņu grupas id vai null */
+    var group: String? = null
+    /** Lapas priekšskatījums ciļņu režģim */
+    var thumb: android.graphics.Bitmap? = null
 
     /** Dzīvs WebView vai null (fona cilnes tiek "iemidzinātas", lai taupītu RAM). */
     var web: WebView? = null
@@ -38,4 +44,12 @@ class Tab(
     val extScripts = ArrayList<androidx.webkit.ScriptHandler>()
 
     companion object { private var nextId = 1L }
+}
+
+/** Ciļņu grupa (kā Chrome/Brave/Opera). */
+class TabGroup(val id: String, var name: String, var color: Int) {
+    companion object {
+        val COLORS = intArrayOf(0xFF3B82F6.toInt(), 0xFF22C55E.toInt(), 0xFFF59E0B.toInt(), 0xFFEF4444.toInt(),
+            0xFFA855F7.toInt(), 0xFF14B8A6.toInt(), 0xFFEC4899.toInt(), 0xFF64748B.toInt())
+    }
 }

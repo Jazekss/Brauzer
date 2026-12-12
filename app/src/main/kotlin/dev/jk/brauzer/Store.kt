@@ -14,7 +14,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 data class HistoryItem(val id: Long, val url: String, val title: String, val ts: Long)
-data class SavedTab(val url: String, val title: String, val desktop: Boolean)
+data class SavedTab(val url: String, val title: String, val desktop: Boolean, val uid: String? = null, val group: String? = null, val incognito: Boolean = false)
 data class Credential(val host: String, val user: String, val pass: String)
 data class DownloadItem(val dmId: Long, val name: String, val url: String, val ts: Long)
 data class Bookmark(val uuid: String, val url: String, val title: String)
@@ -33,7 +33,7 @@ fun hostChain(host: String): List<String> {
  * Paroles glabājas šifrētas ar Android Keystore atslēgu (AES-GCM), katram režīmam sava atslēga.
  */
 class Store(ctx: Context, private val mode: Mode) :
-    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 2) {
+    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE history(id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT, ts INTEGER NOT NULL)")
@@ -42,7 +42,7 @@ class Store(ctx: Context, private val mode: Mode) :
         db.execSQL("CREATE TABLE passwords(host TEXT NOT NULL, user TEXT NOT NULL, enc TEXT NOT NULL, ts INTEGER, PRIMARY KEY(host, user))")
         db.execSQL("CREATE TABLE downloads(dm_id INTEGER PRIMARY KEY, name TEXT, url TEXT, ts INTEGER)")
         db.execSQL("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)")
-        onUpgrade(db, 1, 2)
+        onUpgrade(db, 1, 3)
     }
 
     /**
@@ -59,6 +59,12 @@ class Store(ctx: Context, private val mode: Mode) :
             db.execSQL("CREATE TABLE rules(uuid TEXT PRIMARY KEY, host TEXT NOT NULL, selector TEXT NOT NULL, updated INTEGER, UNIQUE(host, selector))")
             db.execSQL("CREATE TABLE sites(host TEXT PRIMARY KEY, adblock_off INTEGER DEFAULT 0, updated INTEGER)")
             db.execSQL("CREATE TABLE tombstones(uuid TEXT PRIMARY KEY, kind TEXT, ts INTEGER)")
+        }
+        // v3 – ciļņu grupas, stabils ciļņu id (priekšskatījumiem), saglabātas inkognito cilnes (slepenajā režīmā)
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE tabs ADD COLUMN uid TEXT")
+            db.execSQL("ALTER TABLE tabs ADD COLUMN grp TEXT")
+            db.execSQL("ALTER TABLE tabs ADD COLUMN incog INTEGER DEFAULT 0")
         }
     }
 
@@ -222,6 +228,7 @@ class Store(ctx: Context, private val mode: Mode) :
             tabs.forEachIndexed { i, t ->
                 db.insert("tabs", null, ContentValues().apply {
                     put("pos", i); put("url", t.url); put("title", t.title); put("desktop", if (t.desktop) 1 else 0)
+                    put("uid", t.uid); put("grp", t.group); put("incog", if (t.incognito) 1 else 0)
                 })
             }
             setMeta(db, "current_tab", current.toString())
@@ -231,12 +238,16 @@ class Store(ctx: Context, private val mode: Mode) :
 
     fun loadTabs(): Pair<List<SavedTab>, Int> {
         val out = ArrayList<SavedTab>()
-        readableDatabase.rawQuery("SELECT url,title,desktop FROM tabs ORDER BY pos", null).use { c ->
-            while (c.moveToNext()) out += SavedTab(c.getString(0) ?: "", c.getString(1) ?: "", c.getInt(2) == 1)
+        readableDatabase.rawQuery("SELECT url,title,desktop,uid,grp,incog FROM tabs ORDER BY pos", null).use { c ->
+            while (c.moveToNext()) out += SavedTab(c.getString(0) ?: "", c.getString(1) ?: "", c.getInt(2) == 1,
+                c.getString(3), c.getString(4), c.getInt(5) == 1)
         }
         val cur = getMeta("current_tab")?.toIntOrNull() ?: 0
         return out to cur
     }
+
+    fun saveGroups(json: String) = setMeta(writableDatabase, "tab_groups", json)
+    fun loadGroups(): String? = getMeta("tab_groups")
 
     private fun setMeta(db: SQLiteDatabase, k: String, v: String) =
         db.insertWithOnConflict("meta", null, ContentValues().apply { put("k", k); put("v", v) }, SQLiteDatabase.CONFLICT_REPLACE)

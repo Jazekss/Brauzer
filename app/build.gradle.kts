@@ -10,8 +10,8 @@ android {
         applicationId = "dev.jk.brauzer"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
 
     buildTypes {
@@ -36,4 +36,5 @@ android {
 
 dependencies {
     implementation("androidx.webkit:webkit:1.14.0")
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
 }

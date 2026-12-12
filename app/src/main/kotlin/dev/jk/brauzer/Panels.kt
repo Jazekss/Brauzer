@@ -72,6 +72,13 @@ fun BrowserActivity.openMenu() {
     box.addView(nav)
     box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(4), 0, dp(4)) })
 
+    Updates.available(this)?.let { v ->
+        box.addView(menuItem(R.drawable.ic_download, "Atjaunināt uz $v").apply {
+            (getChildAt(0) as ImageView).imageTintList = ColorStateList.valueOf(p.accent)
+            (getChildAt(1) as TextView).setTextColor(p.accent)
+            setOnClickListener { popup?.dismiss(); Updates.offer(this@openMenu, v) }
+        })
+    }
     // "Jauna cilne": klikšķis = jauna cilne, turēt 3 s = pārslēgt režīmu
     box.addView(menuItem(R.drawable.ic_add, "Jauna cilne").apply {
         holdOrClick(BrowserActivity.HOLD_MS, { popup?.dismiss(); newTab(null, false) }, { switchMode() })
@@ -190,16 +197,37 @@ fun BrowserActivity.openSettings() {
     box.addView(switchRow("Piedāvāt saglabāt paroles", prefs.savePasswords) { prefs.savePasswords = it })
     box.addView(buttonRow("Saglabātās paroles") { popup?.dismiss(); openPasswords() })
 
-    box.addView(section("Dati (tikai šim režīmam)"))
+    box.addView(section("Atjauninājumi"))
+    box.addView(switchRow("Automātiski meklēt jaunu versiju", prefs.updateCheck) { prefs.updateCheck = it })
+    box.addView(buttonRow(Updates.available(this)?.let { "Instalēt versiju $it" } ?: "Pārbaudīt tagad") {
+        popup?.dismiss()
+        val v = Updates.available(this)
+        if (v != null) Updates.offer(this, v) else Updates.check(this, manual = true)
+    })
+
+    box.addView(section("Dati"))
     box.addView(buttonRow("Notīrīt vēsturi") {
-        confirm("Notīrīt visu vēsturi šajā režīmā?") { store(mode).clearHistory(); toast("Vēsture notīrīta") }
+        confirm("Notīrīt visu pārlūkošanas vēsturi?") { store(mode).clearHistory(); toast("Vēsture notīrīta") }
     })
     box.addView(buttonRow("Notīrīt sīkdatnes un kešu") {
-        confirm("Izdzēst sīkdatnes, vietņu datus un kešu šajā režīmā? Tiksi izrakstīts no vietnēm.") {
+        confirm("Izdzēst sīkdatnes, vietņu datus un kešu? Tiksi izrakstīts no vietnēm.") {
             clearSiteData(mode); toast("Notīrīts")
         }
     })
-    box.addView(label("Brauzer ${versionName()}", p.dim, 12f).apply { setPadding(0, dp(12), 0, 0) })
+    // Apakšā: kafijas poga pa kreisi, autors un versija pa labi
+    val foot = row().apply { setPadding(0, dp(16), 0, dp(2)); gravity = Gravity.CENTER_VERTICAL }
+    foot.addView(label("☕  Uzsauc kafiju", p.bar, 13.5f, bold = true).apply {
+        setPadding(dp(14), dp(8), dp(16), dp(8))
+        background = ripple(0xFFF59E0B.toInt(), withAlpha(p.bar, 0x44), dp(18).toFloat())
+        setTextColor(0xFF1F1300.toInt())
+        setOnClickListener { popup?.dismiss(); newTab(Updates.COFFEE_URL, false, focus = false) }
+    })
+    foot.addView(View(this), lp(0, 1, 1f))
+    val info = column().apply { gravity = Gravity.END }
+    info.addView(label("Izstrādāja ${Updates.AUTHOR}", p.dim, 12f).apply { gravity = Gravity.END })
+    info.addView(label("Brauzer ${versionName()}", p.dim, 12f).apply { gravity = Gravity.END })
+    foot.addView(info)
+    box.addView(foot)
 
     showUpPopup(box, (resources.displayMetrics.widthPixels - dp(16)).coerceAtMost(dp(420)))
 }
@@ -339,79 +367,6 @@ private fun BrowserActivity.listRow(icon: Int, title: String, sub: String, onCli
 
 // ---------------- Cilnes ----------------
 
-fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true) {
-    popup?.dismiss()
-    address.clearFocus()
-    val p = Palette.of(mode, showIncognito, isDark())
-    val list = tabs[mode]!!.filter { it.incognito == showIncognito }
-
-    val body = column()
-    // Pārslēgs: Cilnes / Inkognito
-    val toggle = row().apply { setPadding(dp(12), dp(10), dp(12), dp(6)) }
-    fun pill(text: String, active: Boolean, onClick: () -> Unit) = label(text, if (active) p.bar else p.text, 14f, bold = true).apply {
-        gravity = Gravity.CENTER
-        setPadding(dp(16), dp(8), dp(16), dp(8))
-        background = if (active) rounded(p.accent, dp(18).toFloat()) else rounded(0, dp(18).toFloat(), 1, p.divider)
-        setOnClickListener { onClick() }
-    }
-    val nN = tabs[mode]!!.count { !it.incognito }
-    val nI = tabs[mode]!!.count { it.incognito }
-    toggle.addView(pill("Cilnes $nN", !showIncognito) { if (showIncognito) openTabs(false) })
-    toggle.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
-    toggle.addView(pill("Inkognito $nI", showIncognito) { if (!showIncognito) openTabs(true) })
-    body.addView(toggle)
-
-    val scroll = ScrollView(this)
-    val listBox = column().apply { setPadding(dp(12), dp(6), dp(12), dp(12)) }
-    if (list.isEmpty()) listBox.addView(label(if (showIncognito) "Nav atvērtu inkognito cilņu.\nInkognito nesaglabā vēsturi, sīkdatnes un paroles." else "Nav atvērtu cilņu.",
-        p.dim, 14f, lines = 0).apply { gravity = Gravity.CENTER; setPadding(dp(16), dp(40), dp(16), dp(40)) })
-    list.forEach { t ->
-        val isCur = t === cur
-        val card = row().apply {
-            setPadding(dp(14), dp(12), dp(4), dp(12))
-            background = rounded(p.field, dp(14).toFloat(), if (isCur) dp(2) else 1, if (isCur) p.accent else p.divider)
-            setOnClickListener { closePanel(); showTab(t) }
-        }
-        val col = column()
-        val title = t.title.ifBlank { if (isInternal(t.url)) "Jauna cilne" else t.url }
-        col.addView(label(title, p.text, 14.5f, bold = isCur))
-        col.addView(label(if (isInternal(t.url)) "" else (Uri.parse(t.url).host ?: t.url), p.dim, 12f))
-        card.addView(col, lp(0, -2, 1f))
-        card.addView(iconView(R.drawable.ic_close, p.dim, 40, 11).apply {
-            setOnClickListener {
-                closeTab(t)
-                if (tabs[mode]!!.any { it.incognito == showIncognito }) openTabs(showIncognito) else { closePanel() }
-            }
-        })
-        listBox.addView(card, lp().apply { bottomMargin = dp(8) })
-    }
-    scroll.addView(listBox)
-    body.addView(scroll, lp(h = 0, weight = 1f))
-
-    // Apakšā: liela "+" poga. Klikšķis = jauna cilne; turēt 3 s = otrs režīms.
-    val bottom = FrameLayout(this).apply { setPadding(0, dp(8), 0, dp(12)) }
-    val plus = ImageView(this).apply {
-        setImageResource(R.drawable.ic_add)
-        imageTintList = ColorStateList.valueOf(p.bar)
-        setPadding(dp(14), dp(14), dp(14), dp(14))
-        background = ripple(p.accent, withAlpha(p.bar, 0x55), dp(28).toFloat())
-        elevation = dp(4).toFloat()
-        holdOrClick(BrowserActivity.HOLD_MS, { closePanel(); newTab(null, showIncognito) }, { switchMode() })
-    }
-    bottom.addView(plus, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.CENTER))
-    body.addView(bottom)
-
-    val v = openPanel("tabs", if (showIncognito) "Inkognito" else "Cilnes",
-        if (list.isNotEmpty()) "Aizvērt visas" to {
-            confirm("Aizvērt visas ${if (showIncognito) "inkognito " else ""}cilnes?") { closeAll(showIncognito); closePanel() }
-        } else null, body)
-    // paneļa krāsas pēc izvēlētās grupas
-    v.setBackgroundColor(p.bg)
-    ((v as LinearLayout).getChildAt(0)).setBackgroundColor(p.bar)
-    ((v.getChildAt(0) as LinearLayout).getChildAt(0) as ImageView).imageTintList = ColorStateList.valueOf(p.text)
-    ((v.getChildAt(0) as LinearLayout).getChildAt(1) as TextView).setTextColor(p.text)
-}
-
 // ---------------- Vēsture ----------------
 
 fun BrowserActivity.openHistory() {
@@ -451,7 +406,7 @@ fun BrowserActivity.openHistory() {
     })
     refresh()
     openPanel("history", "Vēsture", "Notīrīt" to {
-        confirm("Notīrīt visu vēsturi šajā režīmā?") { st.clearHistory(); refresh() }
+        confirm("Notīrīt visu vēsturi?") { st.clearHistory(); refresh() }
     }, body)
 }
 
@@ -584,7 +539,7 @@ fun BrowserActivity.openExtensions() {
     val st = store(mode)
     val rules = st.allRules().filter { it.selector != UNLOCK_SCROLL }
     header(R.drawable.ic_select, "Mani bloķētie elementi",
-        if (rules.isEmpty()) "Turi pirkstu uz lapas elementa vai izvēlnē izvēlies \"Bloķēt elementu\"." else "${rules.size} noteikumi (šim režīmam)", null) {}
+        if (rules.isEmpty()) "Turi pirkstu uz lapas elementa vai izvēlnē izvēlies \"Bloķēt elementu\"." else "${rules.size} noteikumi", null) {}
     rules.forEach { r ->
         val row = row().apply { setPadding(dp(40), dp(2), 0, dp(2)) }
         val col = column()

@@ -62,6 +62,7 @@ class BrowserActivity : Activity() {
 
     var mode = Mode.NORMAL
     val tabs = hashMapOf(Mode.NORMAL to ArrayList<Tab>(), Mode.SECRET to ArrayList())
+    val groups = hashMapOf(Mode.NORMAL to LinkedHashMap<String, TabGroup>(), Mode.SECRET to LinkedHashMap())
     private val loaded = HashSet<Mode>()
     private val current = HashMap<Mode, Tab?>()
     val cur: Tab? get() = current[mode]
@@ -98,6 +99,9 @@ class BrowserActivity : Activity() {
     private lateinit var promptBox: LinearLayout
     var pickerTab: Tab? = null
     lateinit var mediaBtn: FrameLayout
+    lateinit var pullIcon: ImageView
+    lateinit var updateDot: View
+    private lateinit var reloadBtn: ImageView
     lateinit var mediaIcon: ImageView
     lateinit var mediaCount: TextView
     var touchX = 0f
@@ -159,6 +163,7 @@ class BrowserActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { handleBack() }
         }
+        Updates.schedule(this)
         if (!multiProfile) toast("Šī WebView versija neatbalsta atsevišķus profilus – atjauno Android System WebView")
     }
 
@@ -211,6 +216,7 @@ class BrowserActivity : Activity() {
             customView != null -> customCallback?.onCustomViewHidden()
             pickerTab != null -> stopPicker()
             popup?.isShowing == true -> popup?.dismiss()
+            panel?.tag == "tabgroup" -> openTabs(cur?.incognito == true)
             panel != null -> closePanel()
             address.hasFocus() -> address.clearFocus()
             t?.web?.canGoBack() == true -> t.web!!.goBack()
@@ -231,6 +237,7 @@ class BrowserActivity : Activity() {
         val webArea = FrameLayout(this)
         webArea.addView(webHolder, FrameLayout.LayoutParams(-1, -1))
         buildMediaButton(webArea)
+        buildPullIndicator(webArea)
         column.addView(webArea, lp(h = 0, weight = 1f))
 
         promptBox = column().apply { visibility = View.GONE }
@@ -273,6 +280,11 @@ class BrowserActivity : Activity() {
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         }
         fieldBox.addView(address, lp(0, -2, 1f))
+        reloadBtn = iconView(R.drawable.ic_refresh, 0, 36, 8).apply {
+            contentDescription = "Pārlādēt"
+            setOnClickListener { cur?.let { t -> if (t.progress in 1..99) t.web?.stopLoading() else t.web?.reload() } }
+        }
+        fieldBox.addView(reloadBtn)
         bar.addView(fieldBox, lp(0, dp(42), 1f))
 
         tabsBtn = label("1", 0, 13f, bold = true).apply {
@@ -288,7 +300,11 @@ class BrowserActivity : Activity() {
 
         menuBtn = iconView(R.drawable.ic_menu, 0)
         menuBtn.setOnClickListener { openMenu() }
-        bar.addView(menuBtn)
+        updateDot = View(this).apply { visibility = View.GONE }
+        bar.addView(FrameLayout(this).apply {
+            addView(menuBtn)
+            addView(updateDot, FrameLayout.LayoutParams(dp(10), dp(10), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(8), dp(6), 0) })
+        })
 
         address.setOnEditorActionListener { _, id, ev ->
             if (id == EditorInfo.IME_ACTION_GO || (ev?.keyCode == KeyEvent.KEYCODE_ENTER && ev.action == KeyEvent.ACTION_DOWN)) {
@@ -421,6 +437,10 @@ class BrowserActivity : Activity() {
         siteIcon.alpha = if (liteLevel >= 2) 1f else 0.9f
         val group = tabs[mode]!!.count { it.incognito == t.incognito }
         tabsBtn.text = if (group > 99) ":D" else group.toString()
+        val loadingNow = t.progress in 1..99
+        reloadBtn.setImageResource(if (loadingNow) R.drawable.ic_close else R.drawable.ic_refresh)
+        reloadBtn.imageTintList = ColorStateList.valueOf(pal.dim)
+        reloadBtn.visibility = if (address.hasFocus() || isInternal(t.url)) View.GONE else View.VISIBLE
         progress.progress = t.progress
         progress.visibility = if (t.progress in 1..99) View.VISIBLE else View.INVISIBLE
     }
@@ -476,7 +496,15 @@ class BrowserActivity : Activity() {
         if (!loaded.add(m)) return
         val (saved, idx) = store(m).loadTabs()
         val list = tabs[m]!!
-        saved.forEach { list += Tab(m, false, it.url, it.title, it.desktop) }
+        loadGroups(m)
+        saved.forEach { s ->
+            // Parastā režīma inkognito cilnes nekad netiek saglabātas; slepenajā tās paliek, līdz tās aizver
+            if (s.incognito && m != Mode.SECRET) return@forEach
+            list += Tab(m, s.incognito, s.url, s.title, s.desktop).also { t ->
+                s.uid?.let { t.uid = it }
+                t.group = s.group?.takeIf { it in groups[m]!! }
+            }
+        }
         current[m] = list.getOrNull(idx) ?: list.lastOrNull()
     }
 
@@ -504,6 +532,7 @@ class BrowserActivity : Activity() {
         val at = if (c != null && list.contains(c)) list.indexOf(c) + 1 else list.size
         list.add(at, t)
         showTab(t)
+        scheduleSave(mode)
         if (focus) focusAddress()
         return t
     }
@@ -511,6 +540,7 @@ class BrowserActivity : Activity() {
     fun showTab(t: Tab) {
         if (pickerTab != null && pickerTab !== t) stopPicker()
         val prev = cur
+        if (prev !== t) prev?.let { captureThumb(it) }
         if (prev !== t) prev?.web?.let { it.onPause(); webHolder.removeView(it) }
         current[t.base] = t
         t.lastUsed = System.currentTimeMillis()
@@ -553,6 +583,8 @@ class BrowserActivity : Activity() {
         list.removeAt(idx)
         t.web?.let { webHolder.removeView(it); it.stopLoading(); it.destroy() }
         t.web = null
+        dropThumb(t)
+        t.group?.let { g -> if (list.none { it.group == g }) groups[t.base]!!.remove(g) }
         tabs.values.flatten().filter { it.parent === t }.forEach { it.parent = null }
         if (t.incognito && list.none { it.incognito }) wipeIncognito(t.base)
         if (current[t.base] === t) {
@@ -580,13 +612,21 @@ class BrowserActivity : Activity() {
 
     fun saveTabs(m: Mode) {
         if (m !in loaded) return
-        val list = tabs[m]!!.filter { !it.incognito }
+        val list = tabs[m]!!.filter { !it.incognito || m == Mode.SECRET }
         list.forEach { t -> t.web?.url?.let { t.url = it }; t.web?.title?.let { if (it.isNotBlank()) t.title = it } }
         val c = current[m]
-        store(m).saveTabs(list.map { SavedTab(it.url, it.title, it.desktop) }, list.indexOf(c).coerceAtLeast(0))
+        store(m).saveTabs(list.map { SavedTab(it.url, it.title, it.desktop, it.uid, it.group, it.incognito) }, list.indexOf(c).coerceAtLeast(0))
+        saveGroups(m)
     }
 
     private fun saveAll() = loaded.forEach { saveTabs(it) }
+
+    private val pendingSave = HashSet<Mode>()
+    /** Saglabā cilnes nedaudz vēlāk (apvieno vairākas izmaiņas), lai tās nepazūd arī pēc avārijas. */
+    fun scheduleSave(m: Mode) {
+        if (!pendingSave.add(m)) return
+        root.postDelayed({ pendingSave.remove(m); saveTabs(m) }, 1500)
+    }
 
     private fun profileName(t: Tab) = if (t.incognito) t.base.incognitoProfile else t.base.profile
 
@@ -615,7 +655,7 @@ class BrowserActivity : Activity() {
     private fun createWeb(t: Tab): WebView {
         val dark = t.incognito || isDark()
         val ctx = ContextThemeWrapper(this, if (dark) R.style.Web_Dark else R.style.Web_Light)
-        val w = WebView(ctx)
+        val w = BzWebView(ctx)
         if (multiProfile) WebViewCompat.setProfile(w, profileName(t))
         w.setBackgroundColor(Palette.of(t.base, t.incognito, dark).bg)
         w.isVerticalScrollBarEnabled = false
@@ -645,7 +685,11 @@ class BrowserActivity : Activity() {
             }
         }
         // Turēšanas izvēlne (saites, attēli, "Bloķēt elementu")
-        w.setOnTouchListener { _, e -> if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) { touchX = e.x; touchY = e.y }; false }
+        w.setOnTouchListener { _, e ->
+            if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) { touchX = e.x; touchY = e.y }
+            handlePull(t, w, e)
+            false
+        }
         w.setOnLongClickListener { v -> onWebLongPress(t, v as WebView) }
         return w
     }
@@ -743,6 +787,8 @@ class BrowserActivity : Activity() {
             view.title?.let { if (it.isNotBlank() && !isInternal(url)) t.title = it }
             if (t.desktop) view.evaluateJavascript(Scripts.DESKTOP, null)
             if (!docStart) injectPw(view)
+            if (t === cur) view.postDelayed({ if (t === cur && t.web === view) captureThumb(t) }, 1200)
+            if (!isInternal(url)) scheduleSave(t.base)
             if (t === cur) updateBar()
         }
 
@@ -780,7 +826,9 @@ class BrowserActivity : Activity() {
 
     private inner class Chrome(val t: Tab) : WebChromeClient() {
         override fun onProgressChanged(view: WebView, p: Int) {
+            val was = t.progress
             t.progress = p
+            if (t === cur && (was in 1..99) != (p in 1..99)) updateBar()
             if (p >= 60 && !docStart) injectPw(view)
             if (t === cur) {
                 progress.progress = p

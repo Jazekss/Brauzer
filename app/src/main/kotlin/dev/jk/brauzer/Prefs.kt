@@ -20,6 +20,13 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("engine", 0)
         set(v) = sp.edit().putInt("engine", v).apply()
 
+    // ---- Atjauninājumi ----
+    var updateCheck: Boolean get() = b("upd_check", true); set(v) = setB("upd_check", v)
+    var updateAvail: String get() = sp.getString("upd_avail", "") ?: ""; set(v) = sp.edit().putString("upd_avail", v).apply()
+    var updatePage: String get() = sp.getString("upd_page", "") ?: ""; set(v) = sp.edit().putString("upd_page", v).apply()
+    /** Versija, par kuru lietotājam jau vienreiz paziņots */
+    var updateSeen: String get() = sp.getString("upd_seen", "") ?: ""; set(v) = sp.edit().putString("upd_seen", v).apply()
+
     var adBlock: Boolean get() = b("adblock", true); set(v) = setB("adblock", v)
     /** Aizvērt lielus uznirstošos logus, kas parādās bez lietotāja darbības */
     var killOverlays: Boolean get() = b("kill_overlays", true); set(v) = setB("kill_overlays", v)
