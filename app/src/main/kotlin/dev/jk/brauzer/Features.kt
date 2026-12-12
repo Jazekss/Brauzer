@@ -1,0 +1,332 @@
+package dev.jk.brauzer
+
+import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.webkit.WebView
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.webkit.JavaScriptReplyProxy
+import org.json.JSONObject
+import org.json.JSONTokener
+
+/** Īpašs "noteikums": atbloķēt lapas ritināšanu (pēc lielas uznirstošās loga paslēpšanas). */
+const val UNLOCK_SCROLL = "::unlock-scroll"
+
+/** ScrollView ar maksimālo augstumu (ieteikumu sarakstam: redzami ~5, pārējie ritināmi). */
+class MaxHeightScrollView(ctx: Context, private val maxH: Int) : ScrollView(ctx) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST))
+    }
+}
+
+// ======================================================================
+//  Saziņa ar lapas skriptu (kosmētiskā bloķēšana, uznirstošie logi, iezīmētājs)
+// ======================================================================
+
+fun BrowserActivity.onCoreMessage(t: Tab, d: String, origin: Uri, isMain: Boolean, reply: JavaScriptReplyProxy) {
+    if (d.isEmpty()) return
+    val host = origin.host ?: return
+    val blocking = prefs.adBlock && !t.siteOff
+    when (d[0]) {
+        'i' -> {
+            val user = if (isMain) hostChain(host).let { if (it.isEmpty()) emptyList() else store(t.base).rulesFor(host) } else emptyList()
+            val sels = user.filter { it != UNLOCK_SCROLL }
+            val sb = StringBuilder()
+            if (blocking) sb.append(Filters.initialCss(host, sels))
+            else if (sels.isNotEmpty()) sb.append(":is(").append(sels.joinToString(",")).append("){display:none!important}")
+            if (UNLOCK_SCROLL in user) sb.append("html,body{overflow:auto!important}")
+            if (sb.isNotEmpty()) reply.postMessage("c$sb")
+            if (blocking) reply.postMessage("s")
+            if (isMain && blocking && prefs.killOverlays) reply.postMessage("o")
+        }
+        't' -> if (blocking) {
+            val css = Filters.genericCss(host, d.substring(1).split(' '))
+            if (css.isNotEmpty()) reply.postMessage("c$css")
+        }
+        'k' -> if (isMain) {
+            t.overlays++
+            if (t === cur && t.overlays == 1) toast("Paslēpts uznirstošais logs")
+        }
+        'p' -> if (isMain && pickerTab === t) onPickerUpdate(d.substring(1))
+    }
+}
+
+// ======================================================================
+//  Turēšanas izvēlne
+// ======================================================================
+
+fun BrowserActivity.onWebLongPress(t: Tab, w: WebView): Boolean {
+    val r = w.hitTestResult
+    val fx = touchX / w.width.coerceAtLeast(1)
+    val fy = touchY / w.height.coerceAtLeast(1)
+    when (r.type) {
+        WebView.HitTestResult.SRC_ANCHOR_TYPE -> linkMenu(t, r.extra, null, fx, fy)
+        WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
+            val img = r.extra
+            val h = Handler(Looper.getMainLooper()) { m -> linkMenu(t, m.data.getString("url"), img, fx, fy); true }
+            w.requestFocusNodeHref(h.obtainMessage())
+        }
+        WebView.HitTestResult.IMAGE_TYPE -> linkMenu(t, null, r.extra, fx, fy)
+        else -> return false // teksta atlasīšana u.c. – pēc noklusējuma
+    }
+    return true
+}
+
+private fun BrowserActivity.linkMenu(t: Tab, link: String?, img: String?, fx: Float, fy: Float) {
+    popup?.dismiss()
+    val p = pal
+    val box = column().apply {
+        background = rounded(p.bar, dp(16).toFloat(), 1, p.divider)
+        setPadding(dp(6), dp(10), dp(6), dp(6))
+    }
+    box.addView(label(link ?: img ?: "", p.dim, 12.5f, lines = 2).apply { setPadding(dp(14), 0, dp(14), dp(6)) })
+    box.addView(hline(this, p.divider))
+    fun item(icon: Int, text: String, action: () -> Unit) {
+        val r = row().apply {
+            setPadding(dp(14), 0, dp(14), 0); minimumHeight = dp(46)
+            background = ripple(0, withAlpha(p.text, 0x22), dp(10).toFloat())
+            setOnClickListener { popup?.dismiss(); action() }
+        }
+        r.addView(ImageView(this).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(p.text) },
+            LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(14) })
+        r.addView(label(text, p.text, 15f), lp(0, -2, 1f))
+        box.addView(r)
+    }
+    if (link != null && !link.startsWith("javascript:")) {
+        item(R.drawable.ic_add, "Atvērt jaunā cilnē") { openInBackground(t, link) }
+        item(R.drawable.ic_incognito, "Atvērt inkognito cilnē") { newTab(link, true, focus = false) }
+        item(R.drawable.ic_star_border, "Pievienot grāmatzīmēm") {
+            store(t.base).addBookmark(link, Uri.parse(link).host ?: link); toast("Pievienots grāmatzīmēm")
+        }
+        item(R.drawable.ic_share, "Kopēt saiti") { copy(link); toast("Saite nokopēta") }
+    }
+    if (img != null && !img.startsWith("data:")) {
+        item(R.drawable.ic_globe, "Atvērt attēlu") { load(t, img) }
+        item(R.drawable.ic_download, "Lejupielādēt attēlu") { startDownload(t, img, null, null, null) }
+    }
+    item(R.drawable.ic_shield, "Bloķēt elementu") { startPicker(t, fx, fy) }
+    showUpPopup(box, dp(300).coerceAtMost(resources.displayMetrics.widthPixels - dp(16)))
+}
+
+fun BrowserActivity.copy(text: String) {
+    getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("saite", text))
+}
+
+/** Atver saiti jaunā cilnē fonā (paliek pašreizējā lapā). */
+fun BrowserActivity.openInBackground(parent: Tab, url: String) {
+    val list = tabs[mode]!!
+    val nt = Tab(mode, parent.incognito, url, Uri.parse(url).host ?: url, prefs.desktopDefault)
+    nt.lastUsed = System.currentTimeMillis()
+    val i = list.indexOf(parent)
+    list.add(if (i >= 0) i + 1 else list.size, nt)
+    saveTabs(mode)
+    updateBar()
+    toast("Atvērts jaunā cilnē")
+}
+
+// ======================================================================
+//  Elementu bloķētājs (iezīmētājs)
+// ======================================================================
+
+fun BrowserActivity.startPicker(t: Tab, fx: Float = -1f, fy: Float = -1f) {
+    val w = t.web ?: return
+    if (!msgListener || !prefs.javascript || liteLevel >= 2) {
+        toast("Elementu bloķēšanai vajag ieslēgtu JavaScript (un ne minimālo režīmu)"); return
+    }
+    popup?.dismiss(); closePanel(); address.clearFocus()
+    pickerTab = t
+    w.evaluateJavascript(Scripts.PICKER + ";window.__bzPick&&window.__bzPick.start($fx,$fy)", null)
+    showPickerBox(null, 0)
+}
+
+fun BrowserActivity.stopPicker() {
+    pickerTab?.web?.evaluateJavascript("window.__bzPick&&window.__bzPick.stop()", null)
+    pickerTab = null
+    pickerBox.visibility = View.GONE
+}
+
+private fun BrowserActivity.onPickerUpdate(json: String) {
+    val o = runCatching { JSONObject(json) }.getOrNull() ?: return
+    showPickerBox(o.optString("sel"), o.optInt("n"))
+}
+
+private fun BrowserActivity.showPickerBox(sel: String?, n: Int) {
+    val p = pal
+    pickerBox.removeAllViews()
+    pickerBox.setPadding(dp(14), dp(10), dp(10), dp(8))
+    pickerBox.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(-dp(14), -dp(10), -dp(10), dp(8)) })
+    if (sel == null) {
+        pickerBox.addView(label("Pieskaries elementam, ko paslēpt. Vari vilkt ar pirkstu.", p.text, 14f, lines = 2))
+    } else {
+        pickerBox.addView(label(sel, p.text, 13f, lines = 3).apply { typeface = Typeface.MONOSPACE })
+        pickerBox.addView(label(if (n == 1) "Atbilst 1 elements" else "Atbilst $n elementi", p.dim, 12f).apply { setPadding(0, dp(2), 0, 0) })
+    }
+    val r = row().apply { setPadding(0, dp(6), 0, 0) }
+    fun btn(text: String, color: Int, bold: Boolean = false, onClick: () -> Unit) = label(text, color, 14f, bold = bold).apply {
+        gravity = Gravity.CENTER
+        setPadding(dp(12), dp(9), dp(12), dp(9))
+        background = ripple(0, withAlpha(color, 0x2A), dp(8).toFloat())
+        setOnClickListener { onClick() }
+    }
+    val w = pickerTab?.web
+    r.addView(btn("▲ Lielāks", p.text) { w?.evaluateJavascript("window.__bzPick&&window.__bzPick.up()", null) })
+    r.addView(btn("▼ Mazāks", p.text) { w?.evaluateJavascript("window.__bzPick&&window.__bzPick.down()", null) })
+    r.addView(View(this), lp(0, 1, 1f))
+    r.addView(btn("Atcelt", p.dim) { stopPicker() })
+    r.addView(btn("OK", p.accent, bold = true) { confirmPicker() }.apply { isEnabled = sel != null; alpha = if (sel != null) 1f else 0.4f })
+    pickerBox.addView(r)
+    pickerBox.visibility = View.VISIBLE
+}
+
+private fun BrowserActivity.confirmPicker() {
+    val t = pickerTab ?: return
+    val w = t.web ?: return
+    w.evaluateJavascript("window.__bzPick?window.__bzPick.done():''") { res ->
+        pickerTab = null
+        pickerBox.visibility = View.GONE
+        val str = runCatching { JSONTokener(res).nextValue() as? String }.getOrNull()
+        val o = str?.takeIf { it.isNotEmpty() }?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return@evaluateJavascript
+        val sel = o.optString("sel").takeIf { it.isNotBlank() } ?: return@evaluateJavascript
+        val host = t.pageHost?.let { hostChain(it).firstOrNull() } ?: return@evaluateJavascript
+        val st = store(t.base)
+        st.addRule(host, sel)
+        if (o.optBoolean("big")) st.addRule(host, UNLOCK_SCROLL)
+        toast("Paslēpts vietnē $host. Noteikumus var dzēst Paplašinājumos.")
+    }
+}
+
+// ======================================================================
+//  Adreses joslas ieteikumi + grāmatzīmju josla
+// ======================================================================
+
+fun BrowserActivity.showSuggestions(q: String) {
+    suggestBox.removeAllViews()
+    val text = q.trim()
+    val t = cur
+    val items = if (t?.incognito == true) emptyList() else store(mode).suggest(text, 20)
+    if (text.isNotEmpty()) {
+        val target = resolve(text)
+        val isSearch = target == prefs.searchUrl(text)
+        suggestBox.addView(suggestRow(if (isSearch) R.drawable.ic_search else R.drawable.ic_globe,
+            if (isSearch) "Meklēt: $text" else text, if (isSearch) null else "Atvērt") { go(text) })
+    }
+    items.forEach { h -> suggestBox.addView(suggestRow(R.drawable.ic_history, h.title.ifBlank { h.url }, h.url) { go(h.url) }) }
+    suggestScroll.visibility = if (suggestBox.childCount > 0) View.VISIBLE else View.GONE
+    suggestScroll.scrollTo(0, 0)
+    suggestWrap.visibility = View.VISIBLE
+}
+
+private fun BrowserActivity.suggestRow(icon: Int, title: String, sub: String?, onClick: () -> Unit): View {
+    val r = row().apply {
+        setPadding(dp(14), dp(8), dp(14), dp(8))
+        minimumHeight = dp(52)
+        background = ripple(0, withAlpha(pal.text, 0x22))
+        setOnClickListener { onClick() }
+    }
+    r.addView(ImageView(this).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(pal.dim) },
+        LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(14) })
+    val col = column()
+    col.addView(label(title, pal.text, 14f))
+    if (sub != null) col.addView(label(sub, pal.dim, 12f))
+    r.addView(col, lp(0, -2, 1f))
+    return r
+}
+
+fun BrowserActivity.buildBookmarkStrip() {
+    bookmarkStrip.removeAllViews()
+    val t = cur ?: return
+    val st = store(t.base)
+    val p = pal
+    fun chip(text: String, letter: String?, onClick: () -> Unit, onLong: (() -> Unit)?): View {
+        val c = row().apply {
+            setPadding(dp(6), dp(4), dp(12), dp(4))
+            background = ripple(p.field, withAlpha(p.text, 0x22), dp(16).toFloat())
+            setOnClickListener { onClick() }
+            if (onLong != null) setOnLongClickListener { onLong(); true }
+        }
+        if (letter != null) c.addView(label(letter, p.bar, 12f, bold = true).apply {
+            gravity = Gravity.CENTER; background = rounded(p.accent, dp(11).toFloat())
+        }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(6) })
+        c.addView(label(text, p.text, 13.5f))
+        return c
+    }
+    val bms = st.bookmarks()
+    bms.forEach { b ->
+        val name = b.title.ifBlank { Uri.parse(b.url).host ?: b.url }.take(22)
+        val letter = (Uri.parse(b.url).host?.removePrefix("www.")?.firstOrNull() ?: '•').uppercaseChar().toString()
+        bookmarkStrip.addView(chip(name, letter, { go(b.url) }, { bookmarkOptions(st, b) }),
+            LinearLayout.LayoutParams(-2, dp(32)).apply { rightMargin = dp(6) })
+    }
+    if (!isInternal(t.url) && !st.isBookmarked(t.url)) {
+        bookmarkStrip.addView(chip("★ Pievienot šo lapu", null, {
+            st.addBookmark(t.url, t.title.ifBlank { Uri.parse(t.url).host ?: t.url }); buildBookmarkStrip()
+        }, null), LinearLayout.LayoutParams(-2, dp(32)))
+    }
+    (bookmarkStrip.parent as View).visibility = if (bookmarkStrip.childCount > 0) View.VISIBLE else View.GONE
+}
+
+private fun BrowserActivity.bookmarkOptions(st: Store, b: Bookmark) {
+    AlertDialog.Builder(this, dialogTheme())
+        .setTitle(b.title.ifBlank { b.url })
+        .setItems(arrayOf("Pārdēvēt", "Dzēst")) { _, i ->
+            if (i == 0) {
+                val et = EditText(this).apply { setText(b.title); setSelectAllOnFocus(true) }
+                AlertDialog.Builder(this, dialogTheme()).setTitle("Nosaukums").setView(et)
+                    .setPositiveButton("Saglabāt") { _, _ -> st.renameBookmark(b.uuid, et.text.toString().trim()); buildBookmarkStrip() }
+                    .setNegativeButton("Atcelt", null).show()
+            } else { st.removeBookmark(b.url); buildBookmarkStrip() }
+        }.show()
+}
+
+// ======================================================================
+//  Lēnais internets – jautājums vienreiz sesijā
+// ======================================================================
+
+fun BrowserActivity.askLite() {
+    if (liteAsked) return
+    liteAsked = true
+    root.post {
+        if (isFinishing) return@post
+        val remember = CheckBox(this).apply {
+            text = "Atcerēties izvēli"
+            setTextColor(pal.text)
+            buttonTintList = ColorStateList.valueOf(pal.accent)
+        }
+        val box = column().apply {
+            setPadding(dp(22), dp(8), dp(22), 0)
+            addView(label("Taupīgais: bloķē reklāmas, fontus un automātiskos video, lapas izskatās kā parasti.\n\n" +
+                "Minimālais: tikai lapas teksts un saites (bez skriptiem un attēliem), līdzīgi kā senās WAP lapas – " +
+                "līdz pat 90 % mazāk datu.", pal.text, 14f, lines = 0))
+            addView(remember)
+        }
+        fun pick(level: Int) {
+            sessionLite = level
+            if (remember.isChecked) {
+                prefs.liteAuto = if (level > 0) 1 else 2
+                if (level > 0) prefs.liteAutoLevel = level
+            }
+            updateLite(reloadCurrent = level > 0)
+        }
+        AlertDialog.Builder(this, dialogTheme())
+            .setTitle("Lēns internets")
+            .setView(box)
+            .setPositiveButton("Taupīgais") { _, _ -> pick(1) }
+            .setNeutralButton("Minimālais") { _, _ -> pick(2) }
+            .setNegativeButton("Nē") { _, _ -> pick(0) }
+            .setCancelable(false)
+            .show()
+    }
+}

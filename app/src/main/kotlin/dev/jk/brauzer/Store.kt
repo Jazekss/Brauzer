@@ -17,13 +17,23 @@ data class HistoryItem(val id: Long, val url: String, val title: String, val ts:
 data class SavedTab(val url: String, val title: String, val desktop: Boolean)
 data class Credential(val host: String, val user: String, val pass: String)
 data class DownloadItem(val dmId: Long, val name: String, val url: String, val ts: Long)
+data class Bookmark(val uuid: String, val url: String, val title: String)
+data class UserRule(val uuid: String, val host: String, val selector: String)
+
+/** "www.news.delfi.lv" -> [news.delfi.lv, delfi.lv] (bez www, līdz otrā līmeņa domēnam). */
+fun hostChain(host: String): List<String> {
+    var h = host.lowercase().removePrefix("www.")
+    val out = ArrayList<String>()
+    while (h.contains('.')) { out += h; h = h.substringAfter('.') }
+    return out
+}
 
 /**
  * Viena datubāze katram režīmam (normal.db / secret.db). Režīmi savā starpā nesaistās.
  * Paroles glabājas šifrētas ar Android Keystore atslēgu (AES-GCM), katram režīmam sava atslēga.
  */
 class Store(ctx: Context, private val mode: Mode) :
-    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 1) {
+    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE history(id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT, ts INTEGER NOT NULL)")
@@ -32,9 +42,119 @@ class Store(ctx: Context, private val mode: Mode) :
         db.execSQL("CREATE TABLE passwords(host TEXT NOT NULL, user TEXT NOT NULL, enc TEXT NOT NULL, ts INTEGER, PRIMARY KEY(host, user))")
         db.execSQL("CREATE TABLE downloads(dm_id INTEGER PRIMARY KEY, name TEXT, url TEXT, ts INTEGER)")
         db.execSQL("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)")
+        onUpgrade(db, 1, 2)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    /**
+     * v2 – gatavība sinhronizācijai: katram sinhronizējamam ierakstam ir uuid un `updated` laiks,
+     * dzēstie ieraksti atstāj "kapakmeni" (tombstones), lai citas ierīces uzzinātu par dzēšanu.
+     */
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE history ADD COLUMN uuid TEXT")
+            db.execSQL("UPDATE history SET uuid=lower(hex(randomblob(16)))")
+            db.execSQL("ALTER TABLE passwords ADD COLUMN uuid TEXT")
+            db.execSQL("UPDATE passwords SET uuid=lower(hex(randomblob(16)))")
+            db.execSQL("CREATE TABLE bookmarks(uuid TEXT PRIMARY KEY, url TEXT NOT NULL, title TEXT, pos INTEGER, updated INTEGER)")
+            db.execSQL("CREATE TABLE rules(uuid TEXT PRIMARY KEY, host TEXT NOT NULL, selector TEXT NOT NULL, updated INTEGER, UNIQUE(host, selector))")
+            db.execSQL("CREATE TABLE sites(host TEXT PRIMARY KEY, adblock_off INTEGER DEFAULT 0, updated INTEGER)")
+            db.execSQL("CREATE TABLE tombstones(uuid TEXT PRIMARY KEY, kind TEXT, ts INTEGER)")
+        }
+    }
+
+    private fun uuid() = java.util.UUID.randomUUID().toString().replace("-", "")
+
+    private fun tombstone(db: SQLiteDatabase, uuid: String?, kind: String) {
+        if (uuid == null) return
+        db.insertWithOnConflict("tombstones", null, ContentValues().apply {
+            put("uuid", uuid); put("kind", kind); put("ts", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    // ---------- Grāmatzīmes ----------
+
+    fun bookmarks(): List<Bookmark> {
+        val out = ArrayList<Bookmark>()
+        readableDatabase.rawQuery("SELECT uuid,url,title FROM bookmarks ORDER BY pos, updated", null).use { c ->
+            while (c.moveToNext()) out += Bookmark(c.getString(0), c.getString(1), c.getString(2) ?: "")
+        }
+        return out
+    }
+
+    fun isBookmarked(url: String): Boolean =
+        readableDatabase.rawQuery("SELECT 1 FROM bookmarks WHERE url=? LIMIT 1", arrayOf(url)).use { it.moveToFirst() }
+
+    fun addBookmark(url: String, title: String) {
+        if (isBookmarked(url)) return
+        val db = writableDatabase
+        val pos = db.rawQuery("SELECT COALESCE(MAX(pos),0)+1 FROM bookmarks", null).use { it.moveToFirst(); it.getInt(0) }
+        db.insert("bookmarks", null, ContentValues().apply {
+            put("uuid", uuid()); put("url", url); put("title", title); put("pos", pos); put("updated", System.currentTimeMillis())
+        })
+    }
+
+    fun renameBookmark(uuid: String, title: String) {
+        writableDatabase.update("bookmarks", ContentValues().apply { put("title", title); put("updated", System.currentTimeMillis()) },
+            "uuid=?", arrayOf(uuid))
+    }
+
+    fun removeBookmark(url: String) {
+        val db = writableDatabase
+        db.rawQuery("SELECT uuid FROM bookmarks WHERE url=?", arrayOf(url)).use { c -> while (c.moveToNext()) tombstone(db, c.getString(0), "bookmark") }
+        db.delete("bookmarks", "url=?", arrayOf(url))
+    }
+
+    // ---------- Elementu bloķēšanas noteikumi (lietotāja) ----------
+
+    fun addRule(host: String, selector: String) {
+        writableDatabase.insertWithOnConflict("rules", null, ContentValues().apply {
+            put("uuid", uuid()); put("host", host); put("selector", selector); put("updated", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    /** Noteikumi lapai: precīzais hosts un visi tā "vecāki" (www.delfi.lv -> delfi.lv). */
+    fun rulesFor(host: String): List<String> {
+        val hosts = hostChain(host)
+        if (hosts.isEmpty()) return emptyList()
+        val out = ArrayList<String>()
+        val q = hosts.joinToString(",") { "?" }
+        readableDatabase.rawQuery("SELECT selector FROM rules WHERE host IN ($q)", hosts.toTypedArray()).use { c ->
+            while (c.moveToNext()) out += c.getString(0)
+        }
+        return out
+    }
+
+    fun allRules(): List<UserRule> {
+        val out = ArrayList<UserRule>()
+        readableDatabase.rawQuery("SELECT uuid,host,selector FROM rules ORDER BY host, updated", null).use { c ->
+            while (c.moveToNext()) out += UserRule(c.getString(0), c.getString(1), c.getString(2))
+        }
+        return out
+    }
+
+    fun deleteRule(uuid: String) {
+        val db = writableDatabase
+        tombstone(db, uuid, "rule")
+        db.delete("rules", "uuid=?", arrayOf(uuid))
+    }
+
+    // ---------- Vietņu iestatījumi ----------
+
+    fun adblockOff(host: String): Boolean {
+        val hosts = hostChain(host)
+        if (hosts.isEmpty()) return false
+        val q = hosts.joinToString(",") { "?" }
+        return readableDatabase.rawQuery("SELECT 1 FROM sites WHERE adblock_off=1 AND host IN ($q) LIMIT 1", hosts.toTypedArray()).use { it.moveToFirst() }
+    }
+
+    fun setAdblockOff(host: String, off: Boolean) {
+        val h = host.removePrefix("www.")
+        val db = writableDatabase
+        if (!off) { hostChain(host).forEach { db.delete("sites", "host=?", arrayOf(it)) }; return }
+        db.insertWithOnConflict("sites", null, ContentValues().apply {
+            put("host", h); put("adblock_off", 1); put("updated", System.currentTimeMillis())
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
 
     // ---------- Vēsture (glabājas 30 dienas) ----------
 
@@ -49,7 +169,7 @@ class Store(ctx: Context, private val mode: Mode) :
                 return
             }
         }
-        db.insert("history", null, ContentValues().apply { put("url", url); put("title", title); put("ts", now) })
+        db.insert("history", null, ContentValues().apply { put("uuid", uuid()); put("url", url); put("title", title); put("ts", now) })
     }
 
     fun updateHistoryTitle(url: String, title: String) {
@@ -77,8 +197,16 @@ class Store(ctx: Context, private val mode: Mode) :
         return out
     }
 
-    fun deleteHistory(id: Long) = writableDatabase.delete("history", "id=?", arrayOf(id.toString()))
-    fun clearHistory() = writableDatabase.delete("history", null, null)
+    fun deleteHistory(id: Long) {
+        val db = writableDatabase
+        db.rawQuery("SELECT uuid FROM history WHERE id=?", arrayOf(id.toString())).use { c -> if (c.moveToFirst()) tombstone(db, c.getString(0), "history") }
+        db.delete("history", "id=?", arrayOf(id.toString()))
+    }
+    fun clearHistory() {
+        val db = writableDatabase
+        tombstone(db, "history-clear-" + System.currentTimeMillis(), "history_clear")
+        db.delete("history", null, null)
+    }
     fun pruneHistory(days: Int = 30) {
         val cut = System.currentTimeMillis() - days * 24L * 3600_000L
         writableDatabase.delete("history", "ts<?", arrayOf(cut.toString()))
@@ -120,7 +248,7 @@ class Store(ctx: Context, private val mode: Mode) :
 
     fun savePassword(host: String, user: String, pass: String) {
         writableDatabase.insertWithOnConflict("passwords", null, ContentValues().apply {
-            put("host", host); put("user", user); put("enc", encrypt(pass)); put("ts", System.currentTimeMillis())
+            put("uuid", uuid()); put("host", host); put("user", user); put("enc", encrypt(pass)); put("ts", System.currentTimeMillis())
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
@@ -138,8 +266,11 @@ class Store(ctx: Context, private val mode: Mode) :
         return out
     }
 
-    fun deletePassword(host: String, user: String) =
-        writableDatabase.delete("passwords", "host=? AND user=?", arrayOf(host, user))
+    fun deletePassword(host: String, user: String) {
+        val db = writableDatabase
+        db.rawQuery("SELECT uuid FROM passwords WHERE host=? AND user=?", arrayOf(host, user)).use { c -> if (c.moveToFirst()) tombstone(db, c.getString(0), "password") }
+        db.delete("passwords", "host=? AND user=?", arrayOf(host, user))
+    }
 
     // ---------- Lejupielādes ----------
 

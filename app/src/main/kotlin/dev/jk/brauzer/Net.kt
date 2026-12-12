@@ -12,66 +12,42 @@ import java.io.ByteArrayInputStream
 import java.util.Locale
 
 /**
- * Reklāmu/izsekotāju bloķētājs un lēnā interneta filtrs.
- * Darbojas WebViewClient.shouldInterceptRequest līmenī – bloķētais pieprasījums
- * vispār neaiziet tīklā, tāpēc ietaupa gan datus, gan laiku.
+ * Tīkla filtrs: reklāmas/izsekotāji (Filters) + lēnā interneta līmeņi.
+ * Darbojas shouldInterceptRequest līmenī – bloķētais pieprasījums vispār neaiziet tīklā.
  */
 object Blocker {
-    @Volatile private var hosts: HashSet<String> = HashSet()
-
-    fun load(ctx: Context) {
-        Thread {
-            val set = HashSet<String>(4096)
-            runCatching {
-                ctx.assets.open("blocklist.txt").bufferedReader().useLines { lines ->
-                    lines.forEach { l ->
-                        val h = l.trim().lowercase(Locale.ROOT)
-                        if (h.isNotEmpty() && !h.startsWith("#")) set += h
-                    }
-                }
-            }
-            hosts = set
-        }.start()
-    }
-
-    fun isAd(host: String): Boolean {
-        var h = host.lowercase(Locale.ROOT)
-        val set = hosts
-        while (true) {
-            if (h in set) return true
-            val i = h.indexOf('.')
-            if (i < 0 || i == h.lastIndexOf('.')) return false
-            h = h.substring(i + 1)
-        }
-    }
-
     private val fontExt = arrayOf(".woff2", ".woff", ".ttf", ".otf", ".eot")
     private val mediaExt = arrayOf(".mp4", ".webm", ".m3u8", ".mpd", ".ts", ".m4s", ".mp3", ".ogg")
     private val imgExt = arrayOf(".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".bmp", ".svg", ".ico")
     private val fontHosts = arrayOf("fonts.googleapis.com", "fonts.gstatic.com", "use.typekit.net", "use.fontawesome.com")
 
-    /** Atgriež tukšu atbildi, ja pieprasījums jābloķē, citādi null. */
-    fun filter(req: WebResourceRequest, adBlock: Boolean, lite: Boolean, liteNoImages: Boolean): WebResourceResponse? {
+    /**
+     * @param level 0 = parasts, 1 = taupīgais, 2 = minimālais (tikai HTML)
+     * @return tukša atbilde, ja jābloķē, citādi null
+     */
+    fun filter(req: WebResourceRequest, adBlock: Boolean, pageHost: String?, level: Int, noImages: Boolean): WebResourceResponse? {
         if (req.isForMainFrame) return null
         val url = req.url
         val scheme = url.scheme ?: return null
         if (scheme != "http" && scheme != "https") return null
         val host = url.host ?: return null
-        if (adBlock && isAd(host)) return empty()
-        if (lite) {
-            val path = (url.path ?: "").lowercase(Locale.ROOT)
-            if (fontHosts.any { host.endsWith(it) } || fontExt.any { path.endsWith(it) }) return empty()
-            // automātiski atskaņojamie video un fona audio lēnā režīmā netiek ielādēti
-            if (!req.hasGesture() && mediaExt.any { path.endsWith(it) }) return empty()
-            if (liteNoImages) {
+        if (level >= 2) return empty()
+        val path = url.encodedPath ?: ""
+        if (adBlock && Filters.shouldBlock(host, path, pageHost)) return empty()
+        if (level == 1) {
+            val p = path.lowercase(Locale.ROOT)
+            if (fontHosts.any { host.endsWith(it) } || fontExt.any { p.endsWith(it) }) return empty()
+            // automātiski atskaņojamie video un fona audio netiek ielādēti
+            if (!req.hasGesture() && mediaExt.any { p.endsWith(it) }) return empty()
+            if (noImages) {
                 val accept = req.requestHeaders["Accept"] ?: ""
-                if (accept.startsWith("image/") || imgExt.any { path.endsWith(it) }) return empty()
+                if (accept.startsWith("image/") || imgExt.any { p.endsWith(it) }) return empty()
             }
         }
         return null
     }
 
-    private fun empty() = WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+    fun empty() = WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
 }
 
 /** Seko tīkla stāvoklim: lēns / bez interneta. */

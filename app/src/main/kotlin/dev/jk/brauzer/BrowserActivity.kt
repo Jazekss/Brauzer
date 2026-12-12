@@ -67,10 +67,16 @@ class BrowserActivity : Activity() {
     val cur: Tab? get() = current[mode]
 
     private val multiProfile by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }
-    private val msgListener by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) }
+    val msgListener by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) }
+    private val docStart by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) }
 
     lateinit var net: NetMonitor
-    @Volatile var liteActive = false
+    /** Aktīvais lēnā interneta līmenis: 0 = parasts, 1 = taupīgais, 2 = minimālais */
+    @Volatile var liteLevel = 0
+    /** Šīs sesijas atbilde uz jautājumu "tīkls lēns – ieslēgt?" */
+    var sessionLite: Int? = null
+    var liteAsked = false
+    val liteActive get() = liteLevel > 0
 
     // ---- skati ----
     lateinit var root: FrameLayout
@@ -83,8 +89,15 @@ class BrowserActivity : Activity() {
     private lateinit var tabsBtn: TextView
     private lateinit var menuBtn: ImageView
     private lateinit var progress: ProgressBar
-    private lateinit var suggestBox: LinearLayout
+    lateinit var suggestBox: LinearLayout
+    lateinit var suggestWrap: LinearLayout
+    lateinit var suggestScroll: MaxHeightScrollView
+    lateinit var bookmarkStrip: LinearLayout
+    lateinit var pickerBox: LinearLayout
     private lateinit var promptBox: LinearLayout
+    var pickerTab: Tab? = null
+    var touchX = 0f
+    var touchY = 0f
 
     var pal: Palette = Palette.of(Mode.NORMAL, false, false)
     var popup: PopupWindow? = null
@@ -109,7 +122,6 @@ class BrowserActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
-        Blocker.load(this)
 
         val def = WebSettings.getDefaultUserAgent(this)
         uaMobile = def.replace("; wv", "").replace(Regex("Version/\\d+\\.\\d+ "), "")
@@ -124,6 +136,11 @@ class BrowserActivity : Activity() {
         net = NetMonitor(this) { updateLite() }
         net.start()
         updateLite()
+        // Filtru saraksti: ielāde no diska + atjaunināšana reizi nedēļā (ne lēnā tīklā)
+        Thread {
+            Filters.load(applicationContext, prefs.lists)
+            if (!net.slow && !net.offline) Filters.update(applicationContext, prefs.lists, force = false)
+        }.start()
 
         // Vienmēr startē parastajā režīmā
         loadMode(Mode.NORMAL)
@@ -159,6 +176,7 @@ class BrowserActivity : Activity() {
         super.onPause()
         cur?.web?.onPause()
         saveAll()
+        prefs.addStats(Stats.blocked.getAndSet(0), Stats.saved.getAndSet(0))
         flushCookies()
     }
 
@@ -185,6 +203,7 @@ class BrowserActivity : Activity() {
         val t = cur
         when {
             customView != null -> customCallback?.onCustomViewHidden()
+            pickerTab != null -> stopPicker()
             popup?.isShowing == true -> popup?.dismiss()
             panel != null -> closePanel()
             address.hasFocus() -> address.clearFocus()
@@ -208,8 +227,19 @@ class BrowserActivity : Activity() {
         promptBox = column().apply { visibility = View.GONE }
         column.addView(promptBox, lp())
 
-        suggestBox = column().apply { visibility = View.GONE }
-        column.addView(suggestBox, lp())
+        pickerBox = column().apply { visibility = View.GONE }
+        column.addView(pickerBox, lp())
+
+        // Ieteikumi (vēsture, ritināmi, redzami ~5) + grāmatzīmju josla tieši virs adreses joslas
+        suggestWrap = column().apply { visibility = View.GONE }
+        suggestBox = column()
+        suggestScroll = MaxHeightScrollView(this, dp(5 * 52)).apply { isVerticalScrollBarEnabled = true; addView(suggestBox) }
+        suggestWrap.addView(suggestScroll, lp())
+        bookmarkStrip = row().apply { setPadding(dp(8), dp(6), dp(8), dp(6)) }
+        suggestWrap.addView(android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false; addView(bookmarkStrip)
+        }, lp())
+        column.addView(suggestWrap, lp())
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100; visibility = View.INVISIBLE
@@ -261,10 +291,11 @@ class BrowserActivity : Activity() {
                 val u = cur?.url ?: ""
                 address.setText(if (isInternal(u)) "" else u)
                 address.selectAll()
+                buildBookmarkStrip()
                 showSuggestions(address.text.toString())
             } else {
                 hideKeyboard()
-                suggestBox.visibility = View.GONE
+                suggestWrap.visibility = View.GONE
                 updateBar()
             }
         }
@@ -327,8 +358,9 @@ class BrowserActivity : Activity() {
         menuBtn.background = ripple(0, withAlpha(pal.text, 0x30), dp(22).toFloat())
         progress.progressTintList = ColorStateList.valueOf(pal.accent)
         progress.progressBackgroundTintList = ColorStateList.valueOf(0)
-        suggestBox.setBackgroundColor(pal.bar)
+        suggestWrap.setBackgroundColor(pal.bar)
         promptBox.setBackgroundColor(pal.bar)
+        pickerBox.setBackgroundColor(pal.bar)
 
         val light = !pal.dark
         if (Build.VERSION.SDK_INT >= 30) {
@@ -376,6 +408,7 @@ class BrowserActivity : Activity() {
         }
         siteIcon.setImageResource(icon)
         siteIcon.imageTintList = ColorStateList.valueOf(if (liteActive) pal.accent else pal.dim)
+        siteIcon.alpha = if (liteLevel >= 2) 1f else 0.9f
         val group = tabs[mode]!!.count { it.incognito == t.incognito }
         tabsBtn.text = if (group > 99) ":D" else group.toString()
         progress.progress = t.progress
@@ -416,36 +449,6 @@ class BrowserActivity : Activity() {
         if (w == null) { t.state = null; if (t === cur) showTab(t) }
         else w.loadUrl(url)
         if (t === cur) updateBar()
-    }
-
-    private fun showSuggestions(q: String) {
-        suggestBox.removeAllViews()
-        val text = q.trim()
-        if (text.isEmpty() && cur?.incognito == true) { suggestBox.visibility = View.GONE; return }
-        val items = if (cur?.incognito == true) emptyList() else store(mode).suggest(text, if (text.isEmpty()) 5 else 6)
-        if (text.isNotEmpty()) {
-            val target = resolve(text)
-            val isSearch = target == prefs.searchUrl(text)
-            suggestBox.addView(suggestRow(if (isSearch) R.drawable.ic_search else R.drawable.ic_globe,
-                if (isSearch) "Meklēt: $text" else text, if (isSearch) null else "Atvērt") { go(text) })
-        }
-        items.forEach { h -> suggestBox.addView(suggestRow(R.drawable.ic_history, h.title.ifBlank { h.url }, h.url) { go(h.url) }) }
-        suggestBox.visibility = if (suggestBox.childCount > 0) View.VISIBLE else View.GONE
-    }
-
-    private fun suggestRow(icon: Int, title: String, sub: String?, onClick: () -> Unit): View {
-        val r = row().apply {
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            background = ripple(0, withAlpha(pal.text, 0x22))
-            setOnClickListener { onClick() }
-        }
-        r.addView(ImageView(this).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(pal.dim) },
-            LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(14) })
-        val col = column()
-        col.addView(label(title, pal.text, 14f))
-        if (sub != null) col.addView(label(sub, pal.dim, 12f))
-        r.addView(col, lp(0, -2, 1f))
-        return r
     }
 
     fun hideKeyboard() {
@@ -496,6 +499,7 @@ class BrowserActivity : Activity() {
     }
 
     fun showTab(t: Tab) {
+        if (pickerTab != null && pickerTab !== t) stopPicker()
         val prev = cur
         if (prev !== t) prev?.web?.let { it.onPause(); webHolder.removeView(it) }
         current[t.base] = t
@@ -575,7 +579,9 @@ class BrowserActivity : Activity() {
 
     private fun profileName(t: Tab) = if (t.incognito) t.base.incognitoProfile else t.base.profile
 
-    fun cookies(t: Tab): CookieManager =
+    fun cookies(t: Tab): CookieManager = t.cookies ?: cookiesFor(t).also { t.cookies = it }
+
+    private fun cookiesFor(t: Tab): CookieManager =
         if (multiProfile) ProfileStore.getInstance().getOrCreateProfile(profileName(t)).cookieManager
         else CookieManager.getInstance()
 
@@ -609,19 +615,31 @@ class BrowserActivity : Activity() {
 
         w.webViewClient = Client(t)
         w.webChromeClient = Chrome(t)
-        w.setDownloadListener { url, ua, cd, mime, _ -> download(t, url, ua, cd, mime) }
+        w.setDownloadListener { url, ua, cd, mime, _ -> startDownload(t, url, ua, cd, mime) }
+        t.cookies = cookiesFor(t)
         if (msgListener) {
             WebViewCompat.addWebMessageListener(w, "BzPw", setOf("*")) { view, msg, origin, isMain, _ ->
                 if (isMain) onPwMessage(t, view, msg.data ?: "", origin)
             }
+            WebViewCompat.addWebMessageListener(w, "BzC", setOf("*")) { _, msg, origin, isMain, reply ->
+                onCoreMessage(t, msg.data ?: "", origin, isMain, reply)
+            }
+            if (docStart) {
+                WebViewCompat.addDocumentStartJavaScript(w, Scripts.CORE, setOf("*"))
+                WebViewCompat.addDocumentStartJavaScript(w, Scripts.PASSWORDS, setOf("*"))
+            }
         }
+        // Turēšanas izvēlne (saites, attēli, "Bloķēt elementu")
+        w.setOnTouchListener { _, e -> if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) { touchX = e.x; touchY = e.y }; false }
+        w.setOnLongClickListener { v -> onWebLongPress(t, v as WebView) }
         return w
     }
 
     @SuppressLint("SetJavaScriptEnabled")
     fun applySettings(w: WebView, t: Tab) {
         val s = w.settings
-        s.javaScriptEnabled = prefs.javascript
+        s.javaScriptEnabled = prefs.javascript && liteLevel < 2
+        s.blockNetworkImage = liteLevel >= 2
         s.domStorageEnabled = true
         s.loadWithOverviewMode = true
         s.useWideViewPort = true
@@ -636,7 +654,7 @@ class BrowserActivity : Activity() {
         s.allowContentAccess = false
         s.offscreenPreRaster = false
         s.userAgentString = if (t.desktop) uaDesktop else uaMobile
-        s.cacheMode = if (liteActive || net.offline) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
+        s.cacheMode = if (liteLevel > 0 || net.offline) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
         if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST))
             WebSettingsCompat.setRequestedWithHeaderOriginAllowList(s, emptySet())
         if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING))
@@ -645,14 +663,25 @@ class BrowserActivity : Activity() {
 
     fun applySettingsAll() = tabs.values.flatten().forEach { t -> t.web?.let { applySettings(it, t) } }
 
-    fun updateLite() {
-        val a = prefs.lite || (prefs.liteAuto && net.slow)
-        val changed = a != liteActive
-        liteActive = a
-        tabs.values.flatten().forEach { t ->
-            t.web?.settings?.cacheMode = if (a || net.offline) WebSettings.LOAD_CACHE_ELSE_NETWORK else WebSettings.LOAD_DEFAULT
+    /** Pārrēķina lēnā interneta līmeni (manuāli / automātiski / pajautāts). */
+    fun updateLite(reloadCurrent: Boolean = false) {
+        val manual = prefs.liteLevel
+        val lvl = when {
+            manual > 0 -> manual
+            !net.slow -> 0
+            prefs.liteAuto == 1 -> prefs.liteAutoLevel
+            prefs.liteAuto == 0 -> sessionLite ?: 0.also { if (::bar.isInitialized) askLite() }
+            else -> 0
         }
-        if (changed && prefs.liteAuto && !prefs.lite) toast(if (a) "Lēns internets – ieslēgts taupības režīms" else "Taupības režīms izslēgts")
+        val changed = lvl != liteLevel
+        liteLevel = lvl
+        if (changed) {
+            tabs.values.flatten().forEach { t -> t.web?.let { applySettings(it, t) } }
+            if (manual == 0 && lvl > 0) toast(if (lvl == 2) "Lēns internets – minimālais režīms" else "Lēns internets – taupīgais režīms")
+            if (reloadCurrent) cur?.web?.reload()
+        } else if (net.offline) {
+            tabs.values.flatten().forEach { t -> t.web?.settings?.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK }
+        }
         if (::bar.isInitialized) updateBar()
     }
 
@@ -685,28 +714,40 @@ class BrowserActivity : Activity() {
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-            t.url = url; t.blocked = 0; t.pwAskedFor = null
+            t.url = url; t.blocked = 0; t.pwAskedFor = null; t.overlays = 0
+            t.pageHost = Uri.parse(url).host
+            t.siteOff = t.pageHost?.let { store(t.base).adblockOff(it) } == true
+            if (pickerTab === t) stopPicker()
             if (t === cur) updateBar()
         }
 
         override fun onPageFinished(view: WebView, url: String) {
             t.url = url
             view.title?.let { if (it.isNotBlank() && !isInternal(url)) t.title = it }
-            if (t.desktop) view.evaluateJavascript(DESKTOP_JS, null)
-            injectPw(view)
+            if (t.desktop) view.evaluateJavascript(Scripts.DESKTOP, null)
+            if (!docStart) injectPw(view)
             if (t === cur) updateBar()
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             t.url = url
+            t.pageHost = Uri.parse(url).host
             if (!t.incognito && !isReload && !isInternal(url) && !url.startsWith("data:"))
                 store(t.base).addHistory(url, view.title ?: "")
             if (t === cur) updateBar()
         }
 
         override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? {
-            val r = Blocker.filter(req, prefs.adBlock, liteActive, prefs.liteNoImages)
-            if (r != null) t.blocked++
+            val lvl = liteLevel
+            if (req.isForMainFrame) {
+                if (lvl < 2) return null
+                val c = t.cookies ?: return null
+                val res = Minimal.fetch(req, c, uaMobile) ?: return null
+                Stats.saved.addAndGet((res.originalBytes - res.outBytes).coerceAtLeast(0).toLong())
+                return res.response
+            }
+            val r = Blocker.filter(req, prefs.adBlock && !t.siteOff, t.pageHost, lvl, prefs.liteNoImages)
+            if (r != null) { t.blocked++; Stats.blocked.incrementAndGet() }
             return r
         }
 
@@ -723,7 +764,7 @@ class BrowserActivity : Activity() {
     private inner class Chrome(val t: Tab) : WebChromeClient() {
         override fun onProgressChanged(view: WebView, p: Int) {
             t.progress = p
-            if (p >= 60) injectPw(view)
+            if (p >= 60 && !docStart) injectPw(view)
             if (t === cur) {
                 progress.progress = p
                 progress.visibility = if (p in 1..99) View.VISIBLE else View.INVISIBLE
@@ -803,7 +844,7 @@ class BrowserActivity : Activity() {
 
     // ================= Lejupielādes =================
 
-    private fun download(t: Tab, url: String, ua: String?, cd: String?, mime: String?) {
+    fun startDownload(t: Tab, url: String, ua: String?, cd: String?, mime: String?) {
         if (!url.startsWith("http")) { toast("Šo failu nevar lejupielādēt"); return }
         runCatching {
             val name = URLUtil.guessFileName(url, cd, mime)
@@ -823,7 +864,7 @@ class BrowserActivity : Activity() {
     // ================= Paroles =================
 
     private fun injectPw(view: WebView) {
-        if (msgListener && prefs.javascript) view.evaluateJavascript(PW_JS, null)
+        if (msgListener && prefs.javascript) view.evaluateJavascript(Scripts.PASSWORDS, null)
     }
 
     private fun onPwMessage(t: Tab, view: WebView, data: String, origin: Uri) {
@@ -908,21 +949,8 @@ class BrowserActivity : Activity() {
 
 }
 
-private const val DESKTOP_JS =
-    "(function(){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');})()"
-
-/** Paroļu pārvaldnieka lapas skripts: pamana pieteikšanos un aizpilda laukus. Ziņo tikai caur BzPw (galvenais rāmis). */
-private const val PW_JS = """(function(){if(window.__bz)return;window.__bz=1;if(typeof BzPw==='undefined')return;
-function vis(e){return e.offsetWidth>0||e.offsetHeight>0}
-function userFor(p){var r=p.form||document;var ins=r.querySelectorAll('input');var u=null;for(var i=0;i<ins.length;i++){var e=ins[i];if(e===p)break;var t=(e.getAttribute('type')||'text').toLowerCase();if((t==='text'||t==='email'||t==='tel')&&vis(e))u=e;}return u}
-var last='';
-function grab(){var ps=document.querySelectorAll('input[type=password]');for(var i=0;i<ps.length;i++){var p=ps[i];if(!p.value)continue;var u=userFor(p);var uv=u?u.value:'';var k=uv+'\n'+p.value;if(k===last)return;last=k;BzPw.postMessage(JSON.stringify({t:'save',u:uv,p:p.value}));return}}
-document.addEventListener('submit',function(){grab()},true);
-document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button,input[type=submit]'):null;if(!b)return;var ty=(b.getAttribute('type')||'submit').toLowerCase();if(ty==='submit')setTimeout(grab,0)},true);
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.type==='password')grab()},true);
-window.addEventListener('pagehide',grab);
-function set(el,v){var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');d.set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
-window.__bzFill=function(u,p){var ps=document.querySelectorAll('input[type=password]');if(!ps.length)return;var pf=ps[0];var uf=userFor(pf);if(uf&&u&&!uf.value)set(uf,u);if(!pf.value)set(pf,p)};
-var asked=false,mo=null;function check(){if(!asked&&document.querySelector('input[type=password]')){asked=true;if(mo)mo.disconnect();BzPw.postMessage(JSON.stringify({t:'need'}))}}
-check();if(!asked){mo=new MutationObserver(check);mo.observe(document.documentElement,{childList:true,subtree:true})}
-})();"""
+/** Bloķēšanas statistika (tiek saglabāta onPause). */
+object Stats {
+    val blocked = java.util.concurrent.atomic.AtomicLong()
+    val saved = java.util.concurrent.atomic.AtomicLong()
+}

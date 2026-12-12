@@ -22,6 +22,12 @@ class Tab(
     /** Cilne, no kuras šī atvērta (target=_blank) – "atpakaļ" to aizver un atgriežas. */
     var parent: Tab? = null
     var pwAskedFor: String? = null
+    /** Galvenās lapas hosts (bloķētājam: trešās puses noteikšana, $domain=) */
+    @Volatile var pageHost: String? = null
+    /** Bloķētājs šai vietnei izslēgts */
+    @Volatile var siteOff: Boolean = false
+    var overlays: Int = 0
+    var cookies: android.webkit.CookieManager? = null
 
     companion object { private var nextId = 1L }
 }

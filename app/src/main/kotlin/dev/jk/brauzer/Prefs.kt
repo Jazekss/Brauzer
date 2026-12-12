@@ -21,9 +21,47 @@ class Prefs(ctx: Context) {
         set(v) = sp.edit().putInt("engine", v).apply()
 
     var adBlock: Boolean get() = b("adblock", true); set(v) = setB("adblock", v)
-    var lite: Boolean get() = b("lite", false); set(v) = setB("lite", v)
-    var liteAuto: Boolean get() = b("lite_auto", true); set(v) = setB("lite_auto", v)
+    /** Aizvērt lielus uznirstošos logus, kas parādās bez lietotāja darbības */
+    var killOverlays: Boolean get() = b("kill_overlays", true); set(v) = setB("kill_overlays", v)
+
+    /** Ieslēgtie filtru saraksti (Filters.LISTS id) */
+    var lists: Set<String>
+        get() = sp.getStringSet("lists", null) ?: setOf("easylist", "easyprivacy", "latvian", "annoyances")
+        set(v) = sp.edit().putStringSet("lists", v).apply()
+
+    /** Lēnā interneta režīms, ieslēgts ar roku: 0 = izslēgts, 1 = taupīgais, 2 = minimālais */
+    var liteLevel: Int
+        get() = sp.getInt("lite_level", if (b("lite", false)) 1 else 0)
+        set(v) = sp.edit().putInt("lite_level", v).apply()
+
+    /** Ko darīt, ja tīkls lēns: 0 = pajautāt (reizi startā), 1 = ieslēgt automātiski, 2 = neko */
+    var liteAuto: Int
+        get() = sp.getInt("lite_auto_mode", 0)
+        set(v) = sp.edit().putInt("lite_auto_mode", v).apply()
+
+    /** Kuru līmeni ieslēgt automātiski (1/2) */
+    var liteAutoLevel: Int
+        get() = sp.getInt("lite_auto_level", 1)
+        set(v) = sp.edit().putInt("lite_auto_level", v).apply()
+
     var liteNoImages: Boolean get() = b("lite_noimg", false); set(v) = setB("lite_noimg", v)
+
+    // ---- Statistika (šim mēnesim) ----
+    private fun monthKey() = java.text.SimpleDateFormat("yyyyMM", java.util.Locale.ROOT).format(java.util.Date())
+
+    private fun rollMonth() {
+        val m = monthKey()
+        if (sp.getString("stat_month", null) != m) sp.edit().putString("stat_month", m).putLong("stat_blocked", 0).putLong("stat_saved", 0).apply()
+    }
+
+    @Synchronized fun addStats(blocked: Long, savedBytes: Long) {
+        rollMonth()
+        sp.edit().putLong("stat_blocked", sp.getLong("stat_blocked", 0) + blocked)
+            .putLong("stat_saved", sp.getLong("stat_saved", 0) + savedBytes).apply()
+    }
+
+    val statBlocked: Long get() { rollMonth(); return sp.getLong("stat_blocked", 0) }
+    val statSaved: Long get() { rollMonth(); return sp.getLong("stat_saved", 0) }
     var javascript: Boolean get() = b("js", true); set(v) = setB("js", v)
     var desktopDefault: Boolean get() = b("desktop", false); set(v) = setB("desktop", v)
     var savePasswords: Boolean get() = b("savepw", true); set(v) = setB("savepw", v)

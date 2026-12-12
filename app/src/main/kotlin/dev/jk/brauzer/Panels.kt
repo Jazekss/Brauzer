@@ -57,7 +57,18 @@ fun BrowserActivity.openMenu() {
         setOnClickListener { toggleDesktop(t); popup?.dismiss() }
     }
     val share = iconView(R.drawable.ic_share, p.text).apply { setOnClickListener { popup?.dismiss(); share(t) } }
-    listOf(back, fwd, reload, desk, share).forEach { nav.addView(it, lp(0, dp(44), 1f)) }
+    val st = store(t.base)
+    val marked = !isInternal(t.url) && st.isBookmarked(t.url)
+    val star = iconView(if (marked) R.drawable.ic_star else R.drawable.ic_star_border, if (marked) p.accent else p.text).apply {
+        alpha = if (isInternal(t.url)) 0.35f else 1f
+        setOnClickListener {
+            popup?.dismiss()
+            if (isInternal(t.url)) return@setOnClickListener
+            if (marked) { st.removeBookmark(t.url); toast("Noņemts no grāmatzīmēm") }
+            else { st.addBookmark(t.url, t.title.ifBlank { Uri.parse(t.url).host ?: t.url }); toast("Pievienots grāmatzīmēm") }
+        }
+    }
+    listOf(back, fwd, reload, star, desk, share).forEach { nav.addView(it, lp(0, dp(44), 1f)) }
     box.addView(nav)
     box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(4), 0, dp(4)) })
 
@@ -77,9 +88,35 @@ fun BrowserActivity.openMenu() {
         setOnClickListener { popup?.dismiss(); openTabs() }
     })
     box.addView(menuItem(R.drawable.ic_download, "Lejupielādes").apply { setOnClickListener { popup?.dismiss(); openDownloads() } })
+    if (!isInternal(t.url)) {
+        box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(4), 0, dp(4)) })
+        box.addView(menuItem(R.drawable.ic_select, "Bloķēt elementu").apply { setOnClickListener { popup?.dismiss(); startPicker(t) } })
+        val host = t.pageHost
+        if (host != null && prefs.adBlock) {
+            val item = menuItem(R.drawable.ic_shield, "Bloķētājs šajā vietnē")
+            @Suppress("DEPRECATION")
+            val sw = android.widget.Switch(this).apply {
+                isChecked = !t.siteOff
+                isClickable = false
+                thumbTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(p.accent, p.dim))
+                trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(withAlpha(p.accent, 0x77), withAlpha(p.dim, 0x55)))
+            }
+            item.addView(sw)
+            item.setOnClickListener {
+                val off = !t.siteOff
+                st.setAdblockOff(host, off)
+                t.siteOff = off
+                popup?.dismiss()
+                t.web?.reload()
+                toast(if (off) "Bloķētājs izslēgts vietnei ${host.removePrefix("www.")}" else "Bloķētājs ieslēgts")
+            }
+            box.addView(item)
+        }
+        box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(4), 0, dp(4)) })
+    }
     box.addView(menuItem(R.drawable.ic_settings, "Iestatījumi").apply { setOnClickListener { popup?.dismiss(); openSettings() } })
 
-    showUpPopup(box, dp(260))
+    showUpPopup(box, dp(290).coerceAtMost(resources.displayMetrics.widthPixels - dp(16)))
 }
 
 private fun BrowserActivity.menuItem(icon: Int, text: String, badge: String? = null): LinearLayout {
@@ -131,11 +168,17 @@ fun BrowserActivity.openSettings() {
     box.addView(section("Meklētājs"))
     box.addView(segmented(listOf("Google", "DuckDuckGo", "Bing"), prefs.engine) { prefs.engine = it })
 
+    box.addView(section("Bloķētājs"))
+    box.addView(switchRow("Reklāmu un izsekotāju bloķētājs", prefs.adBlock) { prefs.adBlock = it; cur?.web?.reload() })
+    box.addView(switchRow("Aizvērt uznirstošos logus automātiski", prefs.killOverlays) { prefs.killOverlays = it })
+
+    box.addView(section("Lēnais internets"))
+    box.addView(segmented(listOf("Izslēgts", "Taupīgais", "Minimālais"), prefs.liteLevel) { prefs.liteLevel = it; updateLite(reloadCurrent = true) })
+    box.addView(label("Ja tīkls lēns:", pal.dim, 13f).apply { setPadding(0, dp(10), 0, dp(4)) })
+    box.addView(segmented(listOf("Jautāt", "Automātiski", "Neko"), prefs.liteAuto) { prefs.liteAuto = it; updateLite() })
+    box.addView(checkRow("Taupīgajā režīmā neielādēt attēlus", prefs.liteNoImages) { prefs.liteNoImages = it })
+
     box.addView(section("Pārlūkošana"))
-    box.addView(switchRow("Reklāmu un izsekotāju bloķētājs", prefs.adBlock) { prefs.adBlock = it })
-    box.addView(switchRow("Lēnā interneta režīms", prefs.lite) { prefs.lite = it; updateLite() })
-    box.addView(checkRow("Ieslēgt automātiski, ja tīkls lēns", prefs.liteAuto) { prefs.liteAuto = it; updateLite() })
-    box.addView(checkRow("Lēnajā režīmā neielādēt attēlus", prefs.liteNoImages) { prefs.liteNoImages = it })
     box.addView(switchRow("JavaScript", prefs.javascript) { prefs.javascript = it; applySettingsAll() })
     box.addView(switchRow("Tumšais režīms lapām", prefs.darkPages) { prefs.darkPages = it; applySettingsAll() })
     box.addView(checkRow("Jaunas cilnes datora skatā", prefs.desktopDefault) { prefs.desktopDefault = it })
@@ -460,34 +503,99 @@ fun BrowserActivity.openDownloads() {
 
 fun BrowserActivity.openExtensions() {
     val p = pal
-    val box = column().apply { setPadding(dp(16), dp(8), dp(12), dp(16)) }
-    fun ext(icon: Int, name: String, desc: String, value: Boolean, onChange: (Boolean) -> Unit) {
-        val r = row().apply { setPadding(0, dp(12), 0, dp(12)) }
+    val box = column().apply { setPadding(dp(16), dp(8), dp(12), dp(24)) }
+    @Suppress("DEPRECATION")
+    fun sw(value: Boolean, onChange: (Boolean) -> Unit) = android.widget.Switch(this).apply {
+        isChecked = value
+        thumbTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(p.accent, p.dim))
+        trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(withAlpha(p.accent, 0x77), withAlpha(p.dim, 0x55)))
+        setOnCheckedChangeListener { _, c -> onChange(c) }
+    }
+    fun header(icon: Int, name: String, desc: String, value: Boolean?, onChange: (Boolean) -> Unit) {
+        val r = row().apply { setPadding(0, dp(14), 0, dp(6)) }
         r.addView(ImageView(this).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(p.accent) },
             LinearLayout.LayoutParams(dp(26), dp(26)).apply { rightMargin = dp(14) })
         val col = column()
-        col.addView(label(name, p.text, 15f, bold = true))
-        col.addView(label(desc, p.dim, 12.5f, lines = 3))
+        col.addView(label(name, p.text, 15.5f, bold = true))
+        col.addView(label(desc, p.dim, 12.5f, lines = 4))
         r.addView(col, lp(0, -2, 1f))
-        @Suppress("DEPRECATION")
-        r.addView(Switch(this).apply {
-            isChecked = value
-            thumbTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(p.accent, p.dim))
-            trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(withAlpha(p.accent, 0x77), withAlpha(p.dim, 0x55)))
-            setOnCheckedChangeListener { _, c -> onChange(c) }
-        })
+        if (value != null) r.addView(sw(value, onChange))
         box.addView(r)
-        box.addView(hline(this, p.divider))
     }
-    val blocked = cur?.blocked ?: 0
-    ext(R.drawable.ic_shield, "Reklāmu bloķētājs",
-        "Bloķē reklāmas un izsekotājus vēl pirms ielādes. Šajā lapā bloķēti: $blocked", prefs.adBlock) { prefs.adBlock = it }
-    ext(R.drawable.ic_bolt, "Lēnā interneta režīms",
-        "Neielādē fontus un automātiskos video, izmanto kešu. " + if (net.slow) "Tīkls pašlaik: lēns." else "",
-        prefs.lite) { prefs.lite = it; updateLite() }
-    ext(R.drawable.ic_desktop, "Tumšais režīms lapām",
+    fun check(text: String, value: Boolean, onChange: (Boolean) -> Unit) = box.addView(CheckBox(this).apply {
+        this.text = text; isChecked = value; setTextColor(p.text); textSize = 13.5f
+        buttonTintList = ColorStateList.valueOf(p.accent)
+        setOnCheckedChangeListener { _, c -> onChange(c) }
+    }, lp().apply { leftMargin = dp(32) })
+
+    // ---- Reklāmu bloķētājs ----
+    val t = cur
+    header(R.drawable.ic_shield, "Reklāmu bloķētājs",
+        "Bloķē reklāmas un izsekotājus vēl pirms ielādes.\nŠajā lapā bloķēti: ${t?.blocked ?: 0} · šomēnes: ${prefs.statBlocked + Stats.blocked.get()}",
+        prefs.adBlock) { prefs.adBlock = it; t?.web?.reload() }
+    Filters.LISTS.forEach { l ->
+        check(l.name, l.id in prefs.lists) { on ->
+            prefs.lists = if (on) prefs.lists + l.id else prefs.lists - l.id
+            Thread { Filters.load(applicationContext, prefs.lists); if (on) Filters.update(applicationContext, setOf(l.id), force = false) }.start()
+        }
+    }
+    val last = Filters.lastUpdate(this)
+    val info = label("Noteikumi: ${Filters.ruleCount()} · atjaunināts: " +
+        (if (last == 0L) "vēl nav" else DateUtils.getRelativeTimeSpanString(last).toString()), p.dim, 12.5f).apply { setPadding(dp(40), dp(4), 0, 0) }
+    box.addView(info)
+    box.addView(label("Atjaunināt sarakstus tagad", p.accent, 14f).apply {
+        setPadding(dp(40), dp(10), 0, dp(10))
+        setOnClickListener {
+            if (Filters.updating) return@setOnClickListener
+            info.text = "Lejupielādē…"
+            Thread {
+                Filters.update(applicationContext, prefs.lists, force = true)
+                runOnUiThread { info.text = "Noteikumi: ${Filters.ruleCount()} · atjaunināts tikko" }
+            }.start()
+        }
+    })
+    box.addView(hline(this, p.divider))
+
+    header(R.drawable.ic_close, "Uznirstošo logu aizvērējs",
+        "Automātiski paslēpj lielus logus, kas pārklāj lapu (abonēšanas, sīkdatņu u.c.), ja tie parādās paši – nevis pēc tava pieskāriena.",
+        prefs.killOverlays) { prefs.killOverlays = it }
+    box.addView(hline(this, p.divider))
+
+    // ---- Mani bloķētie elementi ----
+    val st = store(mode)
+    val rules = st.allRules().filter { it.selector != UNLOCK_SCROLL }
+    header(R.drawable.ic_select, "Mani bloķētie elementi",
+        if (rules.isEmpty()) "Turi pirkstu uz lapas elementa vai izvēlnē izvēlies \"Bloķēt elementu\"." else "${rules.size} noteikumi (šim režīmam)", null) {}
+    rules.forEach { r ->
+        val row = row().apply { setPadding(dp(40), dp(2), 0, dp(2)) }
+        val col = column()
+        col.addView(label(r.host, p.text, 13.5f))
+        col.addView(label(r.selector, p.dim, 12f, lines = 2).apply { typeface = android.graphics.Typeface.MONOSPACE })
+        row.addView(col, lp(0, -2, 1f))
+        row.addView(iconView(R.drawable.ic_close, p.dim, 40, 11).apply {
+            setOnClickListener {
+                st.deleteRule(r.uuid)
+                if (st.allRules().none { it.host == r.host && it.selector != UNLOCK_SCROLL })
+                    st.allRules().filter { it.host == r.host }.forEach { st.deleteRule(it.uuid) }
+                openExtensions()
+            }
+        })
+        box.addView(row)
+    }
+    box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(10) })
+
+    // ---- Lēnais internets ----
+    val lvlName = arrayOf("izslēgts", "taupīgais", "minimālais")[liteLevel]
+    header(R.drawable.ic_bolt, "Lēnā interneta režīms",
+        "Pašlaik: $lvlName" + (if (net.slow) " · tīkls lēns" else "") +
+            "\nMinimālajā režīmā šomēnes ietaupīts: " + android.text.format.Formatter.formatShortFileSize(this, prefs.statSaved + Stats.saved.get()),
+        null) {}
+    box.addView(hline(this, p.divider))
+
+    header(R.drawable.ic_desktop, "Tumšais režīms lapām",
         "Pārkrāso gaišas lapas tumšā tēmā (strādā, ja ieslēgta tumšā tēma).", prefs.darkPages) { prefs.darkPages = it; applySettingsAll() }
-    box.addView(label("Šeit parādīsies arī paplašinājumi, ko izstrādāsim un varēs uzinstalēt.", p.dim, 13f, lines = 0).apply {
+
+    box.addView(label("Drīzumā: savi paplašinājumi (piemēram, satura lejupielādētājs) un iespēja tos pievienot no ierīces.", p.dim, 13f, lines = 0).apply {
         setPadding(0, dp(18), 0, 0)
     })
     openPanel("ext", "Paplašinājumi", null, ScrollView(this).apply { addView(box) })
