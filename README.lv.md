@@ -6,6 +6,9 @@ Privāts Android pārlūks, kas spēj mazliet vairāk, nekā izskatās. Tas ir v
 
 ## Jaunumi
 
+**0.6.0**
+- 9 valodas: angļu, latviešu, lietuviešu, igauņu, krievu, poļu, vācu, zviedru un norvēģu. Valoda seko sistēmai, to var mainīt Iestatījumi → Valoda.
+
 **0.5.0**
 - Pavelc lapu uz sāniem, lai ietu atpakaļ vai uz priekšu.
 - Lasīšanas režīms ar **"Lasi man priekšā"**. Tas lasa latviski caur Google runas sintēzi un turpina arī ar izslēgtu ekrānu.

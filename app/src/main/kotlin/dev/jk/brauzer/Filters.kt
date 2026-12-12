@@ -21,10 +21,10 @@ object Filters {
     data class ListDef(val id: String, val name: String, val url: String)
 
     val LISTS = listOf(
-        ListDef("easylist", "EasyList (reklāmas)", "https://easylist.to/easylist/easylist.txt"),
-        ListDef("easyprivacy", "EasyPrivacy (izsekotāji)", "https://easylist.to/easylist/easyprivacy.txt"),
-        ListDef("latvian", "Latvian List (Latvijas vietnes)", "https://raw.githubusercontent.com/Latvian-List/adblock-latvian/master/lists/latvian-list.txt"),
-        ListDef("annoyances", "Fanboy Annoyances (uznirstošie logi, sīkdatņu paziņojumi)", "https://secure.fanboy.co.nz/fanboy-annoyance.txt"),
+        ListDef("easylist", tr("EasyList (reklāmas)"), "https://easylist.to/easylist/easylist.txt"),
+        ListDef("easyprivacy", tr("EasyPrivacy (izsekotāji)"), "https://easylist.to/easylist/easyprivacy.txt"),
+        ListDef("latvian", tr("Latvian List (Latvijas vietnes)"), "https://raw.githubusercontent.com/Latvian-List/adblock-latvian/master/lists/latvian-list.txt"),
+        ListDef("annoyances", tr("Fanboy Annoyances (uznirstošie logi, sīkdatņu paziņojumi)"), "https://secure.fanboy.co.nz/fanboy-annoyance.txt"),
     )
 
     private class Engine {

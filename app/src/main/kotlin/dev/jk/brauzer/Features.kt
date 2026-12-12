@@ -58,7 +58,7 @@ fun BrowserActivity.onCoreMessage(t: Tab, d: String, origin: Uri, isMain: Boolea
         }
         'k' -> if (isMain) {
             t.overlays++
-            if (t === cur && t.overlays == 1) toast("Paslēpts uznirstošais logs")
+            if (t === cur && t.overlays == 1) toast(tr("Paslēpts uznirstošais logs"))
         }
         'p' -> if (isMain && pickerTab === t) onPickerUpdate(d.substring(1))
     }
@@ -106,18 +106,18 @@ private fun BrowserActivity.linkMenu(t: Tab, link: String?, img: String?, fx: Fl
         box.addView(r)
     }
     if (link != null && !link.startsWith("javascript:")) {
-        item(R.drawable.ic_add, "Atvērt jaunā cilnē") { openInBackground(t, link) }
-        item(R.drawable.ic_incognito, "Atvērt inkognito cilnē") { newTab(link, true, focus = false) }
-        item(R.drawable.ic_star_border, "Pievienot grāmatzīmēm") {
-            store(t.base).addBookmark(link, Uri.parse(link).host ?: link); toast("Pievienots grāmatzīmēm")
+        item(R.drawable.ic_add, tr("Atvērt jaunā cilnē")) { openInBackground(t, link) }
+        item(R.drawable.ic_incognito, tr("Atvērt inkognito cilnē")) { newTab(link, true, focus = false) }
+        item(R.drawable.ic_star_border, tr("Pievienot grāmatzīmēm")) {
+            store(t.base).addBookmark(link, Uri.parse(link).host ?: link); toast(tr("Pievienots grāmatzīmēm"))
         }
-        item(R.drawable.ic_share, "Kopēt saiti") { copy(link); toast("Saite nokopēta") }
+        item(R.drawable.ic_share, tr("Kopēt saiti")) { copy(link); toast(tr("Saite nokopēta")) }
     }
     if (img != null && !img.startsWith("data:")) {
-        item(R.drawable.ic_globe, "Atvērt attēlu") { load(t, img) }
-        item(R.drawable.ic_download, "Lejupielādēt attēlu") { startDownload(t, img, null, null, null) }
+        item(R.drawable.ic_globe, tr("Atvērt attēlu")) { load(t, img) }
+        item(R.drawable.ic_download, tr("Lejupielādēt attēlu")) { startDownload(t, img, null, null, null) }
     }
-    item(R.drawable.ic_shield, "Bloķēt elementu") { startPicker(t, fx, fy) }
+    item(R.drawable.ic_shield, tr("Bloķēt elementu")) { startPicker(t, fx, fy) }
     showUpPopup(box, dp(300).coerceAtMost(resources.displayMetrics.widthPixels - dp(16)))
 }
 
@@ -134,7 +134,7 @@ fun BrowserActivity.openInBackground(parent: Tab, url: String) {
     list.add(if (i >= 0) i + 1 else list.size, nt)
     saveTabs(mode)
     updateBar()
-    toast("Atvērts jaunā cilnē")
+    toast(tr("Atvērts jaunā cilnē"))
 }
 
 // ======================================================================
@@ -144,7 +144,7 @@ fun BrowserActivity.openInBackground(parent: Tab, url: String) {
 fun BrowserActivity.startPicker(t: Tab, fx: Float = -1f, fy: Float = -1f) {
     val w = t.web ?: return
     if (!msgListener || !prefs.javascript || liteLevel >= 2) {
-        toast("Elementu bloķēšanai vajag ieslēgtu JavaScript (un ne minimālo režīmu)"); return
+        toast(tr("Elementu bloķēšanai vajag ieslēgtu JavaScript (un ne minimālo režīmu)")); return
     }
     popup?.dismiss(); closePanel(); address.clearFocus()
     pickerTab = t
@@ -170,10 +170,10 @@ private fun BrowserActivity.showPickerBox(sel: String?, n: Int) {
     pickerBox.setPadding(dp(14), dp(10), dp(10), dp(8))
     pickerBox.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(-dp(14), -dp(10), -dp(10), dp(8)) })
     if (sel == null) {
-        pickerBox.addView(label(if (pickerForWatch) "Pieskaries vietai, kurai sekot (cena, saraksts, teksts…)." else "Pieskaries elementam, ko paslēpt. Vari vilkt ar pirkstu.", p.text, 14f, lines = 2))
+        pickerBox.addView(label(if (pickerForWatch) tr("Pieskaries vietai, kurai sekot (cena, saraksts, teksts…).") else tr("Pieskaries elementam, ko paslēpt. Vari vilkt ar pirkstu."), p.text, 14f, lines = 2))
     } else {
         pickerBox.addView(label(sel, p.text, 13f, lines = 3).apply { typeface = Typeface.MONOSPACE })
-        pickerBox.addView(label(if (n == 1) "Atbilst 1 elements" else "Atbilst $n elementi", p.dim, 12f).apply { setPadding(0, dp(2), 0, 0) })
+        pickerBox.addView(label(if (n == 1) tr("Atbilst 1 elements") else tr("Atbilst {0} elementi", n), p.dim, 12f).apply { setPadding(0, dp(2), 0, 0) })
     }
     val r = row().apply { setPadding(0, dp(6), 0, 0) }
     fun btn(text: String, color: Int, bold: Boolean = false, onClick: () -> Unit) = label(text, color, 14f, bold = bold).apply {
@@ -183,10 +183,10 @@ private fun BrowserActivity.showPickerBox(sel: String?, n: Int) {
         setOnClickListener { onClick() }
     }
     val w = pickerTab?.web
-    r.addView(btn("▲ Lielāks", p.text) { w?.evaluateJavascript("window.__bzPick&&window.__bzPick.up()", null) })
-    r.addView(btn("▼ Mazāks", p.text) { w?.evaluateJavascript("window.__bzPick&&window.__bzPick.down()", null) })
+    r.addView(btn(tr("▲ Lielāks"), p.text) { w?.evaluateJavascript("window.__bzPick&&window.__bzPick.up()", null) })
+    r.addView(btn(tr("▼ Mazāks"), p.text) { w?.evaluateJavascript("window.__bzPick&&window.__bzPick.down()", null) })
     r.addView(View(this), lp(0, 1, 1f))
-    r.addView(btn("Atcelt", p.dim) { stopPicker() })
+    r.addView(btn(tr("Atcelt"), p.dim) { stopPicker() })
     r.addView(btn("OK", p.accent, bold = true) { confirmPicker() }.apply { isEnabled = sel != null; alpha = if (sel != null) 1f else 0.4f })
     pickerBox.addView(r)
     pickerBox.visibility = View.VISIBLE
@@ -206,7 +206,7 @@ private fun BrowserActivity.confirmPicker() {
         val st = store(t.base)
         st.addRule(host, sel)
         if (o.optBoolean("big")) st.addRule(host, UNLOCK_SCROLL)
-        toast("Paslēpts vietnē $host. Noteikumus var dzēst Paplašinājumos.")
+        toast(tr("Paslēpts vietnē {0}. Noteikumus var dzēst Paplašinājumos.", host))
     }
 }
 
@@ -223,7 +223,7 @@ fun BrowserActivity.showSuggestions(q: String) {
         val target = resolve(text)
         val isSearch = target == prefs.searchUrl(text)
         suggestBox.addView(suggestRow(if (isSearch) R.drawable.ic_search else R.drawable.ic_globe,
-            if (isSearch) "Meklēt: $text" else text, if (isSearch) null else "Atvērt") { go(text) })
+            if (isSearch) tr("Meklēt: {0}", text) else text, if (isSearch) null else tr("Atvērt")) { go(text) })
     }
     items.forEach { h -> suggestBox.addView(suggestRow(R.drawable.ic_history, h.title.ifBlank { h.url }, h.url) { go(h.url) }) }
     suggestScroll.visibility = if (suggestBox.childCount > 0) View.VISIBLE else View.GONE
@@ -273,7 +273,7 @@ fun BrowserActivity.buildBookmarkStrip() {
             LinearLayout.LayoutParams(-2, dp(32)).apply { rightMargin = dp(6) })
     }
     if (!isInternal(t.url) && !st.isBookmarked(t.url)) {
-        bookmarkStrip.addView(chip("★ Pievienot šo lapu", null, {
+        bookmarkStrip.addView(chip(tr("★ Pievienot šo lapu"), null, {
             st.addBookmark(t.url, t.title.ifBlank { Uri.parse(t.url).host ?: t.url }); buildBookmarkStrip()
         }, null), LinearLayout.LayoutParams(-2, dp(32)))
     }
@@ -283,12 +283,12 @@ fun BrowserActivity.buildBookmarkStrip() {
 private fun BrowserActivity.bookmarkOptions(st: Store, b: Bookmark) {
     AlertDialog.Builder(this, dialogTheme())
         .setTitle(b.title.ifBlank { b.url })
-        .setItems(arrayOf("Pārdēvēt", "Dzēst")) { _, i ->
+        .setItems(arrayOf(tr("Pārdēvēt"), tr("Dzēst"))) { _, i ->
             if (i == 0) {
                 val et = EditText(this).apply { setText(b.title); setSelectAllOnFocus(true) }
-                AlertDialog.Builder(this, dialogTheme()).setTitle("Nosaukums").setView(et)
-                    .setPositiveButton("Saglabāt") { _, _ -> st.renameBookmark(b.uuid, et.text.toString().trim()); buildBookmarkStrip() }
-                    .setNegativeButton("Atcelt", null).show()
+                AlertDialog.Builder(this, dialogTheme()).setTitle(tr("Nosaukums")).setView(et)
+                    .setPositiveButton(tr("Saglabāt")) { _, _ -> st.renameBookmark(b.uuid, et.text.toString().trim()); buildBookmarkStrip() }
+                    .setNegativeButton(tr("Atcelt"), null).show()
             } else { st.removeBookmark(b.url); buildBookmarkStrip() }
         }.show()
 }
@@ -303,15 +303,15 @@ fun BrowserActivity.askLite() {
     root.post {
         if (isFinishing) return@post
         val remember = CheckBox(this).apply {
-            text = "Atcerēties izvēli"
+            text = tr("Atcerēties izvēli")
             setTextColor(pal.text)
             buttonTintList = ColorStateList.valueOf(pal.accent)
         }
         val box = column().apply {
             setPadding(dp(22), dp(8), dp(22), 0)
-            addView(label("Taupīgais: bloķē reklāmas, fontus un automātiskos video, lapas izskatās kā parasti.\n\n" +
-                "Minimālais: tikai lapas teksts un saites (bez skriptiem un attēliem), līdzīgi kā senās WAP lapas – " +
-                "līdz pat 90 % mazāk datu.", pal.text, 14f, lines = 0))
+            addView(label(tr("Taupīgais: bloķē reklāmas, fontus un automātiskos video, lapas izskatās kā parasti.\n\n") +
+                tr("Minimālais: tikai lapas teksts un saites (bez skriptiem un attēliem), līdzīgi kā senās WAP lapas – ") +
+                tr("līdz pat 90 % mazāk datu."), pal.text, 14f, lines = 0))
             addView(remember)
         }
         fun pick(level: Int) {
@@ -323,11 +323,11 @@ fun BrowserActivity.askLite() {
             updateLite(reloadCurrent = level > 0)
         }
         AlertDialog.Builder(this, dialogTheme())
-            .setTitle("Lēns internets")
+            .setTitle(tr("Lēns internets"))
             .setView(box)
-            .setPositiveButton("Taupīgais") { _, _ -> pick(1) }
-            .setNeutralButton("Minimālais") { _, _ -> pick(2) }
-            .setNegativeButton("Nē") { _, _ -> pick(0) }
+            .setPositiveButton(tr("Taupīgais")) { _, _ -> pick(1) }
+            .setNeutralButton(tr("Minimālais")) { _, _ -> pick(2) }
+            .setNegativeButton(tr("Nē")) { _, _ -> pick(0) }
             .setCancelable(false)
             .show()
     }

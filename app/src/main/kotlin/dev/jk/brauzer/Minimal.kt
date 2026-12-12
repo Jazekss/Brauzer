@@ -112,11 +112,11 @@ object Minimal {
             val a = m.groupValues[1]
             val url = srcAttr.find(a)?.groupValues?.get(1)?.let(::unq)?.takeIf { it.isNotBlank() && !it.startsWith("data:") }
             val alt = altAttr.find(a)?.groupValues?.get(1)?.let(::unq)?.take(60)?.replace(Regex("&[a-zA-Z#0-9]*$"), "")?.ifBlank { null }
-            if (url == null) "" else "<a class=\"bzimg\" href=\"$url\">[attēls${alt?.let { ": " + it.replace("<", "") } ?: ""}]</a>"
+            if (url == null) "" else "<a class=\"bzimg\" href=\"$url\">[" + tr("attēls") + "${alt?.let { ": " + it.replace("<", "") } ?: ""}]</a>"
         }
         s = attrs.replace(s, "")
         // navigācija – saliekamā blokā "☰ Izvēlne", lai raksts sākas uzreiz
-        s = navOpen.replace(s) { "<details class=\"bznav\"><summary>☰ Izvēlne</summary>" + it.value }
+        s = navOpen.replace(s) { "<details class=\"bznav\"><summary>☰ " + tr("Izvēlne") + "</summary>" + it.value }
         s = navClose.replace(s) { it.value + "</details>" }
         val head = """<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="${baseUrl.replace("\"", "%22")}"><style>$CSS</style>"""
         val m = headOpen.find(s)

@@ -8,6 +8,9 @@ A private Android browser that does a little more than it shows. It is built on 
 
 ## What's new
 
+**0.6.0**
+- 9 languages: English, Latvian, Lithuanian, Estonian, Russian, Polish, German, Swedish and Norwegian. The app follows the system language; you can change it in Settings → Language.
+
 **0.5.0**
 - Swipe the page sideways to go back or forward.
 - Reader mode with **"Read it to me"**. It reads aloud in Latvian through Google TTS, and keeps going with the screen off.

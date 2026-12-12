@@ -31,7 +31,7 @@ import javax.crypto.spec.SecretKeySpec
 object Hls {
     data class Variant(val url: String, val bandwidth: Long, val height: Int, val audioUrl: String?) {
         val label: String get() = buildString {
-            append(if (height > 0) "${height}p" else "Kvalitāte")
+            append(if (height > 0) "${height}p" else tr("Kvalitāte"))
             if (bandwidth > 0) append(" · ").append(String.format("%.1f Mbit/s", bandwidth / 1_000_000.0))
         }
     }
@@ -51,13 +51,13 @@ object Hls {
             if (range != null) c.setRequestProperty("Range", "bytes=${range[1]}-${range[1] + range[0] - 1}")
             try {
                 when (val code = c.responseCode) {
-                    in 300..399 -> { u = abs(u, c.getHeaderField("Location") ?: error("Pāradresācija bez adreses")); return@repeat }
+                    in 300..399 -> { u = abs(u, c.getHeaderField("Location") ?: error(tr("Pāradresācija bez adreses"))); return@repeat }
                     in 200..299 -> return c.inputStream.use { it.readBytes() }
                     else -> error("HTTP $code")
                 }
             } finally { c.disconnect() }
         }
-        error("Pārāk daudz pāradresāciju")
+        error(tr("Pārāk daudz pāradresāciju"))
     }
 
     fun isMaster(text: String) = text.contains("#EXT-X-STREAM-INF")
@@ -100,7 +100,7 @@ object Hls {
                     when (a["METHOD"]) {
                         "NONE" -> { key = null; iv = null }
                         "AES-128" -> {
-                            val ku = abs(base, a["URI"] ?: error("Atslēgai nav adreses"))
+                            val ku = abs(base, a["URI"] ?: error(tr("Atslēgai nav adreses")))
                             key = keys.getOrPut(ku) { fetch(ku, headers) }
                             iv = a["IV"]?.removePrefix("0x")?.removePrefix("0X")?.padStart(32, '0')?.chunked(2)?.map { it.toInt(16).toByte() }?.toByteArray()
                         }
@@ -161,7 +161,7 @@ class HlsService : Service() {
             queue += job
             ctx.startForegroundService(Intent(ctx, HlsService::class.java))
         }
-        fun cancel(id: Long) { cancelId = id; queue.removeIf { it.id == id }; status[id] = "Atcelts" }
+        fun cancel(id: Long) { cancelId = id; queue.removeIf { it.id == id }; status[id] = tr("Atcelts") }
     }
 
     private var worker: Thread? = null
@@ -172,7 +172,7 @@ class HlsService : Service() {
     override fun onCreate() {
         super.onCreate()
         nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH, "Lejupielādes", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CH, tr("Lejupielādes"), NotificationManager.IMPORTANCE_LOW))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -185,7 +185,7 @@ class HlsService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, BrowserActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CH)
             .setSmallIcon(R.drawable.ic_download)
-            .setContentTitle(if (finished) "Lejupielāde pabeigta" else "Lejupielādē straumi")
+            .setContentTitle(if (finished) tr("Lejupielāde pabeigta") else tr("Lejupielādē straumi"))
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(!finished)
@@ -198,7 +198,7 @@ class HlsService : Service() {
         while (true) {
             val job = queue.poll() ?: break
             runCatching { run(job) }.onFailure { e ->
-                if (status[job.id] != "Atcelts") status[job.id] = "Neizdevās: ${e.message ?: e.javaClass.simpleName}".take(80)
+                if (status[job.id] != tr("Atcelts")) status[job.id] = tr("Neizdevās: {0}", e.message ?: e.javaClass.simpleName).take(80)
             }
         }
         stopForeground(STOP_FOREGROUND_DETACH)
@@ -215,33 +215,33 @@ class HlsService : Service() {
             var done = 0
             fun progress() {
                 val pct = if (total > 0) done * 100 / total else 0
-                status[job.id] = "Lejupielādē $pct%"
+                status[job.id] = tr("Lejupielādē {0}%", pct)
                 nm.notify(1, notif("${job.name} · $pct%", done, total))
             }
             for ((m, f) in listOfNotNull(vMedia to vFile, aMedia?.let { it to aFile })) {
                 FileOutputStream(f).use { out ->
                     m.init?.let { out.write(Hls.fetch(it.url, job.headers, it.range)) }
                     for (s in m.segments) {
-                        if (cancelId == job.id) error("Atcelts")
+                        if (cancelId == job.id) error(tr("Atcelts"))
                         var data: ByteArray? = null
                         for (attempt in 0..2) {
                             data = runCatching { Hls.fetch(s.url, job.headers, s.range) }.getOrNull()
                             if (data != null) break
                             Thread.sleep(1000L * (attempt + 1))
                         }
-                        out.write(Hls.decrypt(data ?: error("Segments nav pieejams"), s))
+                        out.write(Hls.decrypt(data ?: error(tr("Segments nav pieejams")), s))
                         done++; if (done % 3 == 0 || done == total) progress()
                     }
                 }
             }
-            status[job.id] = "Saglabā…"
-            nm.notify(1, notif("${job.name} · pārveido uz MP4", 0, 0))
+            status[job.id] = tr("Saglabā…")
+            nm.notify(1, notif(tr("{0} · pārveido uz MP4", job.name), 0, 0))
             val inputs = listOfNotNull(vFile, aFile.takeIf { aMedia != null })
             val uri = remuxToDownloads(job.name, inputs) ?: copyRaw(job.name, vFile, vMedia.init != null)
             job.modeKey?.let { key -> Mode.entries.firstOrNull { it.key == key } }?.let { m ->
                 val st = Store(applicationContext, m); try { st.addDownload(job.id, displayName ?: job.name, uri.toString()) } finally { st.close() }
             }
-            status[job.id] = "Pabeigts"
+            status[job.id] = tr("Pabeigts")
             nm.notify(job.id.toInt(), notif(displayName ?: job.name, 0, 0, finished = true))
         } finally {
             vFile.delete(); aFile.delete()
@@ -253,9 +253,9 @@ class HlsService : Service() {
     private fun load(url: String, headers: Map<String, String>): Hls.Media {
         val text = String(Hls.fetch(url, headers))
         val m = Hls.media(url, text, headers)
-        if (m.sampleAes) error("Straume aizsargāta (DRM)")
-        if (m.live) error("Tiešraidi nevar lejupielādēt")
-        if (m.segments.isEmpty()) error("Tukšs saraksts")
+        if (m.sampleAes) error(tr("Straume aizsargāta (DRM)"))
+        if (m.live) error(tr("Tiešraidi nevar lejupielādēt"))
+        if (m.segments.isEmpty()) error(tr("Tukšs saraksts"))
         return m
     }
 
@@ -266,7 +266,7 @@ class HlsService : Service() {
             put(MediaStore.Downloads.MIME_TYPE, mime)
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
-        return contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: error("Nevar izveidot failu")
+        return contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: error(tr("Nevar izveidot failu"))
     }
 
     private fun publish(uri: Uri) = contentResolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)

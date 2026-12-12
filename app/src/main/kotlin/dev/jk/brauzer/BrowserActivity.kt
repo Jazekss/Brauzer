@@ -167,7 +167,7 @@ class BrowserActivity : Activity() {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { handleBack() }
         }
         Updates.schedule(this)
-        if (!multiProfile) toast("Šī WebView versija neatbalsta atsevišķus profilus – atjauno Android System WebView")
+        if (!multiProfile) toast(tr("Šī WebView versija neatbalsta atsevišķus profilus – atjauno Android System WebView"))
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -293,7 +293,7 @@ class BrowserActivity : Activity() {
             background = null
             setSingleLine()
             textSize = 15f
-            hint = "Meklē vai ieraksti adresi"
+            hint = tr("Meklē vai ieraksti adresi")
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
             setSelectAllOnFocus(true)
@@ -302,7 +302,7 @@ class BrowserActivity : Activity() {
         }
         fieldBox.addView(address, lp(0, -2, 1f))
         reloadBtn = iconView(R.drawable.ic_refresh, 0, 36, 8).apply {
-            contentDescription = "Pārlādēt"
+            contentDescription = tr("Pārlādēt")
             setOnClickListener { cur?.let { t -> if (t.progress in 1..99) t.web?.stopLoading() else t.web?.reload() } }
         }
         fieldBox.addView(reloadBtn)
@@ -763,7 +763,7 @@ class BrowserActivity : Activity() {
         liteLevel = lvl
         if (changed) {
             tabs.values.flatten().forEach { t -> t.web?.let { applySettings(it, t) } }
-            if (manual == 0 && lvl > 0) toast(if (lvl == 2) "Lēns internets – minimālais režīms" else "Lēns internets – taupīgais režīms")
+            if (manual == 0 && lvl > 0) toast(if (lvl == 2) tr("Lēns internets – minimālais režīms") else tr("Lēns internets – taupīgais režīms"))
             if (reloadCurrent) cur?.web?.reload()
         } else if (net.offline) {
             tabs.values.flatten().forEach { t -> t.web?.settings?.cacheMode = WebSettings.LOAD_CACHE_ELSE_NETWORK }
@@ -793,7 +793,7 @@ class BrowserActivity : Activity() {
                 }
                 else -> {
                     if (req.hasGesture()) runCatching { startActivity(Intent(Intent.ACTION_VIEW, u)) }
-                        .onFailure { toast("Nav lietotnes šai saitei") }
+                        .onFailure { toast(tr("Nav lietotnes šai saitei")) }
                     true
                 }
             }
@@ -939,7 +939,7 @@ class BrowserActivity : Activity() {
     // ================= Lejupielādes =================
 
     fun startDownload(t: Tab, url: String, ua: String?, cd: String?, mime: String?, referer: String? = null) {
-        if (!url.startsWith("http")) { toast("Šo failu nevar lejupielādēt"); return }
+        if (!url.startsWith("http")) { toast(tr("Šo failu nevar lejupielādēt")); return }
         runCatching {
             val name = URLUtil.guessFileName(url, cd, mime)
             val req = DownloadManager.Request(Uri.parse(url))
@@ -952,8 +952,8 @@ class BrowserActivity : Activity() {
             if (referer != null && referer.startsWith("http")) req.addRequestHeader("Referer", referer)
             val id = getSystemService(DownloadManager::class.java).enqueue(req)
             if (!t.incognito) store(t.base).addDownload(id, name, url)
-            toast("Lejupielādē: $name")
-        }.onFailure { toast("Lejupielāde neizdevās") }
+            toast(tr("Lejupielādē: {0}", name))
+        }.onFailure { toast(tr("Lejupielāde neizdevās")) }
     }
 
     // ================= Paroles =================
@@ -985,9 +985,9 @@ class BrowserActivity : Activity() {
                     creds.size == 1 -> fillPw(view, creds[0])
                     creds.size > 1 -> {
                         AlertDialog.Builder(this, dialogTheme())
-                            .setTitle("Pieteikties vietnē $host")
-                            .setItems(creds.map { it.user.ifEmpty { "(bez lietotājvārda)" } }.toTypedArray()) { _, i -> fillPw(view, creds[i]) }
-                            .setNegativeButton("Atcelt", null)
+                            .setTitle(tr("Pieteikties vietnē {0}", host))
+                            .setItems(creds.map { it.user.ifEmpty { tr("(bez lietotājvārda)") } }.toTypedArray()) { _, i -> fillPw(view, creds[i]) }
+                            .setNegativeButton(tr("Atcelt"), null)
                             .show()
                     }
                 }
@@ -1005,19 +1005,19 @@ class BrowserActivity : Activity() {
         r.addView(ImageView(this).apply { setImageResource(R.drawable.ic_key); imageTintList = ColorStateList.valueOf(pal.accent) },
             LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(12) })
         val col = column()
-        col.addView(label("Saglabāt paroli?", pal.text, 14f, bold = true))
+        col.addView(label(tr("Saglabāt paroli?"), pal.text, 14f, bold = true))
         col.addView(label(if (user.isNotEmpty()) "$user · $host" else host, pal.dim, 12f))
         r.addView(col, lp(0, -2, 1f))
-        val no = label("Nē", pal.dim, 14f).apply {
+        val no = label(tr("Nē"), pal.dim, 14f).apply {
             setPadding(dp(12), dp(8), dp(12), dp(8)); background = ripple(0, withAlpha(pal.text, 0x22), dp(8).toFloat())
             setOnClickListener { promptBox.visibility = View.GONE }
         }
-        val yes = label("Saglabāt", pal.accent, 14f, bold = true).apply {
+        val yes = label(tr("Saglabāt"), pal.accent, 14f, bold = true).apply {
             setPadding(dp(12), dp(8), dp(12), dp(8)); background = ripple(0, withAlpha(pal.accent, 0x33), dp(8).toFloat())
             setOnClickListener {
                 store(t.base).savePassword(host, user, pass)
                 promptBox.visibility = View.GONE
-                toast("Parole saglabāta")
+                toast(tr("Parole saglabāta"))
             }
         }
         r.addView(no); r.addView(yes)

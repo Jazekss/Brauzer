@@ -75,11 +75,11 @@ object Updates {
             a.runOnUiThread {
                 val current = a.appVersion()
                 when {
-                    rel == null -> if (manual) a.toast("Neizdevās pārbaudīt atjauninājumus")
+                    rel == null -> if (manual) a.toast(tr("Neizdevās pārbaudīt atjauninājumus"))
                     !newer(rel.version, current) -> {
                         a.prefs.updateAvail = ""
                         showDot(a)
-                        if (manual) a.toast("Tev ir jaunākā versija ($current)")
+                        if (manual) a.toast(tr("Tev ir jaunākā versija ({0})", current))
                     }
                     else -> {
                         a.prefs.updateAvail = rel.version
@@ -101,15 +101,15 @@ object Updates {
     fun offer(a: BrowserActivity, ver: String) {
         val link = a.prefs.updatePage
         AlertDialog.Builder(a, a.dialogTheme())
-            .setTitle("Pieejama jauna versija $ver")
-            .setMessage("Tev ir Brauzer ${a.appVersion()}. Lejupielādē jauno versiju un atver failu, lai instalētu.")
-            .setPositiveButton("Lejupielādēt") { _, _ ->
+            .setTitle(tr("Pieejama jauna versija {0}", ver))
+            .setMessage(tr("Tev ir Brauzer {0}. Lejupielādē jauno versiju un atver failu, lai instalētu.", a.appVersion()))
+            .setPositiveButton(tr("Lejupielādēt")) { _, _ ->
                 val t = a.cur
                 if (link.endsWith(".apk") && t != null) a.startDownload(t, link, null, null, "application/vnd.android.package-archive")
                 else a.newTab(PAGE, false, focus = false)
             }
-            .setNeutralButton("Atvērt lapu") { _, _ -> a.newTab(PAGE, false, focus = false) }
-            .setNegativeButton("Vēlāk", null)
+            .setNeutralButton(tr("Atvērt lapu")) { _, _ -> a.newTab(PAGE, false, focus = false) }
+            .setNegativeButton(tr("Vēlāk"), null)
             .show()
     }
 

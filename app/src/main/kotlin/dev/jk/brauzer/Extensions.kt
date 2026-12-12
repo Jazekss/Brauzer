@@ -34,7 +34,7 @@ object Extensions {
     }
 
     val PERMISSION_NAMES = mapOf(
-        "media" to "Atrast lapās audio/video failus lejupielādei",
+        "media" to tr("Atrast lapās audio/video failus lejupielādei"),
     )
 
     private const val MAX_ZIP = 5 * 1024 * 1024
@@ -78,7 +78,7 @@ object Extensions {
     private fun parse(files: Map<String, String>, builtin: Boolean): Ext {
         val m = JSONObject(files["manifest.json"] ?: error("Nav manifest.json"))
         val id = m.getString("id").lowercase()
-        require(idRe.matches(id)) { "Nederīgs id: $id" }
+        require(idRe.matches(id)) { tr("Nederīgs id: {0}", id) }
         val scripts = ArrayList<Script>()
         val cs = m.optJSONArray("content_scripts") ?: JSONArray()
         for (i in 0 until cs.length()) {
@@ -89,7 +89,9 @@ object Extensions {
             scripts += Script(matches, js, css, s.optString("run_at", "document_end"), s.optBoolean("all_frames", false))
         }
         val perms = m.optJSONArray("permissions")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
-        return Ext(id, m.optString("name", id), m.optString("version", "1.0"), m.optString("description"),
+        // Iebūvēto paplašinājumu nosaukumi/apraksti ir latviski – tulko tos
+        fun loc(s: String) = if (builtin) tr(s) else s
+        return Ext(id, loc(m.optString("name", id)), m.optString("version", "1.0"), loc(m.optString("description")),
             m.optString("author"), perms, scripts, builtin)
     }
 
@@ -102,16 +104,16 @@ object Extensions {
         val files = HashMap<String, ByteArray>()
         var total = 0
         ctx.contentResolver.openInputStream(uri).use { inp ->
-            ZipInputStream(inp ?: error("Nevar atvērt failu")).use { z ->
+            ZipInputStream(inp ?: error(tr("Nevar atvērt failu"))).use { z ->
                 while (true) {
                     val e = z.nextEntry ?: break
                     if (e.isDirectory) continue
                     var name = e.name.replace('\\', '/')
                     // zip-slip aizsardzība
-                    require(!name.startsWith("/") && !name.split('/').contains("..")) { "Nederīgs faila ceļš: $name" }
+                    require(!name.startsWith("/") && !name.split('/').contains("..")) { tr("Nederīgs faila ceļš: {0}", name) }
                     val bytes = z.readBytes()
                     total += bytes.size
-                    require(total <= MAX_ZIP) { "Paplašinājums ir pārāk liels (maks. 5 MB)" }
+                    require(total <= MAX_ZIP) { tr("Paplašinājums ir pārāk liels (maks. 5 MB)") }
                     files[name] = bytes
                 }
             }
@@ -119,12 +121,12 @@ object Extensions {
         // ja viss ir vienā mapē (zip ar virsmapi) – noņemam to
         if ("manifest.json" !in files) {
             val root = files.keys.firstOrNull { it.endsWith("/manifest.json") }?.removeSuffix("manifest.json")
-                ?: error("Zip failā nav manifest.json")
+                ?: error(tr("Zip failā nav manifest.json"))
             val strip = files.filterKeys { it.startsWith(root) }.mapKeys { it.key.removePrefix(root) }
             files.clear(); files.putAll(strip)
         }
         val ext = parse(files.mapValues { String(it.value, Charsets.UTF_8) }, builtin = false)
-        require(all.none { it.id == ext.id && it.builtin }) { "Šāds iebūvēts paplašinājums jau ir" }
+        require(all.none { it.id == ext.id && it.builtin }) { tr("Šāds iebūvēts paplašinājums jau ir") }
         return Pending(ext, files)
     }
 

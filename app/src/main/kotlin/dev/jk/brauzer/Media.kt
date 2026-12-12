@@ -50,7 +50,7 @@ fun BrowserActivity.onExtMessage(t: Tab, data: String) {
     when (o.optString("t")) {
         "cookie" -> {
             val h = t.pageHost ?: return
-            if (cookieToasted.add(h)) toast("Sīkdatnes noraidītas")
+            if (cookieToasted.add(h)) toast(tr("Sīkdatnes noraidītas"))
         }
         "media" -> {
             if (!Extensions.canUse(this, ext, "media")) return
@@ -92,14 +92,14 @@ fun BrowserActivity.addMedia(t: Tab, url: String, kind: String, label: String, f
                     val v = Hls.variants(url, text)
                     runOnUiThread {
                         item.variants = v
-                        item.info = "${v.size} kvalitātes" + (v.firstOrNull()?.height?.takeIf { it > 0 }?.let { ", līdz ${it}p" } ?: "")
+                        item.info = tr("{0} kvalitātes", v.size) + (v.firstOrNull()?.height?.takeIf { it > 0 }?.let { tr(", līdz {0}p", it) } ?: "")
                         v.forEach { x -> t.mediaChildren += x.url; x.audioUrl?.let { t.mediaChildren += it }; t.media.remove(x.url); x.audioUrl?.let { t.media.remove(it) } }
                         updateMediaButton()
                     }
                 } else {
                     val m = Hls.media(url, text, headers)
                     runOnUiThread {
-                        item.info = when { m.sampleAes -> "aizsargāts (DRM)"; m.live -> "tiešraide"; else -> Hls.formatDuration(m.duration) }
+                        item.info = when { m.sampleAes -> tr("aizsargāts (DRM)"); m.live -> tr("tiešraide"); else -> Hls.formatDuration(m.duration) }
                         updateMediaButton()
                     }
                 }
@@ -116,7 +116,7 @@ fun BrowserActivity.mediaHeaders(t: Tab, url: String): Map<String, String> {
     return h
 }
 
-fun BrowserActivity.visibleMedia(t: Tab?) = t?.media?.values?.filter { it.url !in t.mediaChildren && it.info != "aizsargāts (DRM)" } ?: emptyList()
+fun BrowserActivity.visibleMedia(t: Tab?) = t?.media?.values?.filter { it.url !in t.mediaChildren && it.info != tr("aizsargāts (DRM)") } ?: emptyList()
 
 fun BrowserActivity.updateMediaButton() {
     val n = visibleMedia(cur).size
@@ -133,7 +133,7 @@ fun BrowserActivity.buildMediaButton(area: FrameLayout) {
         setPadding(dp(13), dp(13), dp(13), dp(13))
         elevation = dp(6).toFloat()
         setOnClickListener { openMediaSheet() }
-        contentDescription = "Lejupielādēt saturu"
+        contentDescription = tr("Lejupielādēt saturu")
     }
     btn.addView(icon, FrameLayout.LayoutParams(dp(50), dp(50)))
     val count = label("1", 0xFFFFFFFF.toInt(), 11f, bold = true).apply {
@@ -162,7 +162,7 @@ fun BrowserActivity.openMediaSheet() {
         background = rounded(p.bar, dp(18).toFloat(), 1, p.divider)
         setPadding(dp(8), dp(12), dp(8), dp(12))
     }
-    box.addView(label("Atrasts saturs", p.text, 16f, bold = true).apply { setPadding(dp(12), 0, 0, dp(2)) })
+    box.addView(label(tr("Atrasts saturs"), p.text, 16f, bold = true).apply { setPadding(dp(12), 0, 0, dp(2)) })
     box.addView(label(Uri.parse(t.url).host?.removePrefix("www.") ?: "", p.dim, 12.5f).apply { setPadding(dp(12), 0, 0, dp(8)) })
     items.forEach { m ->
         val r = row().apply {
@@ -179,13 +179,13 @@ fun BrowserActivity.openMediaSheet() {
         val col = column()
         val file = Uri.parse(m.url).lastPathSegment ?: m.url
         col.addView(label(m.label.ifBlank { t.title.ifBlank { file } }, p.text, 14f, lines = 2))
-        col.addView(label(listOfNotNull(m.info, if (m.hls) "straume → MP4" else file).joinToString(" · "), p.dim, 12f))
+        col.addView(label(listOfNotNull(m.info, if (m.hls) tr("straume → MP4") else file).joinToString(" · "), p.dim, 12f))
         r.addView(col, lp(0, -2, 1f))
         r.addView(ImageView(this).apply { setImageResource(R.drawable.ic_download); imageTintList = ColorStateList.valueOf(p.dim) },
             LinearLayout.LayoutParams(dp(22), dp(22)).apply { leftMargin = dp(10) })
         box.addView(r)
     }
-    box.addView(label("Aizsargāts (DRM) saturs un YouTube netiek atbalstīti.", p.dim, 11.5f, lines = 2).apply { setPadding(dp(12), dp(8), dp(12), 0) })
+    box.addView(label(tr("Aizsargāts (DRM) saturs un YouTube netiek atbalstīti."), p.dim, 11.5f, lines = 2).apply { setPadding(dp(12), dp(8), dp(12), 0) })
 
     val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(box) }
     val w = resources.displayMetrics.widthPixels - dp(16)
@@ -212,9 +212,9 @@ fun BrowserActivity.downloadMedia(t: Tab, m: MediaItem) {
         v == null -> startHls(t, base, m.url, null)
         v.size == 1 -> startHls(t, base, v[0].url, v[0].audioUrl)
         else -> AlertDialog.Builder(this, dialogTheme())
-            .setTitle("Izvēlies kvalitāti")
+            .setTitle(tr("Izvēlies kvalitāti"))
             .setItems(v.map { it.label }.toTypedArray()) { _, i -> startHls(t, base, v[i].url, v[i].audioUrl) }
-            .setNegativeButton("Atcelt", null)
+            .setNegativeButton(tr("Atcelt"), null)
             .show()
     }
 }
@@ -229,7 +229,7 @@ private fun BrowserActivity.startHls(t: Tab, name: String, video: String, audio:
     val modeKey = if (t.incognito) null else t.base.key
     if (modeKey != null) store(t.base).addDownload(id, "$name.mp4", "")
     HlsService.start(applicationContext, HlsService.Job(id, name, video, audio, mediaHeaders(t, video), modeKey))
-    toast("Lejupielādē straumi: $name")
+    toast(tr("Lejupielādē straumi: {0}", name))
 }
 
 // ======================================================================
@@ -266,14 +266,14 @@ fun BrowserActivity.pickExtensionFile() {
         type = "*/*"
         putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
     }
-    runCatching { startActivityForResult(i, REQ_EXT) }.onFailure { toast("Nav failu pārvaldnieka") }
+    runCatching { startActivityForResult(i, REQ_EXT) }.onFailure { toast(tr("Nav failu pārvaldnieka")) }
 }
 
 fun BrowserActivity.onExtensionFile(uri: Uri) {
     Thread {
         val res = runCatching { Extensions.read(applicationContext, uri) }
         runOnUiThread {
-            res.onFailure { toast("Nevar instalēt: ${it.message}") }
+            res.onFailure { toast(tr("Nevar instalēt: {0}", it.message)) }
             res.onSuccess { p -> confirmInstall(p) }
         }
     }.start()
@@ -282,29 +282,29 @@ fun BrowserActivity.onExtensionFile(uri: Uri) {
 private fun BrowserActivity.confirmInstall(p: Extensions.Pending) {
     val e = p.ext
     val sites = e.scripts.flatMap { it.matches }.distinct()
-        .joinToString(", ") { if (it == "<all_urls>" || it == "*://*/*") "visās vietnēs" else it }
+        .joinToString(", ") { if (it == "<all_urls>" || it == "*://*/*") tr("visās vietnēs") else it }
     val perms = e.permissions.map { Extensions.PERMISSION_NAMES[it] ?: it }
     val replace = Extensions.all.any { it.id == e.id }
     val msg = buildString {
-        append(e.description.ifBlank { "(bez apraksta)" }).append("\n\n")
+        append(e.description.ifBlank { tr("(bez apraksta)") }).append("\n\n")
         if (e.author.isNotBlank()) append("Autors: ").append(e.author).append("\n")
         append("Versija: ").append(e.version).append("\n\n")
-        if (sites.isNotEmpty()) append("⚠ Varēs lasīt un mainīt lapas: ").append(sites).append("\n")
+        if (sites.isNotEmpty()) append(tr("⚠ Varēs lasīt un mainīt lapas: ")).append(sites).append("\n")
         perms.forEach { append("• ").append(it).append("\n") }
-        append("\nInstalē tikai paplašinājumus no avotiem, kam uzticies.")
+        append(tr("\nInstalē tikai paplašinājumus no avotiem, kam uzticies."))
     }
     AlertDialog.Builder(this, dialogTheme())
-        .setTitle((if (replace) "Atjaunināt " else "Instalēt ") + "\"${e.name}\"?")
+        .setTitle((if (replace) tr("Atjaunināt ") else tr("Instalēt ")) + "\"${e.name}\"?")
         .setMessage(msg)
-        .setPositiveButton(if (replace) "Atjaunināt" else "Instalēt") { _, _ ->
+        .setPositiveButton(if (replace) tr("Atjaunināt") else tr("Instalēt")) { _, _ ->
             Thread {
                 val r = runCatching { Extensions.install(applicationContext, p) }
                 runOnUiThread {
-                    r.onFailure { toast("Neizdevās: ${it.message}") }
-                    r.onSuccess { toast("Instalēts: ${e.name}"); refreshExtensions(); if (panel?.tag == "ext") openExtensions() }
+                    r.onFailure { toast(tr("Neizdevās: {0}", it.message)) }
+                    r.onSuccess { toast(tr("Instalēts: {0}", e.name)); refreshExtensions(); if (panel?.tag == "ext") openExtensions() }
                 }
             }.start()
         }
-        .setNegativeButton("Atcelt", null)
+        .setNegativeButton(tr("Atcelt"), null)
         .show()
 }

@@ -75,7 +75,7 @@ fun BrowserActivity.loadGroups(m: Mode) {
         val a = JSONArray(store(m).loadGroups() ?: return)
         for (i in 0 until a.length()) {
             val o = a.getJSONObject(i)
-            map[o.getString("id")] = TabGroup(o.getString("id"), o.optString("name", "Grupa"), o.optInt("color", TabGroup.COLORS[0]))
+            map[o.getString("id")] = TabGroup(o.getString("id"), o.optString("name", tr("Grupa")), o.optInt("color", TabGroup.COLORS[0]))
         }
     }
 }
@@ -174,7 +174,7 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
         toggle.addView(pill(R.drawable.ic_incognito, "$nI", showIncognito) { if (!showIncognito) openTabs(true) })
         body.addView(toggle)
     }
-    if (entries.isEmpty()) body.addView(label(if (showIncognito) "Nav atvērtu inkognito cilņu.\nInkognito nesaglabā vēsturi, sīkdatnes un paroles." else "Nav atvērtu cilņu.",
+    if (entries.isEmpty()) body.addView(label(if (showIncognito) tr("Nav atvērtu inkognito cilņu.\nInkognito nesaglabā vēsturi, sīkdatnes un paroles.") else tr("Nav atvērtu cilņu."),
         p.dim, 14f, lines = 0).apply { gravity = Gravity.CENTER; setPadding(dp(16), dp(40), dp(16), dp(40)) })
 
     val rv = RecyclerView(this).apply {
@@ -202,7 +202,7 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
             gravity = Gravity.CENTER
             background = rounded(t.group?.let { groups[mode]!![it]?.color } ?: p.accent, dp(9).toFloat())
         }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(6) })
-        head.addView(label(t.title.ifBlank { if (isInternal(t.url)) "Jauna cilne" else host }, p.text, 12.5f, bold = isCur), lp(0, -2, 1f))
+        head.addView(label(t.title.ifBlank { if (isInternal(t.url)) tr("Jauna cilne") else host }, p.text, 12.5f, bold = isCur), lp(0, -2, 1f))
         head.addView(iconView(R.drawable.ic_close, p.dim, 32, 9).apply {
             setOnClickListener { closeTab(t); if (tabs[mode]!!.any { it.incognito == showIncognito }) refresh() else closePanel() }
         })
@@ -210,7 +210,7 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
         val frame = FrameLayout(this).apply { setBackgroundColor(if (p.dark) 0xFF2A2D33.toInt() else 0xFFF1F3F6.toInt()) }
         val th = thumbOf(t)
         if (th != null) frame.addView(TopCropImageView(this).apply { setImageBitmap(th) }, FrameLayout.LayoutParams(-1, -1))
-        else frame.addView(label(if (isInternal(t.url)) "Jauna cilne" else host, p.dim, 13f, lines = 2).apply { gravity = Gravity.CENTER },
+        else frame.addView(label(if (isInternal(t.url)) tr("Jauna cilne") else host, p.dim, 13f, lines = 2).apply { gravity = Gravity.CENTER },
             FrameLayout.LayoutParams(-1, -1))
         card.addView(frame, lp(-1, (cardW * 1.15f).toInt()))
         return card
@@ -255,26 +255,26 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
                 val t = e.tab
                 val gs = groups[mode]!!.values.filter { it.id != t.group }
                 val items = ArrayList<Pair<String, () -> Unit>>()
-                items += "Jauna grupa ar šo cilni" to { val g = newGroup(); joinGroup(t, g); saveTabs(mode); renameGroup(g) { refresh() } }
-                gs.forEach { g -> items += "Pievienot grupai \"${g.name}\"" to { joinGroup(t, g); saveTabs(mode); refresh() } }
-                if (t.group != null) items += "Izņemt no grupas" to {
+                items += tr("Jauna grupa ar šo cilni") to { val g = newGroup(); joinGroup(t, g); saveTabs(mode); renameGroup(g) { refresh() } }
+                gs.forEach { g -> items += tr("Pievienot grupai \"{0}\"", g.name) to { joinGroup(t, g); saveTabs(mode); refresh() } }
+                if (t.group != null) items += tr("Izņemt no grupas") to {
                     val gid = t.group; t.group = null
                     val list = tabs[mode]!!; list.remove(t); list.add((list.indexOfLast { it.group == gid } + 1).coerceAtLeast(0), t)
                     saveTabs(mode); refresh()
                 }
-                items += "Aizvērt cilni" to { closeTab(t); if (tabs[mode]!!.any { it.incognito == showIncognito }) refresh() else closePanel() }
-                AlertDialog.Builder(this, dialogTheme()).setTitle(t.title.ifBlank { "Cilne" })
+                items += tr("Aizvērt cilni") to { closeTab(t); if (tabs[mode]!!.any { it.incognito == showIncognito }) refresh() else closePanel() }
+                AlertDialog.Builder(this, dialogTheme()).setTitle(t.title.ifBlank { tr("Cilne") })
                     .setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }.show()
             }
             is Entry.GroupE -> {
                 val g = e.group
                 val items = listOf<Pair<String, () -> Unit>>(
-                    "Atvērt grupu" to { openTabs(showIncognito, g.id) },
-                    "Pārdēvēt" to { renameGroup(g) { refresh() } },
-                    "Mainīt krāsu" to { g.color = TabGroup.COLORS[(TabGroup.COLORS.indexOf(g.color) + 1) % TabGroup.COLORS.size]; saveTabs(mode); refresh() },
-                    "Atgrupēt" to { tabs[mode]!!.filter { it.group == g.id }.forEach { it.group = null }; saveTabs(mode); refresh() },
-                    "Aizvērt grupas cilnes (${e.tabs.size})" to {
-                        confirm("Aizvērt visas grupas \"${g.name}\" cilnes?") {
+                    tr("Atvērt grupu") to { openTabs(showIncognito, g.id) },
+                    tr("Pārdēvēt") to { renameGroup(g) { refresh() } },
+                    tr("Mainīt krāsu") to { g.color = TabGroup.COLORS[(TabGroup.COLORS.indexOf(g.color) + 1) % TabGroup.COLORS.size]; saveTabs(mode); refresh() },
+                    tr("Atgrupēt") to { tabs[mode]!!.filter { it.group == g.id }.forEach { it.group = null }; saveTabs(mode); refresh() },
+                    tr("Aizvērt grupas cilnes ({0})", e.tabs.size) to {
+                        confirm(tr("Aizvērt visas grupas \"{0}\" cilnes?", g.name)) {
                             e.tabs.toList().forEach { closeTab(it) }
                             if (tabs[mode]!!.any { it.incognito == showIncognito }) refresh() else closePanel()
                         }
@@ -407,7 +407,7 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
         imageTintList = ColorStateList.valueOf(p.text)
         setPadding(dp(11), dp(11), dp(11), dp(11))
         background = ripple(p.field, withAlpha(p.text, 0x33), dp(24).toFloat())
-        contentDescription = "Jauna inkognito cilne"
+        contentDescription = tr("Jauna inkognito cilne")
         setOnClickListener { closePanel(); newTab(null, true) }
         visibility = if (showIncognito || group != null) View.INVISIBLE else View.VISIBLE
     }
@@ -422,9 +422,9 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
         else -> "Cilnes ($count)"
     }
     val action: Pair<String, () -> Unit>? = when {
-        group != null -> "Pārdēvēt" to { renameGroup(group) { refresh() } }
-        count > 0 -> "Aizvērt visas" to {
-            confirm("Aizvērt visas ${if (showIncognito) "inkognito " else ""}cilnes?") { closeAll(showIncognito); closePanel() }
+        group != null -> tr("Pārdēvēt") to { renameGroup(group) { refresh() } }
+        count > 0 -> tr("Aizvērt visas") to {
+            confirm(if (showIncognito) tr("Aizvērt visas inkognito cilnes?") else tr("Aizvērt visas cilnes?")) { closeAll(showIncognito); closePanel() }
         }
         else -> null
     }
@@ -473,10 +473,10 @@ private fun BrowserActivity.renameGroup(g: TabGroup, then: () -> Unit) {
     }
     val wrap = FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input) }
     AlertDialog.Builder(this, dialogTheme())
-        .setTitle("Grupas nosaukums")
+        .setTitle(tr("Grupas nosaukums"))
         .setView(wrap)
-        .setPositiveButton("Saglabāt") { _, _ -> g.name = input.text.toString().trim().ifBlank { g.name }; saveTabs(mode); then() }
-        .setNegativeButton("Atcelt") { _, _ -> then() }
+        .setPositiveButton(tr("Saglabāt")) { _, _ -> g.name = input.text.toString().trim().ifBlank { g.name }; saveTabs(mode); then() }
+        .setNegativeButton(tr("Atcelt")) { _, _ -> then() }
         .show()
     input.requestFocus()
 }

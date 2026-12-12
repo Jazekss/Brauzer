@@ -118,11 +118,11 @@ fun BrowserActivity.checkDataLimit() {
         updateLite()
         val used = Formatter.formatShortFileSize(this, Usage.mobileAll(this))
         AlertDialog.Builder(this, dialogTheme())
-            .setTitle(if (q == 2) "Mobilo datu limits sasniegts" else "Izlietoti 80 % mobilo datu")
-            .setMessage("Šomēnes izmantoti $used no ${prefs.dataLimitMb} MB.\n\n" +
-                if (q == 2) "Mobilajos datos ieslēgts minimālais režīms (tikai teksts)." else "Mobilajos datos ieslēgts taupīgais režīms (bez fontiem, video automātiskas ielādes).")
-            .setPositiveButton("Labi", null)
-            .setNeutralButton("Patēriņš") { _, _ -> openDataUsage() }
+            .setTitle(if (q == 2) tr("Mobilo datu limits sasniegts") else tr("Izlietoti 80 % mobilo datu"))
+            .setMessage(tr("Šomēnes izmantoti {0} no {1} MB.\n\n", used, prefs.dataLimitMb) +
+                if (q == 2) tr("Mobilajos datos ieslēgts minimālais režīms (tikai teksts).") else tr("Mobilajos datos ieslēgts taupīgais režīms (bez fontiem, video automātiskas ielādes)."))
+            .setPositiveButton(tr("Labi"), null)
+            .setNeutralButton(tr("Patēriņš")) { _, _ -> openDataUsage() }
             .show()
     }
 }
@@ -138,18 +138,18 @@ fun BrowserActivity.openDataUsage() {
     // Limits
     val lim = prefs.dataLimitMb
     val usedAll = Usage.mobileAll(this)
-    box.addView(label("Mobilie dati šomēnes", p.text, 15.5f, bold = true))
-    box.addView(label(if (lim > 0) "${size(usedAll)} no $lim MB" else "${size(usedAll)} · limits nav iestatīts", p.dim, 13f))
+    box.addView(label(tr("Mobilie dati šomēnes"), p.text, 15.5f, bold = true))
+    box.addView(label(if (lim > 0) tr("{0} no {1} MB", size(usedAll), lim) else tr("{0} · limits nav iestatīts", size(usedAll)), p.dim, 13f))
     if (lim > 0) box.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
         max = 1000; progress = (usedAll * 1000 / (lim * 1024L * 1024L)).toInt().coerceIn(0, 1000)
         progressTintList = android.content.res.ColorStateList.valueOf(if (progress >= 800) 0xFFE53935.toInt() else p.accent)
     }, lp(-1, dp(10)).apply { topMargin = dp(6) })
-    box.addView(label(if (lim > 0) "Mainīt limitu" else "Iestatīt mēneša limitu", p.accent, 14f).apply {
+    box.addView(label(if (lim > 0) tr("Mainīt limitu") else tr("Iestatīt mēneša limitu"), p.accent, 14f).apply {
         setPadding(0, dp(10), 0, dp(4))
         setOnClickListener { askDataLimit { openDataUsage() } }
     })
-    box.addView(label("Pie 80 % ieslēdzas taupīgais režīms, pie 100 % – minimālais (tikai mobilajos datos).", p.dim, 12f, lines = 2))
-    box.addView(label("Wi-Fi šomēnes: ${size(mo.wifiTotal)}", p.dim, 13f).apply { setPadding(0, dp(10), 0, 0) })
+    box.addView(label(tr("Pie 80 % ieslēdzas taupīgais režīms, pie 100 % – minimālais (tikai mobilajos datos)."), p.dim, 12f, lines = 2))
+    box.addView(label(tr("Wi-Fi šomēnes: {0}", size(mo.wifiTotal)), p.dim, 13f).apply { setPadding(0, dp(10), 0, 0) })
     box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(14), 0, dp(8)) })
 
     // Pa vietnēm
@@ -157,12 +157,12 @@ fun BrowserActivity.openDataUsage() {
         .map { h -> Triple(h, mo.mobile[h] ?: 0L, mo.wifi[h] ?: 0L) }
         .sortedByDescending { it.second + it.third }
     val max = hosts.maxOfOrNull { it.second + it.third }?.coerceAtLeast(1) ?: 1
-    box.addView(label("Pa vietnēm", p.text, 15.5f, bold = true).apply { setPadding(0, 0, 0, dp(6)) })
-    if (hosts.isEmpty()) box.addView(label("Šomēnes vēl nav datu.", p.dim, 13f))
+    box.addView(label(tr("Pa vietnēm"), p.text, 15.5f, bold = true).apply { setPadding(0, 0, 0, dp(6)) })
+    if (hosts.isEmpty()) box.addView(label(tr("Šomēnes vēl nav datu."), p.dim, 13f))
     hosts.take(60).forEach { (h, m, w) ->
         val r = column().apply { setPadding(0, dp(6), 0, dp(6)) }
         val top = row()
-        top.addView(label(h, p.text, 14f), lp(0, -2, 1f))
+        top.addView(label(if (h.startsWith("(")) tr(h) else h, p.text, 14f), lp(0, -2, 1f))
         top.addView(label(size(m + w), p.text, 13.5f, bold = true))
         r.addView(top)
         val bar = row()
@@ -171,32 +171,32 @@ fun BrowserActivity.openDataUsage() {
         bar.addView(View(this).apply { background = rounded(withAlpha(p.accent, 0x55), dp(3).toFloat()) }, LinearLayout.LayoutParams(0, dp(6), wW.toFloat().coerceAtLeast(0.001f)))
         bar.addView(View(this), LinearLayout.LayoutParams(0, dp(6), (1000 - wM - wW).toFloat().coerceAtLeast(0.001f)))
         r.addView(bar, lp().apply { topMargin = dp(4) })
-        r.addView(label("mobilie ${size(m)} · Wi-Fi ${size(w)}", p.dim, 11.5f))
+        r.addView(label(tr("mobilie {0} · Wi-Fi {1}", size(m), size(w)), p.dim, 11.5f))
         box.addView(r)
     }
-    openPanel("usage", "Datu patēriņš", "Notīrīt" to {
-        confirm("Notīrīt šī mēneša statistiku?") { Usage.clear(this, mode); openDataUsage() }
+    openPanel("usage", tr("Datu patēriņš"), tr("Notīrīt") to {
+        confirm(tr("Notīrīt šī mēneša statistiku?")) { Usage.clear(this, mode); openDataUsage() }
     }, ScrollView(this).apply { addView(box) })
 }
 
 fun BrowserActivity.askDataLimit(then: () -> Unit) {
     val input = EditText(this).apply {
         inputType = InputType.TYPE_CLASS_NUMBER
-        hint = "piem. 5000"
+        hint = tr("piem. 5000")
         if (prefs.dataLimitMb > 0) setText(prefs.dataLimitMb.toString())
         setSelectAllOnFocus(true)
     }
     val wrap = FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input) }
     AlertDialog.Builder(this, dialogTheme())
-        .setTitle("Mobilo datu limits mēnesī (MB)")
-        .setMessage("1 GB = 1024 MB. 0 – bez limita.")
+        .setTitle(tr("Mobilo datu limits mēnesī (MB)"))
+        .setMessage(tr("1 GB = 1024 MB. 0 – bez limita."))
         .setView(wrap)
-        .setPositiveButton("Saglabāt") { _, _ ->
+        .setPositiveButton(tr("Saglabāt")) { _, _ ->
             prefs.dataLimitMb = input.text.toString().toIntOrNull()?.coerceIn(0, 10_000_000) ?: 0
             prefs.dataWarned = ""
             updateLite(); then()
         }
-        .setNegativeButton("Atcelt", null)
+        .setNegativeButton(tr("Atcelt"), null)
         .show()
 }
 

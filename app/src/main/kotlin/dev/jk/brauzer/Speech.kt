@@ -59,7 +59,7 @@ object Speech {
                 t!!.shutdown()
                 val googleInstalled = runCatching { app.packageManager.getPackageInfo(GOOGLE, 0) }.isSuccess
                 if (!triedGoogle && googleInstalled && eng != GOOGLE) init(app, GOOGLE, locale, onError, true)
-                else { article = null; index = -1; onError("Runas sintēze neatbalsta valodu: ${locale.getDisplayLanguage(Locale("lv"))}.") }
+                else { article = null; index = -1; onError(tr("Runas sintēze neatbalsta valodu: {0}.", locale.getDisplayLanguage(Locale("lv")))) }
                 return@TextToSpeech
             }
             val tt = t!!
@@ -170,23 +170,23 @@ class SpeechService : Service() {
         private fun build(ctx: Context): Notification {
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(CH) == null)
-                nm.createNotificationChannel(NotificationChannel(CH, "Lasīšana priekšā", NotificationManager.IMPORTANCE_LOW))
+                nm.createNotificationChannel(NotificationChannel(CH, tr("Lasīšana priekšā"), NotificationManager.IMPORTANCE_LOW))
             fun act(a: String, rc: Int) = PendingIntent.getService(ctx, rc, Intent(ctx, SpeechService::class.java).setAction(a),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, BrowserActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
             // Slepenajā režīmā / inkognito – bez raksta nosaukuma un neredzams bloķētā ekrānā
-            val title = if (Speech.private) "Lasīšana priekšā" else Speech.title()
+            val title = if (Speech.private) tr("Lasīšana priekšā") else Speech.title()
             return Notification.Builder(ctx, CH)
                 .setSmallIcon(R.drawable.ic_headphones)
                 .setContentTitle(title)
-                .setContentText(if (Speech.playing) "Lasu priekšā" else "Pauze")
+                .setContentText(if (Speech.playing) tr("Lasu priekšā") else tr("Pauze"))
                 .setContentIntent(open)
                 .setOngoing(Speech.playing)
                 .setVisibility(if (Speech.private) Notification.VISIBILITY_SECRET else Notification.VISIBILITY_PUBLIC)
-                .addAction(Notification.Action.Builder(null, if (Speech.playing) "Pauze" else "Turpināt", act(if (Speech.playing) "pause" else "play", 1)).build())
-                .addAction(Notification.Action.Builder(null, "Nākamā", act("next", 2)).build())
-                .addAction(Notification.Action.Builder(null, "Beigt", act("stop", 3)).build())
+                .addAction(Notification.Action.Builder(null, if (Speech.playing) tr("Pauze") else tr("Turpināt"), act(if (Speech.playing) "pause" else "play", 1)).build())
+                .addAction(Notification.Action.Builder(null, tr("Nākamā"), act("next", 2)).build())
+                .addAction(Notification.Action.Builder(null, tr("Beigt"), act("stop", 3)).build())
                 .build()
         }
     }

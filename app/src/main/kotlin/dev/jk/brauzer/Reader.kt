@@ -84,11 +84,11 @@ private var readerStatus: TextView? = null
 
 fun BrowserActivity.openReaderFromPage(t: Tab, then: ((Article) -> Unit)? = null) {
     val w = t.web ?: return
-    if (!prefs.javascript) { toast("Lasīšanas režīmam vajag ieslēgtu JavaScript"); return }
+    if (!prefs.javascript) { toast(tr("Lasīšanas režīmam vajag ieslēgtu JavaScript")); return }
     w.evaluateJavascript(ReaderJs.EXTRACT) { res ->
         val str = runCatching { JSONTokener(res).nextValue() as? String }.getOrNull()
         val o = str?.let { runCatching { JSONObject(it) }.getOrNull() }
-        if (o == null || !o.optBoolean("ok")) { toast("Šajā lapā neatradu rakstu"); return@evaluateJavascript }
+        if (o == null || !o.optBoolean("ok")) { toast(tr("Šajā lapā neatradu rakstu")); return@evaluateJavascript }
         val arr = o.getJSONArray("paras")
         val a = Article(t.url, o.optString("title"), o.optString("site"), o.optString("lang"),
             o.optString("html"), List(arr.length()) { arr.getString(it) }, o.optInt("words"),
@@ -99,10 +99,10 @@ fun BrowserActivity.openReaderFromPage(t: Tab, then: ((Article) -> Unit)? = null
 
 /** Saglabā lapu "Lasīt vēlāk" (bez lasīšanas režīma atvēršanas). */
 fun BrowserActivity.saveForLater(t: Tab) {
-    if (t.incognito) { toast("Inkognito cilnēs rakstus nesaglabā"); return }
+    if (t.incognito) { toast(tr("Inkognito cilnēs rakstus nesaglabā")); return }
     openReaderFromPage(t) { a ->
         store(t.base).saveArticle(a)
-        toast("Saglabāts lasīšanai vēlāk")
+        toast(tr("Saglabāts lasīšanai vēlāk"))
     }
 }
 
@@ -175,15 +175,15 @@ fun BrowserActivity.openReader(a: Article, from: Tab?) {
     holder.addView(bar)
 
     val canSave = !incog
-    val v = openPanel("reader", a.site.ifBlank { "Lasīšana" },
-        if (!canSave) null else (if (a.saved != null) "Saglabāts ✓" else "Lasīt vēlāk") to {
+    val v = openPanel("reader", a.site.ifBlank { tr("Lasīšana") },
+        if (!canSave) null else (if (a.saved != null) tr("Saglabāts ✓") else tr("Lasīt vēlāk")) to {
             val st = store(from?.base ?: mode)
             if (art.saved == null) {
                 art = art.copy(saved = st.saveArticle(art)); readerArticle = art
-                toast("Saglabāts – atrodams izvēlnē \"Lasīt vēlāk\"")
+                toast(tr("Saglabāts – atrodams izvēlnē \"Lasīt vēlāk\""))
             } else {
                 st.deleteArticle(art.saved!!); art = art.copy(saved = null); readerArticle = art
-                toast("Noņemts no \"Lasīt vēlāk\"")
+                toast(tr("Noņemts no \"Lasīt vēlāk\""))
             }
             updateReaderAction(art)
         }, holder)
@@ -199,7 +199,7 @@ private fun BrowserActivity.rateLabel() = "${"%.1f".format(prefs.ttsRate).replac
 
 private fun BrowserActivity.updateReaderAction(a: Article) {
     val head = (panel as? ViewGroup)?.getChildAt(0) as? ViewGroup ?: return
-    (head.getChildAt(head.childCount - 1) as? TextView)?.text = if (a.saved != null) "Saglabāts ✓" else "Lasīt vēlāk"
+    (head.getChildAt(head.childCount - 1) as? TextView)?.text = if (a.saved != null) tr("Saglabāts ✓") else tr("Lasīt vēlāk")
 }
 
 private fun BrowserActivity.togglePlay(a: Article, private: Boolean) {
@@ -214,13 +214,13 @@ private fun BrowserActivity.togglePlay(a: Article, private: Boolean) {
         runOnUiThread {
             readerStatus?.text = ""
             android.app.AlertDialog.Builder(this, dialogTheme())
-                .setTitle("Nav balss šai valodai")
-                .setMessage(err + "\n\nIestatījumos var izvēlēties citu runas sintēzi (piem. Google) un lejupielādēt balsi.")
-                .setPositiveButton("Atvērt iestatījumus") { _, _ ->
+                .setTitle(tr("Nav balss šai valodai"))
+                .setMessage(err + tr("\n\nIestatījumos var izvēlēties citu runas sintēzi (piem. Google) un lejupielādēt balsi."))
+                .setPositiveButton(tr("Atvērt iestatījumus")) { _, _ ->
                     runCatching { startActivity(android.content.Intent("com.android.settings.TTS_SETTINGS")) }
                         .onFailure { runCatching { startActivity(android.content.Intent(android.speech.tts.TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) } }
                 }
-                .setNegativeButton("Aizvērt", null)
+                .setNegativeButton(tr("Aizvērt"), null)
                 .show()
         }
     }
@@ -232,7 +232,7 @@ private fun BrowserActivity.onSpeech(idx: Int, playing: Boolean) {
     val total = a?.paras?.size ?: 0
     readerStatus?.text = when {
         idx >= 0 && total > 0 && Speech.isFor(a?.url) -> "${idx + 1} / $total"
-        a != null -> "~${(a.words / 200).coerceAtLeast(1)} min"
+        a != null -> tr("~{0} min", (a.words / 200).coerceAtLeast(1))
         else -> ""
     }
     if (idx >= 1 && Speech.isFor(a?.url)) readerWeb?.evaluateJavascript(
@@ -269,7 +269,7 @@ pre{white-space:pre-wrap;font-size:.85em}
 figcaption{font-size:.8em;color:${hex(p.dim)}}
 table{border-collapse:collapse;font-size:.85em}td,th{border:1px solid ${hex(p.divider)};padding:4px}
 .bzhl{background:${rgba(p.accent, 0.16)};border-radius:4px;box-shadow:0 0 0 5px ${rgba(p.accent, 0.16)}}
-</style></head><body><h1 class="t" id="r-1">$ttl</h1><div class="m">${a.site.replace("<", "&lt;")} · ~$words min lasīšana</div>${a.html}</body></html>"""
+</style></head><body><h1 class="t" id="r-1">$ttl</h1><div class="m">${a.site.replace("<", "&lt;")} · ${tr("~{0} min lasīšana", words)}</div>${a.html}</body></html>"""
 }
 
 // ======================================================================
@@ -282,14 +282,14 @@ fun BrowserActivity.openSaved() {
     val st = store(mode)
     val box = column().apply { setPadding(0, dp(4), 0, dp(24)) }
     val list = st.savedList()
-    if (list.isEmpty()) box.addView(label("Šeit būs raksti, ko saglabāsi lasīšanai vēlāk.\n\nAtver rakstu → izvēlne → \"Lasīt vēlāk\". Teksts ir pieejams arī bez interneta.", p.dim, 14f, lines = 0).apply {
+    if (list.isEmpty()) box.addView(label(tr("Šeit būs raksti, ko saglabāsi lasīšanai vēlāk.\n\nAtver rakstu → izvēlne → \"Lasīt vēlāk\". Teksts ir pieejams arī bez interneta."), p.dim, 14f, lines = 0).apply {
         setPadding(dp(24), dp(32), dp(24), dp(24)); gravity = Gravity.CENTER
     })
     var doneHeader = false
     list.forEach { a ->
         if (a.done && !doneHeader) {
             doneHeader = true
-            box.addView(label("IZLASĪTS", p.accent, 11f, bold = true).apply { setPadding(dp(16), dp(16), dp(16), dp(4)) })
+            box.addView(label(tr("IZLASĪTS"), p.accent, 11f, bold = true).apply { setPadding(dp(16), dp(16), dp(16), dp(4)) })
         }
         val r = row().apply {
             setPadding(dp(16), dp(10), dp(6), dp(10))
@@ -300,12 +300,12 @@ fun BrowserActivity.openSaved() {
             LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(14) })
         val col = column()
         col.addView(label(a.title.ifBlank { a.url }, if (a.done) p.dim else p.text, 14.5f, lines = 2))
-        col.addView(label("${a.site} · ~${(a.words / 200).coerceAtLeast(1)} min", p.dim, 12f))
+        col.addView(label("${a.site} · " + tr("~{0} min", (a.words / 200).coerceAtLeast(1)), p.dim, 12f))
         r.addView(col, lp(0, -2, 1f))
         r.addView(iconView(R.drawable.ic_close, p.dim, 40, 11).apply {
             setOnClickListener { st.deleteArticle(a.saved!!); openSaved() }
         })
         box.addView(r)
     }
-    openPanel("saved", "Lasīt vēlāk", null, ScrollView(this).apply { addView(box) })
+    openPanel("saved", tr("Lasīt vēlāk"), null, ScrollView(this).apply { addView(box) })
 }
