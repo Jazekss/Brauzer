@@ -110,7 +110,7 @@ fun BrowserActivity.openWatches() {
         })
         r.addView(col, lp(0, -2, 1f))
         r.addView(iconView(R.drawable.ic_close, p.dim, 40, 11).apply {
-            setOnClickListener { confirm("Pārtraukt sekot \"${wt.title}\"?") { st.deleteWatch(wt.uuid); WatchJob.schedule(this); openWatches() } }
+            setOnClickListener { confirm("Pārtraukt sekot \"${wt.title}\"?") { st.deleteWatch(wt.uuid); WatchJob.schedule(this@openWatches); openWatches() } }
         })
         box.addView(r)
     }
