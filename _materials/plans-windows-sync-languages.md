@@ -77,3 +77,12 @@ Plāns: Cloudflare Worker, E2E šifrēta, ietver arī slepeno režīmu.
    - Brauzer → Note+: iezīmē tekstu (ar attēliem vai bez) → "Saglabāt Note+" → izvēlas esošu piezīmi vai jaunu (nosaukums = lapas nosaukums, ikona = vietnes favicon, plus avota saite).
    - Vēlāk → AniSprite.
    - Kopīgs "JKapps" saskarnes formāts, lai lietotnes strādā gan atsevišķi, gan kopā.
+
+## Brauzer → Note+ (lietotāja precizējums 2026-12-13)
+- Ceļš: telefona Brauzer "Saglabāt Note+" → E2E sinhronizācija (Cloudflare Worker rinda glabājas, kamēr dators izslēgts) → datora Brauzer → Note+.
+- Var nosūtīt vairākus; kad dators ieslēgts, datora Brauzer tos pievieno Note+ AUTOMĀTISKI, Note+ logu neatverot.
+- Datora Brauzer parāda paziņojumu: "Pievienoti Note+: N ieraksti (nosaukumi)" (+ Atsaukt / Atvērt).
+- Tehniski: datora Brauzer raksta Note+ mapē `%LOCALAPPDATA%\JKapps\Note+\inbox\*.jkclip`; Note+ tos pievieno klusi (startā un, kamēr atvērts, uzreiz), lai nepārrakstītu atvērtas piezīmes.
+- Mērķa piezīme: pēc noklusējuma jauna piezīme lapai (nosaukums = lapas virsraksts, ikona = favicon, avota saite) vai esoša – telefonā izvēle no Note+ piezīmju saraksta, ko sinhronizē no datora.
+- Atkarīgs no: Windows Brauzer + sinhronizācija. Telefona daļu (iezīmēšana + rinda "Gaida datoru: N") var uztaisīt jau iepriekš.
+- Nova (failu pārvaldnieks + Nova Transfer) – rezerves ceļš failu/APK pārsūtīšanai, ne Note+ integrācijai.
