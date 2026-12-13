@@ -11,11 +11,19 @@ namespace Brauzer;
 public static class BookmarkColors
 {
     public static readonly string[] Colors = { "#8AA4C8", "#8FBF9F", "#D9B77E", "#D69A9A", "#B6A0D6", "#7FBFC4", "#C9A48A", "#A3A8B0", "#D6C27A", "#9DB88A" };
-    public static readonly string[] Glyphs =
+    /// <summary>Mapju ikonas pa kategorijām (Segoe Fluent / MDL2 – ir katrā Windows 10/11)</summary>
+    public static readonly (string Category, string[] Glyphs)[] GlyphGroups =
     {
-        "", "", "", "", "", "", "", "", "", "", "", "",
-        "", "", "", "", "", "", "", "", "", "", "", "",
+        ("Pamata", new[] { "\uE8B7", "\uE8F1", "\uE7C3", "\uE825", "\uE7F4", "\uE80F", "\uE713", "\uE790", "\uE714", "\uE7F6", "\uE8EC", "\uEB51", "\uE7BE", "\uE95E", "\uEC7A", "\uE8A1", "\uE7EE", "\uE8FD", "\uE718", "\uEA80", "\uE945", "\uE708", "\uE734", "\uE774" }),
+        ("Darbs un mācības", new[] { "\uE8A5", "\uE82D", "\uE787", "\uE823", "\uE81C", "\uE8EF", "\uE9D2", "\uE9D9", "\uE73E", "\uE728", "\uE70F", "\uE749", "\uE8C8", "\uE723" }),
+        ("Mediji un izklaide", new[] { "\uE8D6", "\uEC4F", "\uE720", "\uE767", "\uE8B2", "\uE722", "\uE91B", "\uE8B9", "\uE771", "\uE7FC" }),
+        ("Saziņa un cilvēki", new[] { "\uE715", "\uE717", "\uE8BD", "\uE8F2", "\uE716", "\uE77B", "\uE779", "\uE8E1", "\uEB52" }),
+        ("Iepirkšanās un nauda", new[] { "\uE719", "\uE7BF", "\uE8C7", "\uE7B8", "\uE896", "\uE898" }),
+        ("Ceļojumi un vietas", new[] { "\uE707", "\uE81D", "\uE909", "\uE709", "\uE804", "\uE806", "\uE7C0", "\uE706", "\uE753" }),
+        ("Tehnika", new[] { "\uE943", "\uE756", "\uE7EF", "\uE90F", "\uEA86", "\uE7E8", "\uE7F8", "\uE8EA", "\uE772", "\uE701", "\uE702", "\uE721", "\uE71B" }),
+        ("Zīmes", new[] { "\uE735", "\uE7C1", "\uEA18", "\uE72E", "\uE785", "\uE8D7", "\uE946", "\uE897", "\uE7BA" }),
     };
+    public static readonly string[] Glyphs = GlyphGroups.SelectMany(g => g.Glyphs).ToArray();
     public static Brush Brush(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
 }
 
@@ -140,7 +148,8 @@ public class SettingsPage : Grid, IDisposable
         Add(a, L.T("Cilnes noslodze, uzbraucot ar peli"), L.T("Cilnes paskaidrē zem nosaukuma rāda, cik tā noslogo procesoru un atmiņu"),
             UI.Switch(S.TabStats, v => { S.TabStats = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Grāmatzīmju josla"), L.T("Josla zem adreses joslas (Ctrl+Shift+B)"), UI.Switch(S.BookmarksBar, v => { S.BookmarksBar = v; MainWindow.SettingsChanged(); }));
-        Add(a, L.T("Grāmatzīmju joslā tikai ikonas"), L.T("Kompakti: nosaukums redzams, uzbraucot ar peli"), UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Grāmatzīmju joslā tikai ikonas"), L.T("Kompakti: nosaukums redzams, uzbraucot ar peli. Mapēm nosaukums paliek."), UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Pelēkas grāmatzīmju ikonas"), L.T("Mierīgāks izskats – lapu ikonas bez krāsām"), UI.Switch(S.BookmarksMono, v => { S.BookmarksMono = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Rādīt CPU un RAM"), L.T("Blakus paplašinājumu pogai rāda, cik procentu procesora un atmiņas izmanto Brauzer; smagās cilnes iekrāsojas sārtas"), UI.Switch(S.ShowPerf, v => { S.ShowPerf = v; MainWindow.SettingsChanged(); }));
 
         // --- Valoda ---
@@ -187,7 +196,7 @@ public class SettingsPage : Grid, IDisposable
             Add(im, L.T("Sinhronizēt visu tagad"), L.T("Jaunās grāmatzīmes citos pārlūkos parādās šeit; par tur izdzēstajām pajautās"),
                 UI.Button(L.T("Sinhronizēt"), () => win.SyncImports(S.Imports.ToList(), Refresh)));
         }
-        Add(im, L.T("Google un citu vietņu sesijas"), L.T("Pieslēdzoties vietnei (arī Google), sesija saglabājas un nākamreiz nav jāpieslēdzas. Paroles no citiem pārlūkiem pagaidām netiek importētas."), null);
+        Add(im, L.T("Google un citu vietņu sesijas"), L.T("Pieslēdzoties vietnei (arī Google), sesija saglabājas un nākamreiz nav jāpieslēdzas."), null);
 
         // --- Privātums ---
         var pr = Sec("privacy", L.T("Privātums un drošība"), "");
@@ -215,6 +224,8 @@ public class SettingsPage : Grid, IDisposable
             UI.Switch(S.SavePasswords, v => { S.SavePasswords = v; S.Save(); }));
         int count = 0; try { count = Store.AllPasswords().Count; } catch { }
         Add(pw, L.T("Saglabātās paroles"), L.T("Saglabātas: {0}", count), UI.Button(L.T("Rādīt"), () => win.ShowPanel("passwords")));
+        Add(pw, L.T("Importēt paroles no CSV"), L.T("Opera, Edge un Brave paroles var importēt tieši (Importēt no citiem pārlūkiem). Chrome un Firefox – vispirms tur eksportē paroles CSV failā."),
+            UI.Button(L.T("Izvēlēties failu…"), () => win.ImportPasswordsCsv(Refresh)));
 
         // --- Lejupielādes ---
         var dl = Sec("downloadsettings", L.T("Lejupielādes"), "");
@@ -237,6 +248,8 @@ public class SettingsPage : Grid, IDisposable
             UI.Switch(S.HeavyWarn, v => { S.HeavyWarn = v; S.Save(); }));
         Add(sv, L.T("Ātrā atgriešanās atpakaļ"), L.T("Pamesto lapu kādu brīdi patur atmiņā, lai poga «Atpakaļ» to parādītu uzreiz. Izslēdzot – mazāk RAM, bet atgriežoties lapa ielādējas no jauna. Pati atpakaļ soļu vēsture (līdz 50 soļiem) aizņem tikai dažus KB. Darbojas pēc Brauzer restarta."),
             UI.Switch(S.BackCache, v => { S.BackCache = v; S.Save(); }));
+        Add(sv, L.T("Video bez raustīšanās"), L.T("Tiešsaistes video atskaņotāji uzkrāj līdz 2 minūtēm uz priekšu (parasti ~30 s), tāpēc īss interneta palēninājums neaptur video. Kvalitāte netiek mainīta. Darbojas jaunām cilnēm."),
+            UI.Switch(S.VideoBuffer, v => { S.VideoBuffer = v; S.Save(); }));
         Add(sv, L.T("Uzdevumu pārvaldnieks"), L.T("Katras cilnes procesora un atmiņas noslodze (Shift+Esc)"), UI.Button(L.T("Atvērt"), win.OpenTaskManager));
 
         // --- Par ---
@@ -471,7 +484,7 @@ public class SettingsPage : Grid, IDisposable
                 4 => (today - 29 * 86_400_000L, long.MaxValue),
                 _ => (0L, long.MaxValue),
             };
-            shown = Store.HistoryRange(histQuery, from, to);
+            shown = Store.HistoryRange(histQuery, from, to, 2000, win.SecretMode);
             string? day = null;
             StackPanel? box = null;
             foreach (var h in shown)
@@ -516,7 +529,7 @@ public class SettingsPage : Grid, IDisposable
             sp.Children.Add(UI.Text(h.Title.Length > 0 ? h.Title : h.Url, 13.5));
             sp.Children.Add(UI.Text(HostOf(h.Url) + (h.Visits > 1 ? " · " + L.T("apmeklēta {0}×", h.Visits) : ""), 12, "Dim"));
             Grid.SetColumn(sp, 2); g.Children.Add(sp);
-            var del = UI.IconButton("", () => { Store.DeleteHistory(h.Url); histSel.Remove(h.Url); Load(); }, L.T("Dzēst"), 10);
+            var del = UI.IconButton("", () => { Store.DeleteHistory(h.Url, win.SecretMode); histSel.Remove(h.Url); Load(); }, L.T("Dzēst"), 10);
             del.Opacity = 0; del.Margin = new Thickness(0, 0, 6, 0);
             Grid.SetColumn(del, 3); g.Children.Add(del);
             var b = new Border { Child = g, CornerRadius = new CornerRadius(6) };
@@ -539,10 +552,10 @@ public class SettingsPage : Grid, IDisposable
                 MainWindow.MI(m, L.T("Dzēst visu no {0}", HostOf(h.Url)), "", () =>
                 {
                     var host = HostOf(h.Url);
-                    foreach (var x in Store.History(host, 5000).Where(x => HostOf(x.Url) == host)) Store.DeleteHistory(x.Url);
+                    foreach (var x in Store.History(host, 5000, win.SecretMode).Where(x => HostOf(x.Url) == host)) Store.DeleteHistory(x.Url, win.SecretMode);
                     Load();
                 });
-                MainWindow.MI(m, L.T("Dzēst"), "", () => { Store.DeleteHistory(h.Url); Load(); });
+                MainWindow.MI(m, L.T("Dzēst"), "", () => { Store.DeleteHistory(h.Url, win.SecretMode); Load(); });
                 m.IsOpen = true;
             };
             return b;
@@ -558,7 +571,7 @@ public class SettingsPage : Grid, IDisposable
         delSel.Click += (_, _) =>
         {
             if (histSel.Count == 0) return;
-            foreach (var u in histSel) Store.DeleteHistory(u);
+            foreach (var u in histSel) Store.DeleteHistory(u, win.SecretMode);
             histSel.Clear();
             Load();
         };
@@ -575,7 +588,7 @@ public class SettingsPage : Grid, IDisposable
                 UI.Button(L.T("Notīrīt visu vēsturi"), () =>
                 {
                     if (MessageBox.Show(win, L.T("Notīrīt visu vēsturi?"), "Brauzer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
-                    Store.ClearHistory(); Load();
+                    Store.ClearHistory(win.SecretMode); Load();
                 }, glyph: "")),
             toolbar, Scroll(new Border { Child = list, Padding = new Thickness(0, 0, 0, 30) }));
     }
@@ -794,7 +807,15 @@ public class SettingsPage : Grid, IDisposable
         if (icon is FrameworkElement ife) { ife.HorizontalAlignment = HorizontalAlignment.Center; ife.VerticalAlignment = VerticalAlignment.Center; }
         g.Children.Add(icon);
         var sp = new StackPanel { Margin = new Thickness(4, 9, 8, 9) };
-        sp.Children.Add(UI.Text(name, 13.5, "Text", e is BmFolder ? FontWeights.SemiBold : FontWeights.Normal));
+        var noName = e is Bookmark nb ? nb.Title.Length == 0 && nb.Orig.Length > 0 : e is BmFolder nf && nf.Name.Length == 0;
+        if (noName)
+        {
+            // Nosaukums izdzēsts (joslā tikai ikona): sākotnējais nosaukums pelēks, slīprakstā un ar atkāpi
+            var nt = UI.Text(L.T("(bez nosaukuma)") + "   " + name, 13.5, "Dim", e is BmFolder ? FontWeights.SemiBold : FontWeights.Normal);
+            nt.FontStyle = FontStyles.Italic; nt.Margin = new Thickness(14, 0, 0, 0);
+            sp.Children.Add(nt);
+        }
+        else sp.Children.Add(UI.Text(name, 13.5, "Text", e is BmFolder ? FontWeights.SemiBold : FontWeights.Normal));
         sp.Children.Add(UI.Text(sub, 12, "Dim"));
         Grid.SetColumn(sp, 1); g.Children.Add(sp);
         var more = UI.IconButton("", () => { }, L.T("Vairāk"), 13);
@@ -920,14 +941,21 @@ public class SettingsPage : Grid, IDisposable
         MainWindow.MI(m, L.T("Pārdēvēt"), "", () => { var n = win.Prompt(L.T("Mapes nosaukums"), f.Name, L.T("Atstāj tukšu – joslā būs tikai ikona, sākotnējais nosaukums saglabāsies")); if (n != null) { Store.UpdateFolder(f.Id, n, f.Glyph, f.Color); reload(); MainWindow.SettingsChanged(); } });
         // Ikona
         var ic = MainWindow.Sub(m, L.T("Ikona"), f.Glyph.Length > 0 ? f.Glyph : "");
-        var grid = new WrapPanel { Width = 6 * 36 };
-        foreach (var gl in BookmarkColors.Glyphs)
+        var groups = new StackPanel { Width = 8 * 36 + 6 };
+        foreach (var (cat, glyphs) in BookmarkColors.GlyphGroups)
         {
-            var btn = UI.IconButton(gl, () => { Store.UpdateFolder(f.Id, f.Name, gl, f.Color); m.IsOpen = false; reload(); MainWindow.SettingsChanged(); }, "", 15);
-            if (gl == f.Glyph) btn.SetResourceReference(Control.BackgroundProperty, "Selected");
-            grid.Children.Add(btn);
+            groups.Children.Add(UI.Text(L.T(cat), 11.5, "Dim", margin: new Thickness(6, groups.Children.Count == 0 ? 2 : 8, 0, 2)));
+            var grid = new WrapPanel();
+            foreach (var gl in glyphs)
+            {
+                var btn = UI.IconButton(gl, () => { Store.UpdateFolder(f.Id, f.Name, gl, f.Color); m.IsOpen = false; reload(); MainWindow.SettingsChanged(); }, "", 15);
+                if (gl == f.Glyph) btn.SetResourceReference(Control.BackgroundProperty, "Selected");
+                grid.Children.Add(btn);
+            }
+            groups.Children.Add(grid);
         }
-        ic.Items.Add(new MenuItem { Header = grid, StaysOpenOnClick = true, Template = PlainItem() });
+        var scroll = new ScrollViewer { Content = groups, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        ic.Items.Add(new MenuItem { Header = scroll, StaysOpenOnClick = true, Template = PlainItem() });
         // Krāsa
         var col = MainWindow.Sub(m, L.T("Krāsa"), "");
         var cw = new WrapPanel { Width = 5 * 36 };

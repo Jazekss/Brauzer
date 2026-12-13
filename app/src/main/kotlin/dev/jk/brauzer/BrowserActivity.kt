@@ -551,6 +551,7 @@ class BrowserActivity : Activity() {
     fun newTab(url: String?, incognito: Boolean, focus: Boolean = url == null, parent: Tab? = null): Tab {
         val t = Tab(mode, incognito, url ?: NEWTAB, "", prefs.desktopDefault)
         t.parent = parent
+        if (url != null && ":~:" in url) t.pendingFind = textFragment(url) // saite ar vietu lapā (QR no datora)
         val list = tabs[mode]!!
         val c = cur
         val at = if (c != null && list.contains(c)) list.indexOf(c) + 1 else list.size
@@ -818,6 +819,7 @@ class BrowserActivity : Activity() {
             view.title?.let { if (it.isNotBlank() && !isInternal(url)) t.title = it }
             if (t.desktop) view.evaluateJavascript(Scripts.DESKTOP, null)
             if (!docStart) injectPw(view)
+            t.pendingFind?.let { t.pendingFind = null; view.evaluateJavascript(findTextJs(it), null) }
             if (t === cur) view.postDelayed({ if (t === cur && t.web === view) captureThumb(t) }, 1200)
             if (!isInternal(url)) scheduleSave(t.base)
             if (t === cur) updateBar()

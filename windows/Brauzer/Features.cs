@@ -32,7 +32,7 @@ public partial class MainWindow
         return File.Exists(f) ? File.ReadAllText(f) : null;
     }
 
-    static string? eyeScript, fixScript;
+    static string? eyeScript, fixScript, videoScript;
     static string? OverlayScript => overlayScript ??= ReadScript("overlays.js");
 
     /// <summary>Android paroļu skripts ar BzPw aizstājēju, kas sūta caur chrome.webview.</summary>
@@ -58,6 +58,7 @@ public partial class MainWindow
         await Add(MediaScript, "media");
         if ((eyeScript ??= ReadScript("pweye.js")) is { } eye) await cw.AddScriptToExecuteOnDocumentCreatedAsync(eye);
         if ((fixScript ??= ReadScript("sitefix.js")) is { } fix) await cw.AddScriptToExecuteOnDocumentCreatedAsync(fix);
+        if (S.VideoBuffer && (videoScript ??= ReadScript("videobuf.js")) is { } vb) await cw.AddScriptToExecuteOnDocumentCreatedAsync(vb);
         cw.WebMessageReceived += (_, e) => OnPageMessage(t, e);
     }
 
@@ -111,17 +112,17 @@ public partial class MainWindow
 
     void RecordVisit(BrowserTab t)
     {
-        if (t.Private) return;
-        var url = t.Url; var title = t.Web.CoreWebView2?.DocumentTitle ?? "";
+        if (t.Incognito) return;
+        var url = t.Url; var title = t.Web.CoreWebView2?.DocumentTitle ?? ""; var sec = t.Secret;
         if (IsBlank(url)) return;
-        Task.Run(() => { try { Store.AddVisit(url, title); } catch { } });
+        Task.Run(() => { try { Store.AddVisit(url, title, sec); } catch { } });
     }
 
     void RecordTitle(BrowserTab t)
     {
-        if (t.Private) return;
-        var url = t.Url; var title = t.Web.CoreWebView2?.DocumentTitle ?? "";
-        Task.Run(() => { try { Store.SetTitle(url, title); } catch { } });
+        if (t.Incognito) return;
+        var url = t.Url; var title = t.Web.CoreWebView2?.DocumentTitle ?? ""; var sec = t.Secret;
+        Task.Run(() => { try { Store.SetTitle(url, title, sec); } catch { } });
     }
 
     // ================================================================
@@ -168,8 +169,8 @@ public partial class MainWindow
         if (q.Trim().Length > 0)
         {
             items.Add(new PanelItem { Glyph = "", Title = q.Trim(), Sub = LooksLikeUrl(q) ? L.T("Atvērt") : L.T("Meklēt: {0}", EngineName), Url = "" });
-            if (cur?.Private != true)
-                foreach (var (url, title, bm) in Store.Suggest(q, 7))
+            if (cur?.Incognito != true)
+                foreach (var (url, title, bm) in Store.Suggest(q, 7, SecretMode))
                     items.Add(new PanelItem { Glyph = bm ? "" : "", Title = string.IsNullOrWhiteSpace(title) ? url : title, Sub = url, Url = url });
         }
         SuggestList.ItemsSource = items;
@@ -328,7 +329,7 @@ public partial class MainWindow
             clear.Click += (_, _) =>
             {
                 if (MessageBox.Show(this, L.T("Notīrīt visu vēsturi?"), "Brauzer", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-                Store.ClearHistory(); RefreshPanel();
+                Store.ClearHistory(SecretMode); RefreshPanel();
             };
             DockPanel.SetDock(clear, Dock.Right);
             head.Children.Add(clear);
@@ -399,7 +400,7 @@ public partial class MainWindow
         {
             case "history":
                 string? lastDay = null;
-                foreach (var h in Store.History(q))
+                foreach (var h in Store.History(q, 500, SecretMode))
                 {
                     var t = DateTimeOffset.FromUnixTimeMilliseconds(h.Last).LocalDateTime;
                     var day = DayLabel(t);
@@ -463,7 +464,7 @@ public partial class MainWindow
             Add(L.T("Dzēst"), "", () => { Store.DeleteBookmark(b.Url); RefreshPanel(); UpdateStar(); });
         }
         else if (it.Data is HistoryItem h)
-            Add(L.T("Dzēst"), "", () => { Store.DeleteHistory(h.Url); RefreshPanel(); });
+            Add(L.T("Dzēst"), "", () => { Store.DeleteHistory(h.Url, SecretMode); RefreshPanel(); });
         m.IsOpen = true;
     }
 

@@ -63,6 +63,11 @@ public partial class MainWindow
         var hi = UI.Switch(prev?.History ?? true, _ => { });
         body.Children.Add(OptionRow(bm, L.T("Grāmatzīmes"), ""));
         body.Children.Add(OptionRow(hi, L.T("Vēsture"), L.T("Pēdējās 30 dienas – ieteikumiem adreses joslā")));
+        var pw = UI.Switch(prev == null && !src.Firefox, _ => { });
+        if (src.Firefox) pw.IsEnabled = false;
+        body.Children.Add(OptionRow(pw, L.T("Paroles"), src.Firefox
+            ? L.T("Firefox paroles: Firefox → Paroles → ⋯ → Eksportēt, tad Brauzer iestatījumos → Paroles → Importēt no CSV")
+            : L.T("Vienreiz; esošās Brauzer paroles netiek aizstātas")));
         body.Children.Add(UI.Text(L.T("Kur likt grāmatzīmes"), 12.5, "Dim", margin: new Thickness(0, 12, 0, 6)));
         var modes = new[] { L.T("Atsevišķā mapē «{0}»", src.Name), L.T("Kā pārlūkā {0} – joslā un tā mapēs", src.Name) };
         var mode = prev != null ? (prev.Mode == "bar" ? 1 : 0) : barEmpty ? 1 : 0;
@@ -72,8 +77,9 @@ public partial class MainWindow
         body.Children.Add(combo);
         body.Children.Add(UI.Text(L.T("Vēlāk, sinhronizējot, tavs sakārtojums netiek mainīts: pievienojas tikai jaunās grāmatzīmes, un par izdzēstajām tiks pajautāts."), 12, "Dim", wrap: true, margin: new Thickness(0, 12, 0, 0)));
         if (!Dialog(L.T("Importēt no {0}", src.Name), body, L.T("Importēt"), L.T("Atcelt"))) return;
-        if (bm.IsChecked != true && hi.IsChecked != true) return;
-        RunImports(new List<(Importer.Source, bool, bool, string)> { (src, bm.IsChecked == true, hi.IsChecked == true, mode == 1 ? "bar" : "folder") }, done, false);
+        if (bm.IsChecked != true && hi.IsChecked != true && pw.IsChecked != true) return;
+        RunImports(new List<(Importer.Source, bool, bool, string)> { (src, bm.IsChecked == true, hi.IsChecked == true, mode == 1 ? "bar" : "folder") }, done, false,
+            pw.IsChecked == true ? src : null);
     }
 
     internal void SyncImports(IEnumerable<BrowserImport> imports, Action? done, bool quietIfNothing = false)
@@ -86,12 +92,20 @@ public partial class MainWindow
         if (jobs.Count > 0) RunImports(jobs, done, quietIfNothing);
     }
 
-    async void RunImports(List<(Importer.Source Src, bool Bm, bool Hist, string Mode)> jobs, Action? done, bool quietIfNothing)
+    async void RunImports(List<(Importer.Source Src, bool Bm, bool Hist, string Mode)> jobs, Action? done, bool quietIfNothing, Importer.Source? passwordsFrom = null)
     {
         if (!quietIfNothing) Toast(L.T("Importē…"));
         var results = new List<Importer.Result>();
+        string? pwMsg = null;
+        if (passwordsFrom != null)
+        {
+            var sec = SecretMode;
+            try { pwMsg = PwMessage(passwordsFrom.Name, await Task.Run(() => Importer.ChromiumPasswords(passwordsFrom.Profile, sec))); }
+            catch (Exception ex) { App.Log(ex); pwMsg = L.T("Neizdevās importēt paroles: {0}", ex.Message); }
+        }
         foreach (var j in jobs)
         {
+            if (!j.Bm && !j.Hist) continue;
             try { results.Add(await Task.Run(() => Importer.Run(j.Src, j.Bm, j.Hist, j.Mode))); }
             catch (Exception ex) { App.Log(ex); Toast(L.T("Neizdevās importēt: {0}", ex.Message)); }
         }
@@ -104,6 +118,7 @@ public partial class MainWindow
             else if (r.Added.Count > 0)
                 msgs.Add(L.T("{0}: pievienotas grāmatzīmes – {1}", r.Browser, string.Join(", ", r.Added.Take(4).Select(a => "«" + Short(a, 30) + "»")) + (r.Added.Count > 4 ? " +" + (r.Added.Count - 4) : "")));
         }
+        if (pwMsg != null) msgs.Add(pwMsg);
         if (msgs.Count > 0) Toast(string.Join("\n", msgs));
         else if (!quietIfNothing) Toast(L.T("Nekā jauna – viss jau sinhronizēts"));
         // Avotā izdzēstās – jautā
@@ -118,6 +133,32 @@ public partial class MainWindow
             if (Dialog(title, list, L.T("Noņemt"), L.T("Paturēt"))) Importer.RemoveGone(r); else Importer.KeepGone(r);
             foreach (var w in App.Windows) w.RefreshBookmarksBar();
         }
+        done?.Invoke();
+    }
+
+    internal static string PwMessage(string from, Importer.PwResult r)
+    {
+        var m = L.T("{0}: importētas paroles – {1}", from, r.Added);
+        if (r.Same > 0) m += " · " + L.T("jau bija: {0}", r.Same);
+        if (r.Locked > 0) m += "\n" + L.T("{0} paroles {1} aizsargā ar savu šifrēšanu – tur Iestatījumos → Paroles → Eksportēt, tad importē CSV failu šeit.", r.Locked, from);
+        return m;
+    }
+
+    /// <summary>Paroļu imports no CSV faila (izvēlas lietotājs)</summary>
+    internal async void ImportPasswordsCsv(Action? done)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "CSV (*.csv)|*.csv|*.*|*.*", Title = L.T("Importēt paroles no CSV") };
+        if (dlg.ShowDialog(this) != true) return;
+        var file = dlg.FileName; var sec = SecretMode;
+        try
+        {
+            var r = await Task.Run(() => Importer.CsvPasswords(file, sec));
+            Toast(PwMessage(System.IO.Path.GetFileName(file), r));
+            // CSV satur paroles atklātā tekstā – piedāvā to izdzēst
+            if (Dialog(L.T("Izdzēst CSV failu?"), UI.Text(L.T("Failā «{0}» paroles ir atklātā tekstā. Pēc importa to labāk izdzēst (neatgriezeniski).", System.IO.Path.GetFileName(file)), 13, "Text", wrap: true), L.T("Dzēst"), L.T("Paturēt")))
+                try { System.IO.File.Delete(file); } catch (Exception ex) { App.Log(ex); }
+        }
+        catch (Exception ex) { App.Log(ex); Toast(L.T("Neizdevās importēt paroles: {0}", ex.Message)); }
         done?.Invoke();
     }
 }

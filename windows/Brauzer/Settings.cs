@@ -50,6 +50,8 @@ public class Settings
     public bool DebugHeavyAll { get; set; }
     public bool BookmarksBar { get; set; } = true;
     public bool BookmarksIconsOnly { get; set; }
+    /// <summary>Grāmatzīmju joslas lapu ikonas pelēkas (mierīgāks izskats)</summary>
+    public bool BookmarksMono { get; set; }
     public List<string> MutedSites { get; set; } = new();
 
     // Taupīšana un veiktspēja
@@ -57,6 +59,8 @@ public class Settings
     public int Saver { get; set; } = 1;
     /// <summary>Atpakaļ/uz priekšu kešatmiņa (bfcache): atstātā lapa paliek atmiņā, lai "Atpakaļ" būtu acumirklīgs</summary>
     public bool BackCache { get; set; } = true;
+    /// <summary>Video atskaņotājiem (hls.js) lielāks buferis uz priekšu – mazāk raustīšanās lēnā internetā</summary>
+    public bool VideoBuffer { get; set; } = true;
     /// <summary>Paslēptie elementi: vietne → CSS selektori (elementu bloķētājs)</summary>
     public Dictionary<string, List<string>> HideRules { get; set; } = new();
     public int SleepMinutes { get; set; } = 30;

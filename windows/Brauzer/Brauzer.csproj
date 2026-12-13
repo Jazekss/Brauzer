@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>Brauzer</AssemblyName>
     <RootNamespace>Brauzer</RootNamespace>
-    <Version>0.2.1</Version>
+    <Version>0.2.2</Version>
     <Product>Brauzer</Product>
     <Company>JKapps</Company>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -17,6 +17,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="QRCoder" Version="1.9.0" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace Brauzer;
@@ -89,23 +90,67 @@ public static class Store
     }
 
     // ---------- Vēsture ----------
+    // Slepenajam režīmam sava vēsture: katrs ieraksts šifrēts (DPAPI), atslēga – adreses jaucējkods,
+    // tāpēc datubāzē nav redzamas ne adreses, ne nosaukumi. Atmiņā ielādējas tikai slepenajā režīmā.
 
-    public static void AddVisit(string url, string title)
+    record SecretVisit(string Url, string Title, int Visits, long Last);
+    static Dictionary<string, SecretVisit>? secretHist;
+
+    static string HashKey(string url) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes("bz:" + url)))[..32];
+
+    static Dictionary<string, SecretVisit> SecretHist
+    {
+        get
+        {
+            if (secretHist != null) return secretHist;
+            Exec("CREATE TABLE IF NOT EXISTS secret_history(k TEXT PRIMARY KEY, enc BLOB, last INTEGER)");
+            Exec("DELETE FROM secret_history WHERE last < $t", ("$t", Now() - HistoryDays * 86400_000L));
+            var d = new Dictionary<string, SecretVisit>();
+            foreach (var b in Query("SELECT enc FROM secret_history", r => (byte[])r[0]))
+                try { var v = JsonSerializer.Deserialize<SecretVisit>(Dec(b)); if (v != null) d[v.Url] = v; } catch { }
+            return secretHist = d;
+        }
+    }
+
+    static void SaveSecretVisit(SecretVisit v)
+    {
+        lock (Lock) SecretHist[v.Url] = v;
+        Exec("INSERT OR REPLACE INTO secret_history(k, enc, last) VALUES($k, $e, $l)", ("$k", HashKey(v.Url)), ("$e", Enc(JsonSerializer.Serialize(v))), ("$l", v.Last));
+    }
+
+    static List<SecretVisit> SecretList() { lock (Lock) return SecretHist.Values.ToList(); }
+
+    public static void AddVisit(string url, string title, bool secret = false)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https")) return;
+        if (secret)
+        {
+            SecretVisit? old; lock (Lock) SecretHist.TryGetValue(url, out old);
+            SaveSecretVisit(new SecretVisit(url, string.IsNullOrEmpty(title) ? old?.Title ?? "" : title, (old?.Visits ?? 0) + 1, Now()));
+            return;
+        }
         Exec(@"INSERT INTO history(url, title, host, visits, last) VALUES($u, $t, $h, 1, $n)
                ON CONFLICT(url) DO UPDATE SET visits = visits + 1, last = $n, title = CASE WHEN $t <> '' THEN $t ELSE title END",
             ("$u", url), ("$t", title ?? ""), ("$h", u.Host), ("$n", Now()));
     }
 
-    public static void SetTitle(string url, string title)
+    public static void SetTitle(string url, string title, bool secret = false)
     {
         if (string.IsNullOrWhiteSpace(title)) return;
+        if (secret)
+        {
+            SecretVisit? old; lock (Lock) SecretHist.TryGetValue(url, out old);
+            if (old != null && old.Title != title) SaveSecretVisit(old with { Title = title });
+            return;
+        }
         Exec("UPDATE history SET title = $t WHERE url = $u", ("$u", url), ("$t", title));
     }
 
-    public static List<HistoryItem> History(string q = "", int limit = 500)
+    static bool Match(SecretVisit v, string q) => q == "" || v.Url.Contains(q, StringComparison.OrdinalIgnoreCase) || v.Title.Contains(q, StringComparison.OrdinalIgnoreCase);
+
+    public static List<HistoryItem> History(string q = "", int limit = 500, bool secret = false)
     {
+        if (secret) return SecretList().Where(v => Match(v, q)).OrderByDescending(v => v.Last).Take(limit).Select(v => new HistoryItem(v.Url, v.Title, v.Last, v.Visits)).ToList();
         var like = "%" + q + "%";
         return Query("SELECT url, title, last, visits FROM history WHERE $q = '' OR url LIKE $l OR title LIKE $l ORDER BY last DESC LIMIT $n",
             r => new HistoryItem(r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt64(2), r.GetInt32(3)),
@@ -113,19 +158,30 @@ public static class Store
     }
 
     /// <summary>Vēsture laika posmā [from, to) (ms), meklējot nosaukumā vai adresē.</summary>
-    public static List<HistoryItem> HistoryRange(string q, long from, long to, int limit = 2000)
+    public static List<HistoryItem> HistoryRange(string q, long from, long to, int limit = 2000, bool secret = false)
     {
+        if (secret) return SecretList().Where(v => v.Last >= from && v.Last < to && Match(v, q)).OrderByDescending(v => v.Last).Take(limit).Select(v => new HistoryItem(v.Url, v.Title, v.Last, v.Visits)).ToList();
         var like = "%" + q + "%";
         return Query("SELECT url, title, last, visits FROM history WHERE last >= $f AND last < $t AND ($q = '' OR url LIKE $l OR title LIKE $l) ORDER BY last DESC LIMIT $n",
             r => new HistoryItem(r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt64(2), r.GetInt32(3)),
             ("$f", from), ("$t", to), ("$q", q), ("$l", like), ("$n", limit));
     }
 
-    public static void DeleteHistory(string url) => Exec("DELETE FROM history WHERE url = $u", ("$u", url));
-    public static void ClearHistory() => Exec("DELETE FROM history");
+    public static void DeleteHistory(string url, bool secret = false)
+    {
+        if (secret) { lock (Lock) SecretHist.Remove(url); Exec("DELETE FROM secret_history WHERE k = $k", ("$k", HashKey(url))); return; }
+        Exec("DELETE FROM history WHERE url = $u", ("$u", url));
+    }
 
-    /// <summary>Ieteikumi adreses joslā: grāmatzīmes, tad bieži apmeklētās lapas.</summary>
-    public static List<(string Url, string Title, bool Bookmark)> Suggest(string q, int limit = 8)
+    public static void ClearHistory(bool secret = false)
+    {
+        if (secret) { lock (Lock) SecretHist.Clear(); Exec("DELETE FROM secret_history"); return; }
+        Exec("DELETE FROM history");
+    }
+
+    /// <summary>Ieteikumi adreses joslā: grāmatzīmes, tad bieži apmeklētās lapas.
+    /// Slepenajā režīmā – vispirms tā paša režīma vēsture, tad parastā (otrādi nekad).</summary>
+    public static List<(string Url, string Title, bool Bookmark)> Suggest(string q, int limit = 8, bool secret = false)
     {
         q = q.Trim();
         if (q.Length == 0) return new();
@@ -133,6 +189,13 @@ public static class Store
         var res = Query("SELECT url, title FROM bookmarks WHERE url LIKE $l OR title LIKE $l ORDER BY ts DESC LIMIT 4",
             r => (r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), true), ("$l", like));
         var seen = res.Select(x => x.Item1).ToHashSet();
+        bool HostStarts(string url) { try { var h = new Uri(url).Host; return h.StartsWith(q, StringComparison.OrdinalIgnoreCase) || h.StartsWith("www." + q, StringComparison.OrdinalIgnoreCase); } catch { return false; } }
+        if (secret)
+            foreach (var v in SecretList().Where(v => Match(v, q)).OrderBy(v => HostStarts(v.Url) ? 0 : 1).ThenByDescending(v => v.Visits).ThenByDescending(v => v.Last).Take(limit))
+            {
+                if (res.Count >= limit) break;
+                if (seen.Add(v.Url)) res.Add((v.Url, v.Title, false));
+            }
         foreach (var h in Query(
             @"SELECT url, title FROM history WHERE url LIKE $l OR title LIKE $l
               ORDER BY (CASE WHEN host LIKE $p OR host LIKE $pw THEN 0 ELSE 1 END), visits DESC, last DESC LIMIT $n",

@@ -13,6 +13,8 @@ class Tab(
     val id: Long = nextId++
     /** Stabils id (saglabājas starp palaišanām) – priekšskatījuma failam */
     var uid: String = java.util.UUID.randomUUID().toString().replace("-", "")
+    /** Pēc ielādes jāatrod un jāiezīmē šis teksts (QR saite ar vietu lapā) */
+    var pendingFind: String? = null
     /** Ciļņu grupas id vai null */
     var group: String? = null
     /** Lapas priekšskatījums ciļņu režģim */

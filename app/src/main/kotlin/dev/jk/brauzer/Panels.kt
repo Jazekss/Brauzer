@@ -56,7 +56,10 @@ fun BrowserActivity.openMenu() {
     val desk = iconView(R.drawable.ic_desktop, if (t.desktop) p.accent else p.text).apply {
         setOnClickListener { toggleDesktop(t); popup?.dismiss() }
     }
-    val share = iconView(R.drawable.ic_share, p.text).apply { setOnClickListener { popup?.dismiss(); share(t) } }
+    val share = iconView(R.drawable.ic_share, p.text).apply {
+        setOnClickListener { popup?.dismiss(); share(t) }
+        setOnLongClickListener { popup?.dismiss(); shareQr(t); true }
+    }
     val st = store(t.base)
     val marked = !isInternal(t.url) && st.isBookmarked(t.url)
     val star = iconView(if (marked) R.drawable.ic_star else R.drawable.ic_star_border, if (marked) p.accent else p.text).apply {
@@ -98,6 +101,7 @@ fun BrowserActivity.openMenu() {
         setOnClickListener { popup?.dismiss(); openTabs() }
     })
     box.addView(menuItem(R.drawable.ic_download, tr("Lejupielādes")).apply { setOnClickListener { popup?.dismiss(); openDownloads() } })
+    box.addView(menuItem(R.drawable.ic_qr, tr("Skenēt QR")).apply { setOnClickListener { popup?.dismiss(); scanQr() } })
     box.addView(menuItem(R.drawable.ic_bookmark, tr("Lasīt vēlāk")).apply { setOnClickListener { popup?.dismiss(); openSaved() } })
     box.addView(menuItem(R.drawable.ic_eye, tr("Lapu sargi"), badge = st.watches().count { it.unseen }.takeIf { it > 0 }?.let { "● $it" }).apply {
         if (childCount > 2) (getChildAt(childCount - 1) as android.widget.TextView).setTextColor(p.accent)
@@ -109,6 +113,7 @@ fun BrowserActivity.openMenu() {
         box.addView(menuItem(R.drawable.ic_headphones, tr("Lasi man priekšā")).apply { setOnClickListener { popup?.dismiss(); openReaderFromPage(t) { a -> openReader(a, t); readerPlayNow(a, t) } } })
         if (!t.incognito) box.addView(menuItem(R.drawable.ic_bookmark, tr("Saglabāt lasīšanai vēlāk")).apply { setOnClickListener { popup?.dismiss(); saveForLater(t) } })
         box.addView(menuItem(R.drawable.ic_eye, tr("Sekot izmaiņām lapā")).apply { setOnClickListener { popup?.dismiss(); startWatchPicker(t) } })
+        box.addView(menuItem(R.drawable.ic_qr, tr("Kopīgot ar QR kodu")).apply { setOnClickListener { popup?.dismiss(); shareQr(t) } })
         box.addView(menuItem(R.drawable.ic_select, tr("Bloķēt elementu")).apply { setOnClickListener { popup?.dismiss(); startPicker(t) } })
         val host = t.pageHost
         if (host != null && prefs.adBlock) {

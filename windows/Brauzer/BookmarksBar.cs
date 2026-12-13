@@ -38,25 +38,29 @@ public partial class MainWindow
             var i = UI.Icon(f.Glyph.Length > 0 ? f.Glyph : "", 14, "Dim");
             if (f.Color.Length > 0) i.Foreground = BookmarkColors.Brush(f.Color);
             sp.Children.Add(i);
-            name = f.Name; tip = f.Label; // tukšs nosaukums – tikai ikona
+            name = f.Name; tip = f.Label; // tukšs nosaukums – tikai ikona; "Tikai ikonas" mapes neskar (visām mapēm līdzīga ikona)
         }
         else
         {
             var b = (Bookmark)e;
             sp.Children.Add(BrowserTab.ToImage(b.Icon) is { } img
-                ? new Image { Source = img, Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center }
+                ? new Image { Source = S.BookmarksMono ? Gray(img) : img, Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center, Opacity = S.BookmarksMono ? 0.85 : 1 }
                 : UI.Icon("", 14, "Dim"));
             name = b.Title.Length > 0 ? b.Title : b.Orig.Length > 0 ? "" : b.Url; // nosaukums izdzēsts – tikai ikona
             tip = b.Name + "\n" + b.Url;
         }
-        if (!icons && name.Length > 0)
+        var hideName = icons && e is Bookmark;
+        if (!hideName && name.Length > 0)
         {
             var t = UI.Text(name, 12.5);
+            t.TextTrimming = TextTrimming.CharacterEllipsis;
             t.MaxWidth = 150; t.Margin = new Thickness(7, 0, 0, 0); t.VerticalAlignment = VerticalAlignment.Center;
             sp.Children.Add(t);
         }
-        var iconOnly = icons || name.Length == 0;
-        var btn = new Button { Content = sp, ToolTip = tip, Height = 28, Width = double.NaN, Padding = new Thickness(iconOnly ? 7 : 9, 0, iconOnly ? 7 : 10, 0), Margin = new Thickness(0, 0, 2, 0) };
+        var iconOnly = hideName || name.Length == 0;
+        // IconBtn stils neņem vērā Padding – atstarpes liek pašam saturam
+        sp.Margin = new Thickness(iconOnly ? 6 : 8, 0, iconOnly ? 6 : 10, 0);
+        var btn = new Button { Content = sp, ToolTip = tip, Height = 28, Width = double.NaN, Margin = new Thickness(0, 0, 3, 0) };
         btn.SetResourceReference(StyleProperty, "IconBtn");
         btn.FontFamily = FontFamily;
         btn.Width = double.NaN;
@@ -91,11 +95,33 @@ public partial class MainWindow
                 }
                 Sep(m);
                 MI(m, L.T("Pārvaldīt grāmatzīmes"), "", () => OpenSettings("bookmarks"));
-                MI(m, L.T("Tikai ikonas"), "", () => { S.BookmarksIconsOnly = !S.BookmarksIconsOnly; SettingsChanged(); }, check: S.BookmarksIconsOnly);
+                MI(m, L.T("Grāmatzīmēm tikai ikonas"), "", () => { S.BookmarksIconsOnly = !S.BookmarksIconsOnly; SettingsChanged(); }, check: S.BookmarksIconsOnly);
+                MI(m, L.T("Pelēkas ikonas"), "", () => { S.BookmarksMono = !S.BookmarksMono; SettingsChanged(); }, check: S.BookmarksMono);
                 MI(m, L.T("Paslēpt grāmatzīmju joslu"), "", () => { S.BookmarksBar = false; SettingsChanged(); }, keys: "Ctrl+Shift+B");
                 m.IsOpen = true;
             }
         };
         return btn;
+    }
+
+    static readonly Dictionary<System.Windows.Media.Imaging.BitmapSource, System.Windows.Media.Imaging.BitmapSource> grayCache = new();
+
+    /// <summary>Ikonas pelēkā versija (caurspīdīgums saglabājas)</summary>
+    static System.Windows.Media.Imaging.BitmapSource Gray(System.Windows.Media.Imaging.BitmapSource src)
+    {
+        if (grayCache.TryGetValue(src, out var c)) return c;
+        var b = new System.Windows.Media.Imaging.FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0);
+        int w = b.PixelWidth, h = b.PixelHeight, stride = w * 4;
+        var px = new byte[h * stride];
+        b.CopyPixels(px, stride, 0);
+        for (var i = 0; i < px.Length; i += 4)
+        {
+            var y = (byte)(0.114 * px[i] + 0.587 * px[i + 1] + 0.299 * px[i + 2]);
+            px[i] = px[i + 1] = px[i + 2] = y;
+        }
+        var res = System.Windows.Media.Imaging.BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, px, stride);
+        res.Freeze();
+        if (grayCache.Count > 500) grayCache.Clear();
+        return grayCache[src] = res;
     }
 }

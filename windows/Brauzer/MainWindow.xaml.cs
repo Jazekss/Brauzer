@@ -150,7 +150,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         cw.Settings.IsStatusBarEnabled = true;
         cw.Settings.IsPasswordAutosaveEnabled = false; // paroles glabā pats Brauzer (sinhronizācijai ar telefonu)
-        cw.Settings.IsGeneralAutofillEnabled = !t.Private;
+        cw.Settings.IsGeneralAutofillEnabled = !t.Incognito; // slepenajam režīmam savs profils – tā formu atmiņa nesajaucas ar parasto
         // Lapas konteksta izvēlnē – elementu bloķētājs
         cw.ContextMenuRequested += (_, e) =>
         {
@@ -161,6 +161,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 item.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => { if (cur == t) StartPicker(); });
                 e.MenuItems.Add(cw.Environment.CreateContextMenuItem("", null, CoreWebView2ContextMenuItemKind.Separator));
                 e.MenuItems.Add(item);
+                var qr = cw.Environment.CreateContextMenuItem(L.T("Kopīgot ar QR kodu"), null, CoreWebView2ContextMenuItemKind.Command);
+                qr.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => { if (cur == t) ShareQr(t); });
+                e.MenuItems.Add(qr);
             }
             catch { }
         };
@@ -451,12 +454,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     internal static bool IsBlank(string u) => string.IsNullOrWhiteSpace(u) || u == "about:blank";
 
+    string shownAddress = "";
+
     internal void UpdateAddress()
     {
         var t = cur;
         if (t == null) return;
         var u = t.Url;
-        if (!Address.IsKeyboardFocusWithin) Address.Text = IsBlank(u) ? "" : u;
+        // Kamēr lietotājs raksta, adresi nepārraksta; ja fokuss joslā, bet nekas nav mainīts – atjauno
+        var show = IsBlank(u) ? "" : u;
+        if (!Address.IsKeyboardFocusWithin || Address.Text == shownAddress)
+        {
+            suppressSuggest = true; Address.Text = show; suppressSuggest = false;
+            if (Address.IsKeyboardFocusWithin) Address.SelectAll();
+        }
+        shownAddress = show;
         AddressHint.Visibility = Address.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         (SiteIcon.Text, SiteIcon.Foreground) =
             t.IsInternal ? (t.Glyph, (Brush)FindResource("Accent")) :

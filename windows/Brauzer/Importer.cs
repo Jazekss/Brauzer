@@ -102,6 +102,11 @@ public static class Importer
                 if (mode == "bar") root = 0;
                 else if (map.TryGetValue("__root__", out var rm) && long.TryParse(rm.Local, out var rid) && Store.FolderExists(rid)) root = rid;
                 else if (imp != null && imp.Folder > 0 && Store.FolderExists(imp.Folder)) root = imp.Folder;
+                else if (imp != null || map.Count > 0)
+                {
+                    // Lietotājs izdzēsa importa mapi (saturs pārgāja uz joslu) – jaunu mapi neveido, turpmāk viss joslā
+                    root = 0; mode = "bar"; Store.DeleteMap(key, "__root__");
+                }
                 else root = Store.AddFolder(src.Name);
                 if (mode != "bar") Store.SetMap(key, new Store.MapEntry("__root__", "folder", root.ToString(), src.Name));
                 if (imp != null) imp.Folder = root;
@@ -285,6 +290,121 @@ public static class Importer
         }
         finally { Cleanup(copy); }
         return n;
+    }
+
+    // ---------- Paroles ----------
+
+    /// <summary>Paroļu importa rezultāts. Locked – Chrome jaunā "app-bound" šifrēšana (v20), ko cita programma nevar atšifrēt.</summary>
+    public record PwResult(int Added, int Same, int Locked);
+
+    /// <summary>Paroles no Chromium pārlūka (Opera, Edge, Brave, Vivaldi, Yandex; Chrome – tikai vecākās).
+    /// Atslēga glabājas "Local State" un ir šifrēta ar tā paša Windows lietotāja DPAPI, tāpēc atšifrēt var tikai šis lietotājs.</summary>
+    public static PwResult ChromiumPasswords(string profile, bool secret)
+    {
+        byte[]? key = null;
+        foreach (var ls in new[] { Path.Combine(profile, "Local State"), Path.Combine(Path.GetDirectoryName(profile) ?? profile, "Local State") })
+        {
+            if (!File.Exists(ls)) continue;
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(ls));
+                var enc = Convert.FromBase64String(doc.RootElement.GetProperty("os_crypt").GetProperty("encrypted_key").GetString()!);
+                key = System.Security.Cryptography.ProtectedData.Unprotect(enc[5..], null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
+                break;
+            }
+            catch { }
+        }
+        var copy = CopyDb(Path.Combine(profile, "Login Data"));
+        if (copy == null) return new(0, 0, 0);
+        int added = 0, same = 0, locked = 0;
+        try
+        {
+            using var c = new SqliteConnection("Data Source=" + copy + ";Mode=ReadOnly;Pooling=False");
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT origin_url, username_value, password_value FROM logins WHERE blacklisted_by_user = 0";
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                if (r.IsDBNull(2)) continue;
+                var blob = (byte[])r[2];
+                string? pass = null;
+                try
+                {
+                    if (blob.Length > 3 + 12 + 16 && blob[0] == 'v' && (blob[1] == '1') && key != null)
+                    {
+                        var nonce = blob[3..15]; var tag = blob[^16..]; var ct = blob[15..^16];
+                        var plain = new byte[ct.Length];
+                        using var gcm = new System.Security.Cryptography.AesGcm(key, 16);
+                        gcm.Decrypt(nonce, ct, tag, plain);
+                        pass = System.Text.Encoding.UTF8.GetString(plain);
+                    }
+                    else if (blob.Length > 3 && blob[0] == 'v' && blob[1] == '2') { locked++; continue; }
+                    else pass = System.Text.Encoding.UTF8.GetString(System.Security.Cryptography.ProtectedData.Unprotect(blob, null, System.Security.Cryptography.DataProtectionScope.CurrentUser));
+                }
+                catch { locked++; continue; }
+                if (AddPassword(r.IsDBNull(0) ? "" : r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), pass, secret)) added++; else same++;
+            }
+        }
+        finally { Cleanup(copy); }
+        return new(added, same, locked);
+    }
+
+    /// <summary>Paroles no CSV (Chrome/Edge/Opera/Firefox/Bitwarden u.c. eksports): kolonnas url, username, password.</summary>
+    public static PwResult CsvPasswords(string file, bool secret)
+    {
+        var rows = ParseCsv(File.ReadAllText(file));
+        if (rows.Count < 2) return new(0, 0, 0);
+        var head = rows[0].Select(h => h.Trim().ToLowerInvariant()).ToList();
+        int Col(params string[] names) { foreach (var n in names) { var i = head.IndexOf(n); if (i >= 0) return i; } return -1; }
+        int cu = Col("url", "origin", "login_uri", "website", "web site"), cn = Col("username", "login_username", "login", "user", "user name", "email"), cp = Col("password", "login_password");
+        if (cu < 0 || cp < 0) throw new InvalidDataException(L.T("Failā nav kolonnu «url» un «password»"));
+        int added = 0, same = 0;
+        foreach (var row in rows.Skip(1))
+        {
+            string Get(int i) => i >= 0 && i < row.Count ? row[i] : "";
+            if (Get(cp).Length == 0) continue;
+            if (AddPassword(Get(cu), Get(cn), Get(cp), secret)) added++; else same++;
+        }
+        return new(added, same, 0);
+    }
+
+    /// <summary>Pievieno, ja tādas vēl nav. Esošu (tās pašas vietnes un lietotāja) neaizstāj – Brauzer saglabātā ir jaunāka.</summary>
+    static bool AddPassword(string url, string user, string pass, bool secret)
+    {
+        if (pass.Length == 0 || pass.Length > 500) return false;
+        if (!url.Contains("://")) url = "https://" + url;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != "https" && u.Scheme != "http") || u.Host.Length == 0) return false;
+        if (user.Length > 200) user = user[..200];
+        if (Store.PasswordsFor(u.Host, secret).Any(c => c.User == user)) return false;
+        Store.SavePassword(u.Host, user, pass, secret);
+        return true;
+    }
+
+    static List<List<string>> ParseCsv(string text)
+    {
+        var rows = new List<List<string>>(); var row = new List<string>(); var f = new System.Text.StringBuilder(); var q = false;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var ch = text[i];
+            if (q)
+            {
+                if (ch == '"') { if (i + 1 < text.Length && text[i + 1] == '"') { f.Append('"'); i++; } else q = false; }
+                else f.Append(ch);
+            }
+            else if (ch == '"') q = true;
+            else if (ch == ',') { row.Add(f.ToString()); f.Clear(); }
+            else if (ch == '\n' || ch == '\r')
+            {
+                if (ch == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
+                row.Add(f.ToString()); f.Clear();
+                if (row.Count > 1 || row[0].Length > 0) rows.Add(row);
+                row = new List<string>();
+            }
+            else if (ch != '\uFEFF') f.Append(ch);
+        }
+        if (f.Length > 0 || row.Count > 0) { row.Add(f.ToString()); rows.Add(row); }
+        return rows;
     }
 
     // ---------- Firefox ----------

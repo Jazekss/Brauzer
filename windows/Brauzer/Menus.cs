@@ -88,6 +88,7 @@ public partial class MainWindow
         MI(zoom, L.T("Tālināt"), "", () => t!.Web.ZoomFactor = Math.Max(0.25, t.Web.ZoomFactor - 0.1), hasPage, "Ctrl+−");
         MI(zoom, L.T("Atiestatīt (100 %)"), "", () => t!.Web.ZoomFactor = 1, hasPage, "Ctrl+0");
         MI(m, L.T("Drukāt…"), "", () => t?.Web.CoreWebView2?.ShowPrintUI(), hasPage, "Ctrl+P");
+        MI(m, L.T("Kopīgot ar QR kodu"), "\uED14", () => ShareQr(t), hasPage);
         MI(m, L.T("Saglabāt lapu kā PDF…"), "", () => SavePdf(t!), hasPage);
         MI(m, L.T("Pilnekrāns"), "", () => SetFullScreen(!fullScreen), keys: "F11");
         Sep(m);
