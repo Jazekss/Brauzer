@@ -471,7 +471,14 @@ public static class Sync
                     return true;
                 case Inbox.NotePlus:
                     if (!Inbox.Has(Inbox.NotePlus)) { w?.Toast(L.T("Note+ nav šajā datorā – sūtījums gaida citā ierīcē")); return false; }
-                    Inbox.SendText(Inbox.NotePlus, title, text, url);
+                    if ((string?)v["imgUrl"] is { Length: > 0 } iu)
+                    {
+                        var blocks = new List<(bool, string)>();
+                        if (text.Trim().Length > 0) blocks.Add((false, text));
+                        blocks.Add((true, iu));
+                        _ = Inbox.SendNoteAsync(title, blocks, url, (string?)v["pageUrl"] ?? url);
+                    }
+                    else Inbox.SendText(Inbox.NotePlus, title, text, url);
                     w?.Toast(L.T("Pievienots lietotnē {0}: {1}", "Note+", Short(title.Length > 0 ? title : text)));
                     return true;
                 case Inbox.AniSprite:

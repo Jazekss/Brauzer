@@ -55,8 +55,48 @@ public static class Inbox
 
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
 
-    /// <summary>Lejupielādē attēlu (vai ņem data: saturu) un noliek inbox mapē</summary>
-    public static async Task SendImageAsync(string app, string imageUrl, string pageUrl, string title)
+    static string Mime(string ext) => ext switch { "jpg" => "image/jpeg", "svg" => "image/svg+xml", _ => "image/" + ext };
+
+    /// <summary>
+    /// Piezīme ar tekstu un attēliem tādā secībā kā lapā (blocks: img=true → attēla adrese). Attēli tiek lejupielādēti un
+    /// ielikti kā data: (Note+ strādā bez interneta). Lauks html ir tīrs – tikai p, br un img.
+    /// </summary>
+    public static async Task SendNoteAsync(string title, IEnumerable<(bool Img, string Val)> blocks, string url, string pageUrl)
+    {
+        var html = new System.Text.StringBuilder(); var text = new System.Text.StringBuilder(); int imgs = 0;
+        foreach (var (img, val) in blocks)
+        {
+            if (img)
+            {
+                if (imgs >= 20) continue;
+                try
+                {
+                    var (b, ext) = await FetchImageAsync(val, pageUrl);
+                    if (b.Length > 8_000_000) continue;
+                    html.Append("<p><img src=\"data:").Append(Mime(ext)).Append(";base64,").Append(Convert.ToBase64String(b)).Append("\"></p>");
+                    imgs++;
+                }
+                catch (Exception ex) { App.Log(ex); }
+            }
+            else
+            {
+                var t = val.Trim();
+                if (t.Length == 0) continue;
+                text.AppendLine(t).AppendLine();
+                foreach (var para in System.Text.RegularExpressions.Regex.Split(t, @"\n\s*\n"))
+                    if (para.Trim().Length > 0) html.Append("<p>").Append(System.Net.WebUtility.HtmlEncode(para.Trim()).Replace("\n", "<br>")).Append("</p>");
+            }
+        }
+        var id = NewId();
+        WriteJson(Path.Combine(AppDir(NotePlus), "inbox"), id, new
+        {
+            v = 1, kind = "text", title, text = text.ToString().Trim(), html = html.ToString(), url, pageUrl, images = imgs, source = "Brauzer",
+            time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+        });
+    }
+
+    /// <summary>Attēla baiti un paplašinājums (data: vai lejupielāde ar lapas Referer)</summary>
+    public static async Task<(byte[] Bytes, string Ext)> FetchImageAsync(string imageUrl, string pageUrl)
     {
         byte[] bytes; string ext;
         if (imageUrl.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
@@ -81,6 +121,13 @@ public static class Inbox
                 _ => Path.GetExtension(new Uri(imageUrl).AbsolutePath).TrimStart('.').ToLowerInvariant() is { Length: > 0 and <= 4 } e ? e : "png",
             };
         }
+        return (bytes, ext);
+    }
+
+    /// <summary>Lejupielādē attēlu (vai ņem data: saturu) un noliek inbox mapē</summary>
+    public static async Task SendImageAsync(string app, string imageUrl, string pageUrl, string title)
+    {
+        var (bytes, ext) = await FetchImageAsync(imageUrl, pageUrl);
         var id = NewId();
         var dir = Path.Combine(AppDir(app), "inbox");
         Directory.CreateDirectory(dir);

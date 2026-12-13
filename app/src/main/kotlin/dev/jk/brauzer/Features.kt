@@ -121,6 +121,9 @@ private fun BrowserActivity.linkMenu(t: Tab, link: String?, img: String?, fx: Fl
         if (link != null && link.startsWith("http")) item(R.drawable.ic_desktop, tr("Atvērt datorā")) {
             Sync.send(this, "tab", Uri.parse(link).host ?: link, "", link) { ok -> toast(if (ok) tr("Nosūtīts uz datoru") else tr("Neizdevās nosūtīt")) }
         }
+        if (img != null && img.startsWith("http")) item(R.drawable.ic_article, tr("Note+ datorā")) {
+            Sync.send(this, "Note+", t.title, "", t.url, t.url, imgUrl = img) { ok -> toast(if (ok) tr("Nosūtīts uz datoru – Note+") else tr("Neizdevās nosūtīt")) }
+        }
         if (img != null && img.startsWith("http")) item(R.drawable.ic_download, tr("AniSprite datorā")) {
             Sync.send(this, "AniSprite", t.title, "", img, t.url) { ok -> toast(if (ok) tr("Nosūtīts uz datoru – AniSprite") else tr("Neizdevās nosūtīt")) }
         }

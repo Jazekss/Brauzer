@@ -356,7 +356,7 @@ object Sync {
     }
 
     /** Sūtījums uz datoru: app = "Note+", "AniSprite" vai "tab". Fona pavedienā; done UI pavedienā. */
-    fun send(a: BrowserActivity, app: String, title: String, text: String, url: String, pageUrl: String = "", done: (Boolean) -> Unit) {
+    fun send(a: BrowserActivity, app: String, title: String, text: String, url: String, pageUrl: String = "", imgUrl: String = "", done: (Boolean) -> Unit) {
         val s = load(a) ?: return done(false)
         val ui = Handler(Looper.getMainLooper())
         Thread {
@@ -364,6 +364,7 @@ object Sync {
                 val k = keyBytes(s)
                 val v = JSONObject().put("to", "windows").put("app", app).put("title", title).put("text", text).put("url", url)
                     .put("pageUrl", pageUrl).put("from", s.name).put("fromDevice", s.device)
+                if (imgUrl.isNotEmpty()) v.put("imgUrl", imgUrl)
                 val key = hex(rnd(16), 32)
                 push(s, k, listOf(makeRec(k, "inbox", key, JSONObject().put("c", "inbox").put("k", key).put("t", System.currentTimeMillis()).put("d", 0).put("v", v))))
             }.getOrDefault(false)
