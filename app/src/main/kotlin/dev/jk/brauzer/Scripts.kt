@@ -97,8 +97,20 @@ document.addEventListener('submit',function(){grab()},true);
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button,input[type=submit]'):null;if(!b)return;var ty=(b.getAttribute('type')||'submit').toLowerCase();if(ty==='submit')setTimeout(grab,0)},true);
 document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.type==='password')grab()},true);
 window.addEventListener('pagehide',grab);
-function set(el,v){var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');d.set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
-window.__bzFill=function(u,p){var ps=document.querySelectorAll('input[type=password]');if(!ps.length)return;var pf=ps[0];var uf=userFor(pf);if(uf&&u&&!uf.value)set(uf,u);if(!pf.value)set(pf,p)};
+function set(el,v){var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');d.set.call(el,'');d.set.call(el,v);
+try{el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:v}))}catch(x){el.dispatchEvent(new Event('input',{bubbles:true}))}
+el.dispatchEvent(new Event('change',{bubbles:true}))}
+var filled=[];
+function find(){var ps=document.querySelectorAll('input[type=password]');for(var i=0;i<ps.length;i++)if(vis(ps[i]))return ps[i];return ps[0]}
+function poke(){for(var i=0;i<filled.length;i++){var f=filled[i];var el=f[0];if(!el.isConnected){var pf=find();el=f[2]?pf:(pf&&userFor(pf));if(!el)continue;f[0]=el}
+if(el.value===''||el.value===f[1])set(el,f[1])}}
+['pointerdown','touchstart','focusin'].forEach(function(n){document.addEventListener(n,function(){if(filled.length)poke()},true)});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&filled.length)poke()},true);
+document.addEventListener('input',function(e){if(e.isTrusted)filled=filled.filter(function(f){return f[0]!==e.target})},true);
+window.__bzFill=function(u,p){var pf=find();if(!pf)return;var uf=userFor(pf);filled=[];
+if(uf&&u&&(!uf.value||uf.value===u)){set(uf,u);filled.push([uf,u,false])}
+if(!pf.value||pf.value===p){set(pf,p);filled.push([pf,p,true])}
+[300,1000,2500,5000].forEach(function(ms){setTimeout(poke,ms)})};
 var asked=false,mo=null;function check(){if(!asked&&document.querySelector('input[type=password]')){asked=true;if(mo)mo.disconnect();BzPw.postMessage(JSON.stringify({t:'need'}))}}
 function go(){check();if(!asked){mo=new MutationObserver(check);mo.observe(document.documentElement||document,{childList:true,subtree:true})}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();
