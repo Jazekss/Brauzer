@@ -10,3 +10,9 @@ RELEASE/
 keystore.properties
 *.jks
 extensions/*.zip
+
+# Windows versija
+windows/**/bin/
+windows/**/obj/
+.vs/
+*.user

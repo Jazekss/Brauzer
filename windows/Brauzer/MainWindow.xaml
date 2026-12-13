@@ -1,0 +1,152 @@
+﻿<Window x:Class="Brauzer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Brauzer"
+        Title="Brauzer" Width="1280" Height="820" MinWidth="520" MinHeight="360"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Vis"/>
+
+        <DataTemplate x:Key="TabTemplate" DataType="{x:Type local:BrowserTab}">
+            <Border x:Name="tab" Height="34" Margin="0,6,2,0" CornerRadius="8,8,0,0" Background="Transparent"
+                    Width="{Binding TabWidth, RelativeSource={RelativeSource AncestorType=local:MainWindow}}"
+                    WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{Binding Title}"
+                    MouseDown="Tab_MouseDown" MouseMove="Tab_MouseMove" MouseUp="Tab_MouseUp">
+                <Grid Margin="10,0,4,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <Image Source="{Binding Icon}" Visibility="{Binding HasIcon, Converter={StaticResource Vis}}" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock x:Name="glyph" Text="&#xE774;" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{DynamicResource Dim}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{DynamicResource Text}"/>
+                    <Button Grid.Column="2" Style="{StaticResource IconBtn}" Width="22" Height="22" FontSize="9" Content="&#xE8BB;"
+                            Click="CloseTab_Click" Margin="4,0,0,0"/>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasIcon}" Value="True">
+                    <Setter TargetName="glyph" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Incognito}" Value="True">
+                    <Setter TargetName="glyph" Property="Text" Value="&#xE727;"/>
+                    <Setter TargetName="glyph" Property="Foreground" Value="{DynamicResource Incognito}"/>
+                    <Setter TargetName="glyph" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Loading}" Value="True">
+                    <Setter TargetName="glyph" Property="Text" Value="&#xE895;"/>
+                    <Setter TargetName="glyph" Property="Foreground" Value="{DynamicResource Accent}"/>
+                    <Setter TargetName="glyph" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Active}" Value="True">
+                    <Setter TargetName="tab" Property="Background" Value="{DynamicResource TabActive}"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Active}" Value="False"/>
+                        <Condition Binding="{Binding IsMouseOver, ElementName=tab}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="tab" Property="Background" Value="{DynamicResource Hover}"/>
+                </MultiDataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Border x:Name="RootBorder">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="40"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="2"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- 1. rinda: logo, cilnes, loga pogas -->
+            <Grid Grid.Row="0" Background="{DynamicResource Bar}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button x:Name="LogoBtn" Style="{StaticResource IconBtn}" Width="36" Height="32" Margin="6,4,4,0"
+                        WindowChrome.IsHitTestVisibleInChrome="True" Click="Menu_Click">
+                    <Image Source="{StaticResource Logo}" Width="20" Height="20"/>
+                </Button>
+                <DockPanel x:Name="TabArea" Grid.Column="1" LastChildFill="True">
+                    <ItemsControl x:Name="TabStrip" ItemTemplate="{StaticResource TabTemplate}" DockPanel.Dock="Left" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <Button x:Name="NewTabBtn" Style="{StaticResource IconBtn}" Content="&#xE710;" Margin="4,6,0,0" Height="30" Width="30"
+                            HorizontalAlignment="Left" WindowChrome.IsHitTestVisibleInChrome="True" Click="NewTab_Click"/>
+                </DockPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button x:Name="MinBtn" Style="{StaticResource WinBtn}" Content="&#xE921;" WindowChrome.IsHitTestVisibleInChrome="True" Click="Min_Click"/>
+                    <Button x:Name="MaxBtn" Style="{StaticResource WinBtn}" Content="&#xE922;" WindowChrome.IsHitTestVisibleInChrome="True" Click="Max_Click"/>
+                    <Button x:Name="CloseBtn" Style="{StaticResource CloseBtn}" Content="&#xE8BB;" WindowChrome.IsHitTestVisibleInChrome="True" Click="Close_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- 2. rinda: navigācija un adreses josla -->
+            <Grid Grid.Row="1" Background="{DynamicResource TabActive}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Margin="6,5,4,5">
+                    <Button x:Name="BackBtn" Style="{StaticResource IconBtn}" Content="&#xE72B;" Click="Back_Click"/>
+                    <Button x:Name="FwdBtn" Style="{StaticResource IconBtn}" Content="&#xE72A;" Click="Fwd_Click"/>
+                    <Button x:Name="ReloadBtn" Style="{StaticResource IconBtn}" Content="&#xE72C;" Click="Reload_Click"/>
+                </StackPanel>
+                <Border Grid.Column="1" Background="{DynamicResource Field}" CornerRadius="16" Height="32" Margin="2,5,4,5">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="SiteIcon" Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="12" Foreground="{DynamicResource Dim}"
+                                   VerticalAlignment="Center" Margin="14,0,8,0"/>
+                        <Grid Grid.Column="1">
+                            <TextBox x:Name="Address" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Text}"
+                                     CaretBrush="{DynamicResource Text}" SelectionBrush="{DynamicResource Accent}" VerticalContentAlignment="Center"
+                                     FontSize="14" KeyDown="Address_KeyDown" GotKeyboardFocus="Address_GotFocus" PreviewMouseLeftButtonDown="Address_PreviewMouseDown"
+                                     LostKeyboardFocus="Address_LostFocus"/>
+                            <TextBlock x:Name="AddressHint" IsHitTestVisible="False" Foreground="{DynamicResource Dim}" FontSize="14" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                        </Grid>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,6,0">
+                            <Border x:Name="BlockedBadge" CornerRadius="9" Padding="7,1" Margin="0,0,4,0" VerticalAlignment="Center" Background="{DynamicResource Hover}" Visibility="Collapsed">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xEA18;" FontFamily="{StaticResource Icons}" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="BlockedText" FontSize="11.5" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,5,8,5">
+                    <Button x:Name="DownloadsBtn" Style="{StaticResource IconBtn}" Content="&#xE896;" Click="Downloads_Click"/>
+                    <Button x:Name="MenuBtn" Style="{StaticResource IconBtn}" Content="&#xE712;" Click="Menu_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <Border x:Name="Progress" Grid.Row="2" Background="{DynamicResource Accent}" HorizontalAlignment="Left" Width="0"/>
+            <Border Grid.Row="2" Background="{DynamicResource Divider}" Height="1" VerticalAlignment="Bottom" Panel.ZIndex="-1"/>
+
+            <!-- Lapas -->
+            <Grid x:Name="Pages" Grid.Row="3" Background="{DynamicResource Bg}"/>
+        </Grid>
+    </Border>
+</Window>

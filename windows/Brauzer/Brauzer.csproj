@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Brauzer</AssemblyName>
+    <RootNamespace>Brauzer</RootNamespace>
+    <Version>0.1.0</Version>
+    <Product>Brauzer</Product>
+    <Company>JKapps</Company>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
+  <!-- Tulkojumi: tie paši faili, ko izmanto Android versija -->
+  <ItemGroup>
+    <Content Include="..\..\app\src\main\assets\i18n\*.json" Link="i18n\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\app\src\main\assets\extensions\cookies\content.js" Link="scripts\cookies.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="i18n-win\*.json" Link="i18n-win\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
