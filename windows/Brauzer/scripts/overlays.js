@@ -12,7 +12,7 @@ function kill(){
  for(var p=0;p<4;p++){
   var els=D.elementsFromPoint(W/2,H/2),found=null,i;
   for(i=0;i<els.length;i++){var el=els[i];if(el===D.body||el===D.documentElement)break;var f=fixedRoot(el);if(f){found=f;break}}
-  if(!found)break;
+  if(!found||found.closest('[data-bz-keep]'))break; // pārlūka paša (sitefix) izvēlnes neaiztiek
   var r=found.getBoundingClientRect();
   if(r.width*r.height<W*H*0.45||found.querySelector('video'))break;
   if(/18\s*\+|\b18\s*(gad|year|лет)|pilngad|vecum[sa]|verify your age|are you over|adults? only|совершеннолет/i.test((found.innerText||'').slice(0,4000)))break;
