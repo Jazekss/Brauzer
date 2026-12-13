@@ -32,6 +32,7 @@ public partial class MainWindow
         return File.Exists(f) ? File.ReadAllText(f) : null;
     }
 
+    static string? eyeScript;
     static string? OverlayScript => overlayScript ??= ReadScript("overlays.js");
 
     /// <summary>Android paroļu skripts ar BzPw aizstājēju, kas sūta caur chrome.webview.</summary>
@@ -54,6 +55,7 @@ public partial class MainWindow
         await Add(OverlayScript, "popups");
         if (!t.Incognito) await Add(PasswordScript, "passwords");
         await Add(MediaScript, "media");
+        if ((eyeScript ??= ReadScript("pweye.js")) is { } eye) await cw.AddScriptToExecuteOnDocumentCreatedAsync(eye);
         cw.WebMessageReceived += (_, e) => OnPageMessage(t, e);
     }
 

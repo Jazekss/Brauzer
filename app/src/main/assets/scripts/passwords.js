@@ -2,18 +2,24 @@
 // Kopīgs Android (assets) un Windows versijai.
 (function(){if(window.__bz)return;window.__bz=1;if(typeof BzPw==='undefined')return;
 function vis(e){return e.offsetWidth>0||e.offsetHeight>0}
-function userFor(p){var r=p.form||document;var ins=r.querySelectorAll('input');var u=null;for(var i=0;i<ins.length;i++){var e=ins[i];if(e===p)break;var t=(e.getAttribute('type')||'text').toLowerCase();if((t==='text'||t==='email'||t==='tel')&&vis(e))u=e;}return u}
+function userFor(p){var r=p.form||document;var ins=r.querySelectorAll('input');var u=null;for(var i=0;i<ins.length;i++){var e=ins[i];if(e===p)break;var t=(e.getAttribute('type')||'text').toLowerCase();if(e.hasAttribute('data-bz-pw'))continue;if((t==='text'||t==='email'||t==='tel')&&vis(e))u=e;}return u}
 var last='';
-function grab(){var ps=document.querySelectorAll('input[type=password]');for(var i=0;i<ps.length;i++){var p=ps[i];if(!p.value)continue;var u=userFor(p);var uv=u?u.value:'';var k=uv+'\n'+p.value;if(k===last)return;last=k;BzPw.postMessage(JSON.stringify({t:'save',u:uv,p:p.value}));return}}
+// Reģistrācijas / paroles maiņas formās (vairāki paroles lauki) saglabā jauno paroli (pēdējie divi vienādie), nevis veco.
+// Laukus, ko lapa pārslēgusi uz type=text ar "acs" pogu, arī ņem vērā.
+function pwFields(){var l=[].slice.call(document.querySelectorAll('input[type=password]'));document.querySelectorAll('input[data-bz-pw]').forEach(function(e){if(l.indexOf(e)<0)l.push(e)});return l}
+function grab(){var ps=pwFields().filter(function(p){return p.value});if(!ps.length)return;var p=ps[0];
+var same=ps.filter(function(q){return q.form===p.form});
+if(same.length>=2){var a=same[same.length-1],b=same[same.length-2];p=(a.value===b.value)?a:same[0]}
+var u=userFor(same[0]);var uv=u?u.value.trim():'';var k=uv+'\n'+p.value;if(k===last)return;last=k;BzPw.postMessage(JSON.stringify({t:'save',u:uv,p:p.value}))}
 document.addEventListener('submit',function(){grab()},true);
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button,input[type=submit]'):null;if(!b)return;var ty=(b.getAttribute('type')||'submit').toLowerCase();if(ty==='submit')setTimeout(grab,0)},true);
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.type==='password')grab()},true);
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&(e.target.type==='password'||e.target.hasAttribute&&e.target.hasAttribute('data-bz-pw')))grab()},true);
 window.addEventListener('pagehide',grab);
 function set(el,v){var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');d.set.call(el,'');d.set.call(el,v);
 try{el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:v}))}catch(x){el.dispatchEvent(new Event('input',{bubbles:true}))}
 el.dispatchEvent(new Event('change',{bubbles:true}))}
 var filled=[];
-function find(){var ps=document.querySelectorAll('input[type=password]');for(var i=0;i<ps.length;i++)if(vis(ps[i]))return ps[i];return ps[0]}
+function find(){var ps=pwFields();for(var i=0;i<ps.length;i++)if(vis(ps[i]))return ps[i];return ps[0]}
 function poke(){for(var i=0;i<filled.length;i++){var f=filled[i];var el=f[0];if(!el.isConnected){var pf=find();el=f[2]?pf:(pf&&userFor(pf));if(!el)continue;f[0]=el}
 if(el.value===''||el.value===f[1])set(el,f[1])}}
 ['pointerdown','touchstart','focusin'].forEach(function(n){document.addEventListener(n,function(){if(filled.length)poke()},true)});

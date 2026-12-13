@@ -29,7 +29,7 @@ public partial class MainWindow
         var m = new ContextMenu();
         var i = Tabs.IndexOf(t);
 
-        MI(m, L.T("Jauna cilne"), "", () => OpenTab("", t.Incognito, index: i + 1));
+        HoldForIncognito(MI(m, L.T("Jauna cilne"), "", () => OpenTab("", t.Incognito, index: i + 1)));
         if (t.Group != null)
             MI(m, L.T("Jauna cilne grupā"), "", () => NewTabInGroup(t.Group));
         else

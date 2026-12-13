@@ -90,5 +90,8 @@ window.__bzPick={
     /** Paroļu pārvaldnieks (assets/scripts/passwords.js, kopīgs ar Windows versiju). Ielādē App.onCreate. */
     @Volatile var PASSWORDS: String = ""
 
+    /** Acs poga paroles laukiem (assets/scripts/pweye.js, kopīgs ar Windows versiju). */
+    @Volatile var PWEYE: String = ""
+
     const val DESKTOP = "(function(){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');})()"
 }

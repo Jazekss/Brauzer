@@ -35,6 +35,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public MainWindow()
     {
         InitializeComponent();
+        HoldForIncognito(NewTabBtn);
         TabStrip.ItemsSource = Tabs;
         Icon = RenderLogo(64);
         StateChanged += (_, _) => OnStateChanged();

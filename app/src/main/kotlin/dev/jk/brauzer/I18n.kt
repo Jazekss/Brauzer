@@ -46,5 +46,6 @@ class App : Application() {
         super.onCreate()
         L.init(this)
         Scripts.PASSWORDS = assets.open("scripts/passwords.js").bufferedReader().readText()
+        Scripts.PWEYE = assets.open("scripts/pweye.js").bufferedReader().readText()
     }
 }

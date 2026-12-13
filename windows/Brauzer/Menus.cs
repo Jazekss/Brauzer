@@ -56,7 +56,7 @@ public partial class MainWindow
         var t = cur;
         var hasPage = t?.Web.CoreWebView2 != null && !t.IsInternal && !IsBlank(t.Url);
 
-        MI(m, L.T("Jauna cilne"), "", () => OpenTab("", IncognitoWindow), keys: "Ctrl+T");
+        HoldForIncognito(MI(m, L.T("Jauna cilne"), "", () => OpenTab("", IncognitoWindow), keys: "Ctrl+T"));
         MI(m, L.T("Jauna inkognito cilne"), "", () => OpenTab("", incognito: true), keys: "Ctrl+Shift+N");
         MI(m, L.T("Jauns logs"), "", () => App.NewWindow(), keys: "Ctrl+N");
         MI(m, L.T("Jauns inkognito logs"), "", () => App.NewWindow(incognito: true));

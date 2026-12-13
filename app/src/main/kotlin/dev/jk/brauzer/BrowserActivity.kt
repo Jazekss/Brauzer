@@ -685,8 +685,9 @@ class BrowserActivity : Activity() {
         w.setBackgroundColor(Palette.of(t.base, t.incognito, dark).bg)
         w.isVerticalScrollBarEnabled = false
         applySettings(w, t)
-        // Slepenajā režīmā / inkognito sistēmas Autofill (Google u.c.) neredz šīs lapas
-        w.importantForAutofill = if (t.base == Mode.SECRET || t.incognito) View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        // Slepenajā režīmā / inkognito sistēmas Autofill (Google, Samsung Pass u.c.) neredz šīs lapas.
+        // Ja ieslēgts paša pārlūka paroļu pārvaldnieks, sistēmas Autofill arī izslēdz, lai abi nepildītu laukus pa virsu viens otram.
+        w.importantForAutofill = if (t.base == Mode.SECRET || t.incognito || prefs.savePasswords) View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         else View.IMPORTANT_FOR_AUTOFILL_AUTO
 
         w.webViewClient = Client(t)
@@ -706,6 +707,7 @@ class BrowserActivity : Activity() {
             if (docStart) {
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.CORE, setOf("*"))
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.PASSWORDS, setOf("*"))
+                WebViewCompat.addDocumentStartJavaScript(w, Scripts.PWEYE, setOf("*"))
                 installExtScripts(w, t)
             }
         }
@@ -959,7 +961,9 @@ class BrowserActivity : Activity() {
     // ================= Paroles =================
 
     private fun injectPw(view: WebView) {
-        if (msgListener && prefs.javascript) view.evaluateJavascript(Scripts.PASSWORDS, null)
+        if (!prefs.javascript) return
+        if (msgListener) view.evaluateJavascript(Scripts.PASSWORDS, null)
+        view.evaluateJavascript(Scripts.PWEYE, null)
     }
 
     private fun onPwMessage(t: Tab, view: WebView, data: String, origin: Uri) {
