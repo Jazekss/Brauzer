@@ -55,6 +55,10 @@ public class Settings
     // Taupīšana un veiktspēja
     /// <summary>0 = izslēgts, 1 = līdzsvarots (iemidzina fona cilnes pēc SleepMinutes), 2 = maksimālais (arī mazāk atmiņas)</summary>
     public int Saver { get; set; } = 1;
+    /// <summary>Atpakaļ/uz priekšu kešatmiņa (bfcache): atstātā lapa paliek atmiņā, lai "Atpakaļ" būtu acumirklīgs</summary>
+    public bool BackCache { get; set; } = true;
+    /// <summary>Paslēptie elementi: vietne → CSS selektori (elementu bloķētājs)</summary>
+    public Dictionary<string, List<string>> HideRules { get; set; } = new();
     public int SleepMinutes { get; set; } = 30;
     public bool HeavyWarn { get; set; } = true;
 
@@ -162,5 +166,8 @@ public class BrowserImport
     /// <summary>Grāmatzīmju mape Brauzer (tajā ieimportē; sinhronizējot to pārbūvē)</summary>
     public long Folder { get; set; }
     public bool History { get; set; }
+    public bool Bookmarks { get; set; } = true;
+    /// <summary>"folder" – atsevišķā mapē; "bar" – kā oriģinālajā pārlūkā (josla + mapes)</summary>
+    public string Mode { get; set; } = "folder";
     public DateTime Last { get; set; }
 }

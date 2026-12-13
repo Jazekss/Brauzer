@@ -47,7 +47,8 @@ public partial class MainWindow
             hint.Tick += (_, _) =>
             {
                 hint?.Stop();
-                Toast(secret ? L.T("Turi, lai izietu no slepenā režīma") : L.T("Turi, lai atvērtu slepeno režīmu"));
+                // parastajā režīmā – tikai poga pamazām izbalē (nekas neliecina, ka slepenais režīms eksistē)
+                if (secret) Toast(L.T("Turi, lai izietu no slepenā režīma"));
                 el.BeginAnimation(OpacityProperty, new DoubleAnimation(1, 0.3, TimeSpan.FromSeconds(HoldSeconds - 0.6)));
             };
             hint.Start();
@@ -276,6 +277,7 @@ public partial class MainWindow
     internal void Panic()
     {
         CloseFlyouts();
+        MuteKeys();
         if (secret) { SetSecret(false, animate: false); return; }
         if (IncognitoWindow) { WindowState = WindowState.Minimized; return; }
         if (cur?.Incognito == true)
@@ -286,28 +288,41 @@ public partial class MainWindow
         }
     }
 
-    // ---------- Cilnes pārvilkšana uz citu logu ----------
+    // ---------- Pēc panikas: nospiestie taustiņi neko neieraksta ----------
+
+    bool keysMuted;
+    DispatcherTimer? muteTimer;
+    [DllImport("user32.dll")] static extern IntPtr SetFocus(IntPtr h);
 
     /// <summary>
-    /// Cilne ievilkta cita Brauzer loga ciļņu joslā. Inkognito logā var ievilkt tikai inkognito cilnes;
-    /// parastajā logā – jebkuru (inkognito cilne paliek inkognito). Slepenās cilnes paliek savā logā.
+    /// Vismaz 1 sekundi (un kamēr vēl tur nospiestus taustiņus, ne ilgāk par 4 s) ievade tiek ignorēta –
+    /// lai panikas taustiņi neieraksās adreses joslā vai lapā, uz kuru pārslēdzās.
     /// </summary>
-    bool DropOnOtherWindow(BrowserTab t, Point screen)
+    void MuteKeys()
     {
-        foreach (var w in App.Windows)
+        keysMuted = true;
+        var start = DateTime.Now;
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        void Grab() { if (IsActive) { Keyboard.ClearFocus(); SetFocus(hwnd); } }
+        Grab();
+        muteTimer?.Stop();
+        muteTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
+        muteTimer.Tick += (_, _) =>
         {
-            if (w == this || !w.IsVisible || w.WindowState == WindowState.Minimized) continue;
-            var local = w.TopBar.PointFromScreen(screen);
-            if (local.X < 0 || local.Y < 0 || local.X > w.TopBar.ActualWidth || local.Y > w.TopBar.ActualHeight + 10) continue;
-            if (t.Secret || w.secret) { Toast(L.T("Slepenās cilnes nevar pārvietot uz citu logu")); return true; }
-            if (w.IncognitoWindow && !t.Incognito) { Toast(L.T("Parastu cilni nevar ievietot inkognito logā")); return true; }
-            var n = w.OpenTab(t.Url, t.Incognito, title: t.Title);
-            n.Pinned = false;
-            CloseTab(t);
-            w.Activate();
-            w.Activate(n);
-            return true;
-        }
-        return false;
+            var held = false;
+            for (int vk = 0x08; vk <= 0xFE && !held; vk++)
+                if (vk is not (>= 0x10 and <= 0x12 or 0x14 or 0x5B or 0x5C or 0x90 or 0x91 or >= 0xA0 and <= 0xA5) && (GetAsyncKeyState(vk) & 0x8000) != 0) held = true;
+            var t = (DateTime.Now - start).TotalSeconds;
+            if ((t >= 1 && !held) || t > 4) { muteTimer?.Stop(); keysMuted = false; return; }
+            Grab();
+        };
+        muteTimer.Start();
+    }
+
+    void InitKeyMute()
+    {
+        PreviewKeyDown += (_, e) => { if (keysMuted) e.Handled = true; };
+        PreviewKeyUp += (_, e) => { if (keysMuted) e.Handled = true; };
+        PreviewTextInput += (_, e) => { if (keysMuted) e.Handled = true; };
     }
 }

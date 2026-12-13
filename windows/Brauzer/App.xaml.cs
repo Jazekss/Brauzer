@@ -20,7 +20,8 @@ public partial class App : Application
             {
                 AreBrowserExtensionsEnabled = true,
                 // Testēšana (brauzer://debug): vāja vai nekāda video karte
-                AdditionalBrowserArguments = S.HwGpu switch { 2 => "--disable-gpu", 1 => "--disable-gpu-rasterization --disable-accelerated-video-decode", _ => "" },
+                AdditionalBrowserArguments = (S.HwGpu switch { 2 => "--disable-gpu", 1 => "--disable-gpu-rasterization --disable-accelerated-video-decode", _ => "" }
+                    + (S.BackCache ? "" : " --disable-features=BackForwardCache")).Trim(),
             });
 
     /// <summary>Kļūdu žurnāls: &lt;datu mape&gt;\\errors.log (pēdējie ~200 KB)</summary>

@@ -21,14 +21,14 @@
                     <!-- Grupas nosaukums pirms pirmās grupas cilnes -->
                     <Border x:Name="chip" Visibility="Collapsed" Background="{Binding Group.Brush}" CornerRadius="6" Height="22" MinWidth="22"
                             Margin="5,2,4,0" Padding="8,0" VerticalAlignment="Center" Cursor="Hand"
-                            MouseLeftButtonUp="GroupChip_Click" MouseRightButtonUp="GroupChip_RightClick" ToolTip="{Binding Group.Name}">
+                            MouseLeftButtonDown="GroupChip_MouseDown" MouseRightButtonUp="GroupChip_RightClick" ToolTip="{Binding Group.Name}">
                         <TextBlock Text="{Binding Group.Label}" Foreground="White" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"
                                    HorizontalAlignment="Center" MaxWidth="120" TextTrimming="CharacterEllipsis"/>
                     </Border>
                     <Border x:Name="tab" Height="34" Margin="0,2,2,0" CornerRadius="8,8,0,0" Background="Transparent"
                             Width="{Binding TabWidth, RelativeSource={RelativeSource AncestorType=local:MainWindow}}"
                             ToolTip="{Binding Title}" ToolTipOpening="Tab_ToolTipOpening"
-                            MouseDown="Tab_MouseDown" MouseMove="Tab_MouseMove" MouseUp="Tab_MouseUp">
+                            MouseDown="Tab_MouseDown">
                         <Grid>
                             <Border x:Name="incTint" CornerRadius="8,8,0,0" Background="{DynamicResource IncognitoTint}" Visibility="Collapsed"/>
                             <!-- Smaga cilne: sārts gradients no ikonas puses -->

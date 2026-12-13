@@ -36,6 +36,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         InitializeComponent();
         HoldForSecret(NewTabBtn);
+        InitTabDrag();
+        InitKeyMute();
         TabStrip.ItemsSource = Tabs;
         Icon = RenderLogo(64);
         StateChanged += (_, _) => OnStateChanged();
@@ -101,8 +103,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         else if (cur == null) Activate(Tabs[^1]);
         if (Restore) _ = Task.Run(async () => await AdBlock.UpdateAsync(S, force: false));
         if (Restore && S.ImportAutoSync && S.Imports.Count > 0)
-            _ = Task.Run(() => { try { Importer.SyncAll(); } catch (Exception ex) { App.Log(ex); } })
-                .ContinueWith(_ => Dispatcher.BeginInvoke(() => { foreach (var w in App.Windows) w.RefreshBookmarksBar(); }));
+            Dispatcher.BeginInvoke(() => SyncImports(S.Imports.ToList(), null, quietIfNothing: true), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         StartMonitors();
     }
 
@@ -150,6 +151,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.Settings.IsStatusBarEnabled = true;
         cw.Settings.IsPasswordAutosaveEnabled = false; // paroles glabā pats Brauzer (sinhronizācijai ar telefonu)
         cw.Settings.IsGeneralAutofillEnabled = !t.Private;
+        // Lapas konteksta izvēlnē – elementu bloķētājs
+        cw.ContextMenuRequested += (_, e) =>
+        {
+            if (t.IsInternal) return;
+            try
+            {
+                var item = cw.Environment.CreateContextMenuItem(L.T("Bloķēt elementu"), null, CoreWebView2ContextMenuItemKind.Command);
+                item.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => { if (cur == t) StartPicker(); });
+                e.MenuItems.Add(cw.Environment.CreateContextMenuItem("", null, CoreWebView2ContextMenuItemKind.Separator));
+                e.MenuItems.Add(item);
+            }
+            catch { }
+        };
         try { await Extensions.SyncProfileAsync(cw.Profile, t.Incognito, o.ProfileName); } catch { }
 
         cw.SourceChanged += (_, e) =>
@@ -419,122 +433,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     internal void ApplyTabRows() => UpdateTabWidth();
 
-    // ---------- Ciļņu pārvilkšana (gluda pārvietošana, kā Opera) ----------
-
-    BrowserTab? pressTab; Point pressAt; Point grab; bool dragging;
-
-    FrameworkElement? Container(BrowserTab t) => TabStrip.ItemContainerGenerator.ContainerFromItem(t) as FrameworkElement;
-
-    void Tab_MouseDown(object sender, MouseButtonEventArgs e)
-    {
-        if (((FrameworkElement)sender).DataContext is not BrowserTab t) return;
-        if (e.ChangedButton == MouseButton.Middle) { CloseTab(t); e.Handled = true; return; }
-        if (e.ChangedButton == MouseButton.Right) { ShowTabMenu(t); e.Handled = true; return; }
-        if (e.ChangedButton != MouseButton.Left) return;
-        pressTab = t; pressAt = e.GetPosition(TabStrip); dragging = false;
-        var c = Container(t);
-        grab = c != null ? e.GetPosition(c) : new Point();
-        Activate(t);
-        ((UIElement)sender).CaptureMouse();
-        e.Handled = true;
-    }
-
-    void Tab_MouseMove(object sender, MouseEventArgs e)
-    {
-        if (pressTab == null || e.LeftButton != MouseButtonState.Pressed) return;
-        var p = e.GetPosition(TabStrip);
-        if (!dragging && Math.Abs(p.X - pressAt.X) < 6 && Math.Abs(p.Y - pressAt.Y) < 12) return;
-        dragging = true;
-        var me = Container(pressTab);
-        if (me == null) return;
-        Panel.SetZIndex(me, 10);
-        // Mērķa vieta: cilne, kuras viduspunktam kursors ir pārvilkts pāri
-        var from = Tabs.IndexOf(pressTab);
-        var target = from;
-        for (int i = 0; i < Tabs.Count; i++)
-        {
-            var o = Tabs[i];
-            if (o == pressTab || o.Pinned != pressTab.Pinned || o.Hidden) continue;
-            if (Container(o) is not { } c) continue;
-            var pos = c.TranslatePoint(new Point(0, 0), TabStrip);
-            if (c.RenderTransform is TranslateTransform tt) pos.X -= tt.X;
-            if (p.Y < pos.Y - 4 || p.Y > pos.Y + c.ActualHeight + 4) continue;
-            var mid = pos.X + c.ActualWidth / 2;
-            if (i > from && p.X > mid) target = i;
-            if (i < from && p.X < mid && target == from) target = i;
-        }
-        if (target != from) MoveAnimated(from, target);
-        var mp = me.TranslatePoint(new Point(0, 0), TabStrip);
-        var (cx0, cy0) = me.RenderTransform is TranslateTransform t0 ? (t0.X, t0.Y) : (0, 0);
-        // vairākās rindās cilne seko kursoram arī vertikāli
-        var dy = (tabPanel?.Rows ?? 1) > 1 ? p.Y - grab.Y - (mp.Y - cy0) : 0;
-        me.RenderTransform = new TranslateTransform(p.X - grab.X - (mp.X - cx0), dy);
-    }
-
-    void MoveAnimated(int from, int to)
-    {
-        static Point Pos(FrameworkElement c, UIElement rel)
-        {
-            var p = c.TranslatePoint(new Point(0, 0), rel);
-            if (c.RenderTransform is TranslateTransform ct) { p.X -= ct.X; p.Y -= ct.Y; }
-            return p;
-        }
-        var before = new Dictionary<BrowserTab, Point>();
-        foreach (var o in Tabs)
-            if (o != pressTab && Container(o) is { } c) before[o] = Pos(c, TabStrip);
-        Tabs.Move(from, to);
-        TabStrip.UpdateLayout();
-        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
-        foreach (var (o, old) in before)
-        {
-            if (Container(o) is not { } c) continue;
-            var (cx, cy) = c.RenderTransform is TranslateTransform ct ? (ct.X, ct.Y) : (0, 0);
-            var now = Pos(c, TabStrip);
-            if (Math.Abs(old.X - now.X) < 1 && Math.Abs(old.Y - now.Y) < 1) continue;
-            var tt = new TranslateTransform(old.X - now.X + cx, old.Y - now.Y + cy);
-            c.RenderTransform = tt;
-            tt.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(170)) { EasingFunction = ease });
-            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(170)) { EasingFunction = ease });
-        }
-    }
-
-    void Tab_MouseUp(object sender, MouseButtonEventArgs e)
-    {
-        ((UIElement)sender).ReleaseMouseCapture();
-        var t = pressTab;
-        pressTab = null;
-        if (t == null || !dragging) { dragging = false; return; }
-        dragging = false;
-        if (Container(t) is { } me)
-        {
-            Panel.SetZIndex(me, 0);
-            var (x, y) = me.RenderTransform is TranslateTransform tt ? (tt.X, tt.Y) : (0, 0);
-            var nt = new TranslateTransform(x, y);
-            me.RenderTransform = nt;
-            var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
-            nt.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(x, 0, TimeSpan.FromMilliseconds(150)) { EasingFunction = ease });
-            nt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(y, 0, TimeSpan.FromMilliseconds(150)) { EasingFunction = ease });
-        }
-        // Grupas: ievilkta starp vienas grupas cilnēm – pievienojas; izvilkta ārā – atstāj grupu
-        var i = Tabs.IndexOf(t);
-        var left = i > 0 ? Tabs[i - 1] : null;
-        var right = i < Tabs.Count - 1 ? Tabs[i + 1] : null;
-        if (left?.Group != null && left.Group == right?.Group) t.Group = left.Group;
-        else if (t.Group != null && left?.Group != t.Group && right?.Group != t.Group) t.Group = null;
-        UpdateGroups();
-        UpdateTabWidth();
-        LayoutPages();
-        // Ievilkta cita loga ciļņu joslā – pārvieto uz to logu; izvilkta ārpus loga – atver jaunā logā
-        var pt = e.GetPosition(this);
-        if (DropOnOtherWindow(t, PointToScreen(pt))) return;
-        if (Tabs.Count > 1 && !t.Secret && (pt.Y > ActualHeight + 30 || pt.Y < -60 || pt.X < -60 || pt.X > ActualWidth + 60))
-        {
-            var s = PointToScreen(pt);
-            var dpi = VisualTreeHelper.GetDpi(this);
-            MoveToNewWindow(t, new Point(s.X / dpi.DpiScaleX - 120, s.Y / dpi.DpiScaleY - 20));
-        }
-    }
-
     void CloseTab_Click(object sender, RoutedEventArgs e)
     {
         if (((FrameworkElement)sender).DataContext is BrowserTab t) CloseTab(t);
@@ -726,7 +624,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         BackBtn.ToolTip = L.T("Atpakaļ") + " (Alt+←)";
         FwdBtn.ToolTip = L.T("Uz priekšu") + " (Alt+→)";
         ReloadBtn.ToolTip = L.T("Pārlādēt") + " (F5)";
-        NewTabBtn.ToolTip = L.T("Jauna cilne") + " (Ctrl+T)\n" + L.T("Turi 3 sekundes – slepenais režīms");
+        NewTabBtn.ToolTip = L.T("Jauna cilne") + " (Ctrl+T)";
         SecretChipText.Text = L.T("Slepenais");
         SecretExitBtn.ToolTip = L.T("Iziet no slepenā režīma");
         IncognitoChipText.Text = L.T("Inkognito");

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>Brauzer</AssemblyName>
     <RootNamespace>Brauzer</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <Product>Brauzer</Product>
     <Company>JKapps</Company>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

@@ -18,6 +18,7 @@ public partial class MainWindow
 
         MI(m, L.T("Lasi man priekšā"), "", () => ReadAloud(t!), page);
         MI(m, t?.ReaderUrl.Length > 0 ? L.T("Aizvērt lasīšanas režīmu") : L.T("Lasīšanas režīms"), "", () => ToggleReader(t!), page);
+        MI(m, L.T("Bloķēt elementu"), "\uEA18", StartPicker, page);
         MI(m, L.T("Uzdevumu pārvaldnieks"), "", OpenTaskManager, keys: "Shift+Esc");
 
         var watched = page && Store.IsWatched(t!.Url);
@@ -64,8 +65,8 @@ public partial class MainWindow
         var hasPage = t?.Web.CoreWebView2 != null && !t.IsInternal && !IsBlank(t.Url);
 
         HoldForSecret(MI(m, L.T("Jauna cilne"), "", () => OpenTab("", IncognitoWindow), keys: "Ctrl+T"));
-        if (!IncognitoWindow)
-            MI(m, secret ? L.T("Iziet no slepenā režīma") : L.T("Slepenais režīms"), "\uE72E", () => SetSecret(!secret, animate: true), keys: L.T("turēt +"));
+        // Parastajā režīmā nekas neliecina, ka slepenais režīms eksistē (atver, turot "+" vai "Jauna cilne" 3 s)
+        if (secret) MI(m, L.T("Iziet no slepenā režīma"), "\uE72E", () => SetSecret(false, animate: true));
         MI(m, L.T("Jauna inkognito cilne"), "", () => OpenTab("", incognito: true), keys: "Ctrl+Shift+N");
         MI(m, L.T("Jauns logs"), "", () => App.NewWindow(), keys: "Ctrl+N");
         MI(m, L.T("Jauns inkognito logs"), "", () => App.NewWindow(incognito: true));
@@ -101,14 +102,14 @@ public partial class MainWindow
     {
         foreach (var f in Store.Folders(folder))
         {
-            var sub = Sub(parent, f.Name, f.Glyph.Length > 0 ? f.Glyph : "");
+            var sub = Sub(parent, f.Label, f.Glyph.Length > 0 ? f.Glyph : "");
             if (f.Color.Length > 0) try { sub.Foreground = BookmarkColors.Brush(f.Color); } catch { }
             if (depth < 4) FillBookmarksMenu(sub, f.Id, depth + 1);
             if (sub.Items.Count == 0) MI(sub, L.T("(tukša)"), "", () => { }, false);
         }
         foreach (var b in Store.BookmarksIn(folder).Take(40))
         {
-            var mi = MI(parent, Short(b.Title.Length > 0 ? b.Title : b.Url, 50), "", () => Navigate(b.Url));
+            var mi = MI(parent, Short(b.Name, 50), "", () => Navigate(b.Url));
             if (BrowserTab.ToImage(b.Icon) is { } img) mi.Icon = new System.Windows.Controls.Image { Source = img, Width = 16, Height = 16 };
         }
     }

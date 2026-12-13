@@ -66,82 +66,182 @@ public static class Importer
         return map;
     }
 
-    /// <summary>Importē (vai sinhronizē) avotu. Atgriež (grāmatzīmes, vēstures ieraksti).</summary>
-    public static (int Bookmarks, int History) Run(Source src, bool history)
+    /// <summary>Avota pārlūka grāmatzīme vai mape (Url == null – mape)</summary>
+    public record Node(string Guid, string Title, string? Url, List<Node> Children);
+
+    /// <summary>Importa / sinhronizācijas rezultāts</summary>
+    public class Result
+    {
+        public string Browser = "";
+        public string Key = "";
+        public List<string> Added = new();
+        /// <summary>Avotā izdzēsti ieraksti, kas Brauzer vēl ir (jautā lietotājam, vai noņemt)</summary>
+        public List<Store.MapEntry> Gone = new();
+        public int History;
+        public bool First;
+    }
+
+    /// <summary>
+    /// Importē vai sinhronizē. Pirmo reizi – viss tiek pievienots (mapē vai joslā, pēc izvēles).
+    /// Vēlāk – Brauzer sakārtojums netiek aiztikts: pievieno tikai jaunos ierakstus, atjauno avotā pārdēvētos
+    /// (ja Brauzer nosaukums nav mainīts), un atgriež avotā izdzēstos, lai lietotājs izlemj.
+    /// </summary>
+    public static Result Run(Source src, bool bookmarks, bool history, string mode)
     {
         var S = App.S;
         var imp = S.Imports.FirstOrDefault(i => i.Profile.Equals(src.Profile, StringComparison.OrdinalIgnoreCase));
-        long folder;
-        if (imp != null && Store.FolderExists(imp.Folder)) { folder = imp.Folder; Store.ClearFolder(folder); }
-        else folder = Store.AddFolder(src.Name);
-        var tree = new HashSet<long> { folder };
-        int bm = 0, hi = 0;
+        var key = src.Profile.ToLowerInvariant();
+        var res = new Result { Browser = src.Name, Key = key, First = imp == null };
         Store.Batch(() =>
         {
-            bm = src.Firefox ? FirefoxBookmarks(src.Profile, folder, tree) : ChromiumBookmarks(src.Profile, folder, tree);
-            if (history) hi = src.Firefox ? FirefoxHistory(src.Profile) : ChromiumHistory(src.Profile);
+            if (bookmarks)
+            {
+                var roots = src.Firefox ? FirefoxTree(src.Profile) : ChromiumTree(src.Profile);
+                var map = Store.ImportMap(key);
+                long root;
+                if (mode == "bar") root = 0;
+                else if (map.TryGetValue("__root__", out var rm) && long.TryParse(rm.Local, out var rid) && Store.FolderExists(rid)) root = rid;
+                else if (imp != null && imp.Folder > 0 && Store.FolderExists(imp.Folder)) root = imp.Folder;
+                else root = Store.AddFolder(src.Name);
+                if (mode != "bar") Store.SetMap(key, new Store.MapEntry("__root__", "folder", root.ToString(), src.Name));
+                if (imp != null) imp.Folder = root;
+                var seen = new HashSet<string> { "__root__" };
+                var quiet = map.Count == 0; // pirmā reize – nav ko paziņot pa vienam
+                foreach (var n in roots) Apply(key, n, root, map, seen, res, quiet);
+                foreach (var m in map.Values)
+                {
+                    if (seen.Contains(m.Guid)) continue;
+                    var exists = m.Kind == "folder" ? long.TryParse(m.Local, out var fid) && Store.FolderExists(fid) : Store.IsBookmarked(m.Local);
+                    if (exists) res.Gone.Add(m); else Store.DeleteMap(key, m.Guid);
+                }
+                if (res.First) res.Added.Clear();
+            }
+            if (history) res.History = src.Firefox ? FirefoxHistory(src.Profile) : ChromiumHistory(src.Profile);
         });
         if (imp == null) S.Imports.Add(imp = new BrowserImport { Browser = src.Name, Profile = src.Profile });
-        imp.Folder = folder; imp.History = history; imp.Last = DateTime.Now;
+        imp.History = history; imp.Bookmarks = bookmarks; imp.Mode = mode; imp.Last = DateTime.Now;
+        if (mode == "bar") imp.Folder = 0;
+        else if (Store.ImportMap(key).TryGetValue("__root__", out var r2) && long.TryParse(r2.Local, out var rf)) imp.Folder = rf;
         S.Save();
-        return (bm, hi);
+        return res;
     }
+
+    static void Apply(string key, Node n, long parent, Dictionary<string, Store.MapEntry> map, HashSet<string> seen, Result res, bool quiet)
+    {
+        seen.Add(n.Guid);
+        if (n.Url == null)
+        {
+            long id;
+            if (map.TryGetValue(n.Guid, out var m))
+            {
+                // lietotājs mapi izdzēsa – neatjauno
+                if (!long.TryParse(m.Local, out id) || Store.GetFolder(id) is not { } f) { foreach (var c in Flatten(n)) seen.Add(c.Guid); return; }
+                if (n.Title != m.Title && (f.Name == m.Title || f.Name.Length == 0 && f.Orig == m.Title)) Store.UpdateFolder(id, n.Title, f.Glyph, f.Color);
+            }
+            else
+            {
+                // agrāk importēta (bez sasaistes) vai lietotāja mape ar tādu pašu nosaukumu – izmanto to
+                id = Store.FindFolder(parent, n.Title) is { } ex && !map.Values.Any(x => x.Kind == "folder" && x.Local == ex.ToString()) ? ex : Store.AddFolder(n.Title, parent);
+            }
+            Store.SetMap(key, new Store.MapEntry(n.Guid, "folder", id.ToString(), n.Title));
+            map[n.Guid] = new Store.MapEntry(n.Guid, "folder", id.ToString(), n.Title);
+            foreach (var c in n.Children) Apply(key, c, id, map, seen, res, quiet);
+            return;
+        }
+        var url = n.Url;
+        if (map.TryGetValue(n.Guid, out var bm))
+        {
+            var local = Store.GetBookmark(bm.Local);
+            if (local == null) return; // lietotājs izdzēsa – neatjauno
+            if (bm.Local != url && !Store.IsBookmarked(url)) { Store.SetBookmarkUrl(bm.Local, url); local = Store.GetBookmark(url) ?? local; }
+            if (n.Title != bm.Title && local.Title == bm.Title) Store.RenameBookmark(local.Url, n.Title);
+            Store.SetMap(key, new Store.MapEntry(n.Guid, "bm", local.Url, n.Title));
+            return;
+        }
+        if (!Store.IsBookmarked(url))
+        {
+            Store.AddBookmark(url, n.Title, null, parent);
+            if (!quiet) res.Added.Add(n.Title.Length > 0 ? n.Title : url);
+        }
+        Store.SetMap(key, new Store.MapEntry(n.Guid, "bm", url, n.Title));
+    }
+
+    static IEnumerable<Node> Flatten(Node n) => new[] { n }.Concat(n.Children.SelectMany(Flatten));
+
+    /// <summary>Lietotājs piekrita: noņem avotā izdzēstos</summary>
+    public static void RemoveGone(Result r)
+    {
+        foreach (var m in r.Gone)
+        {
+            if (m.Kind == "bm") Store.DeleteBookmark(m.Local);
+            else if (long.TryParse(m.Local, out var id)) Store.DeleteFolder(id);
+            Store.DeleteMap(r.Key, m.Guid);
+        }
+    }
+
+    /// <summary>Lietotājs atteicās: Brauzer tos patur kā savus (vairs nejautās)</summary>
+    public static void KeepGone(Result r) { foreach (var m in r.Gone) Store.DeleteMap(r.Key, m.Guid); }
 
     /// <summary>Sinhronizē visus iepriekš importētos pārlūkus</summary>
-    public static int SyncAll()
+    public static List<Result> SyncAll()
     {
-        var n = 0;
+        var list = new List<Result>();
+        var sources = Find();
         foreach (var imp in App.S.Imports.ToList())
         {
-            var src = Find().FirstOrDefault(s => s.Profile.Equals(imp.Profile, StringComparison.OrdinalIgnoreCase));
+            var src = sources.FirstOrDefault(s => s.Profile.Equals(imp.Profile, StringComparison.OrdinalIgnoreCase));
             if (src == null) continue;
-            try { Run(src, imp.History); n++; } catch (Exception ex) { App.Log(ex); }
+            try { list.Add(Run(src, imp.Bookmarks, imp.History, imp.Mode)); } catch (Exception ex) { App.Log(ex); }
         }
-        return n;
+        return list;
     }
 
-    // Grāmatzīme, kas jau ir citur Brauzer grāmatzīmēs (lietotāja paša), netiek pārvietota
-    static bool Add(string url, string title, long folder, HashSet<long> tree)
-    {
-        if (string.IsNullOrWhiteSpace(url) || !(url.StartsWith("http") || url.StartsWith("file:"))) return false;
-        var at = Store.BookmarkFolder(url);
-        if (at != null && !tree.Contains(at.Value)) return false;
-        Store.AddBookmark(url, title, null, folder);
-        return true;
-    }
+    static bool Usable(string url) => url.StartsWith("http", StringComparison.OrdinalIgnoreCase) || url.StartsWith("file:", StringComparison.OrdinalIgnoreCase);
 
     // ---------- Chromium ----------
 
-    static int ChromiumBookmarks(string profile, long folder, HashSet<long> tree)
+    static List<Node> ChromiumTree(string profile)
     {
         var f = Path.Combine(profile, "Bookmarks");
-        if (!File.Exists(f)) return 0;
+        var res = new List<Node>();
+        if (!File.Exists(f)) return res;
         using var doc = JsonDocument.Parse(File.ReadAllText(f));
-        var n = 0;
-        void Node(JsonElement e, long parent)
+        Node? Conv(JsonElement e, string path)
         {
-            if (e.ValueKind != JsonValueKind.Object) return;
+            if (e.ValueKind != JsonValueKind.Object) return null;
             var type = e.TryGetProperty("type", out var t) ? t.GetString() : null;
             var name = e.TryGetProperty("name", out var nm) ? nm.GetString() ?? "" : "";
-            if (type == "url") { if (Add(e.GetProperty("url").GetString() ?? "", name, parent, tree)) n++; }
-            else if (type == "folder" && e.TryGetProperty("children", out var ch))
+            var guid = e.TryGetProperty("guid", out var g) && g.GetString() is { Length: > 0 } gs ? gs : e.TryGetProperty("id", out var id) ? "id:" + id.GetString() : path + "/" + name;
+            if (type == "url")
             {
-                if (name.Contains("Trash", StringComparison.OrdinalIgnoreCase)) return;
-                var id = Store.AddFolder(name.Length > 0 ? name : "…", parent);
-                tree.Add(id);
-                foreach (var c in ch.EnumerateArray()) Node(c, id);
+                var url = e.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "";
+                return Usable(url) ? new Node(guid, name, url, new()) : null;
             }
+            if (type != "folder" || !e.TryGetProperty("children", out var ch)) return null;
+            if (name.Contains("Trash", StringComparison.OrdinalIgnoreCase) || name.Equals("trash", StringComparison.OrdinalIgnoreCase)) return null;
+            var kids = ch.EnumerateArray().Select((c, i) => Conv(c, path + "/" + name)).Where(x => x != null).Cast<Node>().ToList();
+            return new Node(guid, name.Length > 0 ? name : "…", null, kids);
         }
         var roots = doc.RootElement.GetProperty("roots");
         foreach (var r in roots.EnumerateObject())
         {
             if (r.Name is "sync_transaction_version" or "trash") continue;
             var v = r.Value;
-            if (r.Name == "bookmark_bar" && v.TryGetProperty("children", out var bar)) { foreach (var c in bar.EnumerateArray()) Node(c, folder); }
-            else if (v.TryGetProperty("type", out _)) { if (v.TryGetProperty("children", out var ch) && ch.GetArrayLength() > 0) Node(v, folder); }
-            else if (v.ValueKind == JsonValueKind.Object) foreach (var x in v.EnumerateObject()) Node(x.Value, folder); // Opera: custom_root
+            if (r.Name == "bookmark_bar")
+            {
+                // joslas saturs – tieši importa vietā
+                if (v.TryGetProperty("children", out var bar))
+                    res.AddRange(bar.EnumerateArray().Select(c => Conv(c, "bar")).Where(x => x != null).Cast<Node>());
+            }
+            else if (v.TryGetProperty("type", out _))
+            {
+                if (Conv(v, "") is { } n && n.Children.Count > 0) res.Add(n);
+            }
+            else if (v.ValueKind == JsonValueKind.Object) // Opera: custom_root
+                foreach (var x in v.EnumerateObject())
+                    if (!x.Name.Contains("trash", StringComparison.OrdinalIgnoreCase) && Conv(x.Value, x.Name) is { } n && (n.Url != null || n.Children.Count > 0)) res.Add(n);
         }
-        return n;
+        return res;
     }
 
     /// <summary>Pārlūka datubāze var būt slēgta (pārlūks atvērts) – strādā ar kopiju</summary>
@@ -189,38 +289,38 @@ public static class Importer
 
     // ---------- Firefox ----------
 
-    static int FirefoxBookmarks(string profile, long folder, HashSet<long> tree)
+    static List<Node> FirefoxTree(string profile)
     {
         var copy = CopyDb(Path.Combine(profile, "places.sqlite"));
-        if (copy == null) return 0;
-        var n = 0;
+        var res = new List<Node>();
+        if (copy == null) return res;
         try
         {
             using var c = new SqliteConnection("Data Source=" + copy + ";Mode=ReadOnly;Pooling=False");
             c.Open();
             using var cmd = c.CreateCommand();
-            cmd.CommandText = "SELECT b.id, b.type, b.parent, COALESCE(b.title, ''), COALESCE(p.url, '') FROM moz_bookmarks b LEFT JOIN moz_places p ON p.id = b.fk ORDER BY b.parent, b.position";
-            var items = new List<(long Id, int Type, long Parent, string Title, string Url)>();
-            using (var r = cmd.ExecuteReader()) while (r.Read()) items.Add((r.GetInt64(0), r.GetInt32(1), r.GetInt64(2), r.GetString(3), r.GetString(4)));
+            cmd.CommandText = "SELECT b.id, b.type, b.parent, COALESCE(b.title, ''), COALESCE(p.url, ''), COALESCE(b.guid, '') FROM moz_bookmarks b LEFT JOIN moz_places p ON p.id = b.fk ORDER BY b.parent, b.position";
+            var items = new List<(long Id, int Type, long Parent, string Title, string Url, string Guid)>();
+            using (var r = cmd.ExecuteReader()) while (r.Read()) items.Add((r.GetInt64(0), r.GetInt32(1), r.GetInt64(2), r.GetString(3), r.GetString(4), r.GetString(5)));
             var byParent = items.ToLookup(i => i.Parent);
-            void Walk(long ffParent, long target)
+            List<Node> Kids(long parent) => byParent[parent].Select(i =>
+                i.Type == 1 ? (Usable(i.Url) ? new Node(i.Guid.Length > 0 ? i.Guid : "ff:" + i.Id, i.Title, i.Url, new()) : null)
+                : i.Type == 2 ? new Node(i.Guid.Length > 0 ? i.Guid : "ff:" + i.Id, i.Title.Length > 0 ? i.Title : "…", null, Kids(i.Id)) : null)
+                .Where(n => n != null).Cast<Node>().ToList();
+            // Firefox saknes: rīkjosla – tieši importa vietā; izvēlne, citas, mobilās – kā mapes
+            foreach (var root in byParent[1])
             {
-                foreach (var i in byParent[ffParent])
+                var kids = Kids(root.Id);
+                if (root.Title == "toolbar" || root.Guid == "toolbar_____") res.AddRange(kids);
+                else if (kids.Count > 0)
                 {
-                    if (i.Type == 1) { if (Add(i.Url, i.Title, target, tree)) n++; }
-                    else if (i.Type == 2)
-                    {
-                        // Firefox saknes (rīkjosla, izvēlne, citas) – rīkjoslas saturs tieši importa mapē
-                        var into = ffParent == 1 && i.Title == "toolbar" ? target : Store.AddFolder(i.Title.Length > 0 ? i.Title : "…", target);
-                        tree.Add(into);
-                        Walk(i.Id, into);
-                    }
+                    var name = root.Guid switch { "menu________" => "Bookmarks Menu", "unfiled_____" => "Other Bookmarks", "mobile______" => "Mobile Bookmarks", _ => root.Title };
+                    res.Add(new Node(root.Guid.Length > 0 ? root.Guid : "ff:" + root.Id, name, null, kids));
                 }
             }
-            Walk(1, folder);
         }
         finally { Cleanup(copy); }
-        return n;
+        return res;
     }
 
     static int FirefoxHistory(string profile)

@@ -187,22 +187,6 @@ public partial class MainWindow
         UpdateGroups(); UpdateTabWidth();
     }
 
-    void GroupChip_Click(object sender, MouseButtonEventArgs e)
-    {
-        if (((FrameworkElement)sender).DataContext is not BrowserTab { Group: { } g } t) return;
-        e.Handled = true;
-        g.Collapsed = !g.Collapsed;
-        // Sakļaujot aktīvo cilni, pārslēdzas uz cilni ārpus grupas
-        if (g.Collapsed && cur?.Group == g)
-        {
-            var other = Tabs.FirstOrDefault(x => x.Group != g);
-            if (other != null) Activate(other);
-            else g.Collapsed = false;
-        }
-        foreach (var x in Tabs.Where(x => x.Group == g)) x.Group = g; // atjauno Hidden
-        UpdateTabWidth();
-    }
-
     void GroupChip_RightClick(object sender, MouseButtonEventArgs e)
     {
         if (((FrameworkElement)sender).DataContext is not BrowserTab { Group: { } g }) return;
@@ -217,7 +201,7 @@ public partial class MainWindow
             mi.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c));
             mi.MinWidth = 0;
         }
-        MI(m, g.Collapsed ? L.T("Izvērst grupu") : L.T("Sakļaut grupu"), "", () => GroupChip_Click(sender, e));
+        MI(m, g.Collapsed ? L.T("Izvērst grupu") : L.T("Sakļaut grupu"), "", () => ToggleGroup(g));
         Sep(m);
         MI(m, L.T("Atgrupēt"), "", () => { foreach (var x in Tabs.Where(x => x.Group == g).ToList()) x.Group = null; g.Collapsed = false; UpdateGroups(); UpdateTabWidth(); });
         MI(m, L.T("Pārvietot grupu uz jaunu logu"), "", () =>

@@ -51,9 +51,10 @@ public partial class MainWindow
             await cw.AddScriptToExecuteOnDocumentCreatedAsync("if(!window.__bzOff||!window.__bzOff['" + id + "'])" + "{" + js + "}");
         }
         await UpdateOffScriptAsync(t);
+        await UpdateHideScriptAsync(t);
         await Add(CookieScript, "cookies");
         await Add(OverlayScript, "popups");
-        if (!t.Private) await Add(PasswordScript, "passwords");
+        if (!t.Incognito) await Add(PasswordScript, "passwords"); // slepenajā režīmā – sava paroļu glabātuve
         await Add(MediaScript, "media");
         if ((eyeScript ??= ReadScript("pweye.js")) is { } eye) await cw.AddScriptToExecuteOnDocumentCreatedAsync(eye);
         if ((fixScript ??= ReadScript("sitefix.js")) is { } fix) await cw.AddScriptToExecuteOnDocumentCreatedAsync(fix);
@@ -89,6 +90,7 @@ public partial class MainWindow
             var r = doc.RootElement;
             if (r.TryGetProperty("pw", out var pw)) { OnPasswordMessage(t, e.Source, pw.GetString() ?? ""); return; }
             var kind = r.TryGetProperty("t", out var k) ? k.GetString() : null;
+            if (kind is "pick" or "pickx") { OnPickMessage(t, r, kind); return; }
             if (kind == "media" && r.TryGetProperty("d", out var d))
             {
                 var url = d.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "";
@@ -214,7 +216,8 @@ public partial class MainWindow
 
     void OnPasswordMessage(BrowserTab t, string source, string data)
     {
-        if (t.Private || !Uri.TryCreate(source, UriKind.Absolute, out var origin)) return;
+        if (t.Incognito || !Uri.TryCreate(source, UriKind.Absolute, out var origin)) return;
+        var sec = t.Secret;
         if (origin.Scheme != "https" && origin.Host != "localhost") return;
         var host = origin.Host;
         using var doc = JsonDocument.Parse(data);
@@ -227,11 +230,11 @@ public partial class MainWindow
                 var pass = (o.TryGetProperty("p", out var p) ? p.GetString() ?? "" : "");
                 if (user.Length > 200) user = user[..200];
                 if (pass.Length == 0 || pass.Length > 500) return;
-                if (Store.PasswordsFor(host).Any(c => c.User == user && c.Pass == pass)) return;
-                ShowSavePrompt(host, user, pass);
+                if (Store.PasswordsFor(host, sec).Any(c => c.User == user && c.Pass == pass)) return;
+                ShowSavePrompt(host, user, pass, sec);
                 break;
             case "need":
-                var creds = Store.PasswordsFor(host);
+                var creds = Store.PasswordsFor(host, sec);
                 if (creds.Count == 1) FillPassword(t, creds[0]);
                 else if (creds.Count > 1)
                 {
@@ -287,10 +290,10 @@ public partial class MainWindow
         promptTimer.Start();
     }
 
-    void ShowSavePrompt(string host, string user, string pass) =>
+    void ShowSavePrompt(string host, string user, string pass, bool sec) =>
         ShowBar("\uE8D7", L.T("Saglabāt paroli?"), (user.Length > 0 ? user + " · " : "") + host,
             (L.T("Nē"), false, () => { }),
-            (L.T("Saglabāt"), true, () => { Store.SavePassword(host, user, pass); Toast(L.T("Parole saglabāta")); if (panelKind == "passwords") RefreshPanel(); }));
+            (L.T("Saglabāt"), true, () => { Store.SavePassword(host, user, pass, sec); Toast(L.T("Parole saglabāta")); if (panelKind == "passwords") RefreshPanel(); }));
 
     Button PromptButton(string text, bool primary)
     {
@@ -407,11 +410,11 @@ public partial class MainWindow
                 break;
             case "bookmarks":
                 foreach (var b in Store.Bookmarks(q))
-                    items.Add(new PanelItem { Glyph = "", Title = b.Title.Length > 0 ? b.Title : b.Url, Sub = HostOf(b.Url), Url = b.Url, Data = b });
+                    items.Add(new PanelItem { Glyph = "", Title = b.Name, Sub = HostOf(b.Url), Url = b.Url, Data = b });
                 if (items.Count == 0) items.Add(new PanelItem { Title = L.T("Grāmatzīmju vēl nav. Spied ☆ adreses joslā vai Ctrl+D.") });
                 break;
             case "passwords":
-                foreach (var c in Store.AllPasswords(q))
+                foreach (var c in Store.AllPasswords(q, secret))
                     items.Add(new PanelItem { Glyph = "", Title = c.Host, Sub = c.User.Length > 0 ? c.User : L.T("(bez lietotājvārda)"), Data = c });
                 if (items.Count == 0) items.Add(new PanelItem { Title = L.T("Saglabātu paroļu nav.\nTās tiek piedāvātas saglabāt, kad piesakies vietnē.").Replace("\n", " ") });
                 break;
@@ -475,13 +478,14 @@ public partial class MainWindow
         Add(L.T("Dzēst"), "", () =>
         {
             if (MessageBox.Show(this, L.T("Dzēst paroli vietnei {0}?", c.Host), "Brauzer", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-            Store.DeletePassword(c.Host, c.User); RefreshPanel();
+            Store.DeletePassword(c.Host, c.User, c.Secret); RefreshPanel();
         });
         m.IsOpen = true;
     }
 
     /// <summary>Teksta ievades logs Brauzer stilā (bez Windows rāmja, tēmas krāsās).</summary>
-    internal string? Prompt(string title, string value)
+    /// <returns>null – atcelts; "" – apstiprināts tukšs</returns>
+    internal string? Prompt(string title, string value, string hint = "")
     {
         var w = new Window
         {
@@ -497,6 +501,7 @@ public partial class MainWindow
         p.Children.Add(UI.Text(title, 15, "Text", FontWeights.SemiBold, margin: new Thickness(0, 0, 0, 12)));
         var tb = UI.Input(value);
         p.Children.Add(tb);
+        if (hint.Length > 0) p.Children.Add(UI.Text(hint, 12, "Dim", wrap: true, margin: new Thickness(0, 8, 0, 0)));
         string? res = null;
         var ok = UI.Button(L.T("Saglabāt"), () => { res = tb.Text.Trim(); w.Close(); }, "AccentBtn");
         ok.IsDefault = true;
@@ -511,7 +516,7 @@ public partial class MainWindow
         w.Content = card;
         w.Loaded += (_, _) => { tb.Focus(); tb.SelectAll(); };
         w.ShowDialog();
-        return string.IsNullOrEmpty(res) ? null : res;
+        return res;
     }
 
     // ================================================================

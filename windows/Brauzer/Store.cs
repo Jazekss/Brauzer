@@ -6,11 +6,18 @@ using Microsoft.Data.Sqlite;
 namespace Brauzer;
 
 public record HistoryItem(string Url, string Title, long Last, int Visits);
-public record Bookmark(string Url, string Title, long Ts, long Folder = 0, double Pos = 0, byte[]? Icon = null);
-public record BmFolder(long Id, string Name, long Parent, double Pos, string Glyph, string Color);
+public record Bookmark(string Url, string Title, long Ts, long Folder = 0, double Pos = 0, byte[]? Icon = null, string Orig = "")
+{
+    /// <summary>Rādāmais nosaukums: pārdēvētais, ja tukšs – sākotnējais (piem. importētais), citādi adrese</summary>
+    public string Name => Title.Length > 0 ? Title : Orig.Length > 0 ? Orig : Url;
+}
+public record BmFolder(long Id, string Name, long Parent, double Pos, string Glyph, string Color, string Orig = "")
+{
+    public string Label => Name.Length > 0 ? Name : Orig.Length > 0 ? Orig : "…";
+}
 public record DownloadItem(long Id, string Url, string Path, long Size, long Started, long Ended, int State);
 public record Watch(string Url, string Title, string Hash, long Checked, bool Changed);
-public record Credential(string Host, string User, string Pass);
+public record Credential(string Host, string User, string Pass, bool Secret = false);
 
 /// <summary>
 /// Vēsture, grāmatzīmes un paroles: %LOCALAPPDATA%\JKapps\Brauzer\brauzer.db (SQLite).
@@ -37,6 +44,7 @@ public static class Store
                    CREATE INDEX IF NOT EXISTS history_last ON history(last);
                    CREATE TABLE IF NOT EXISTS bookmarks(url TEXT PRIMARY KEY, title TEXT, ts INTEGER);
                    CREATE TABLE IF NOT EXISTS passwords(host TEXT, user TEXT, enc BLOB, ts INTEGER, PRIMARY KEY(host, user));
+                   CREATE TABLE IF NOT EXISTS secret_passwords(host TEXT, user TEXT, enc BLOB, ts INTEGER, PRIMARY KEY(host, user));
                    CREATE TABLE IF NOT EXISTS folders(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, parent INTEGER DEFAULT 0, pos REAL DEFAULT 0, glyph TEXT DEFAULT '', color TEXT DEFAULT '');
                    CREATE TABLE IF NOT EXISTS downloads(id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT, path TEXT, size INTEGER, started INTEGER, ended INTEGER, state INTEGER);
                    CREATE TABLE IF NOT EXISTS watches(url TEXT PRIMARY KEY, title TEXT, hash TEXT, checked INTEGER, changed INTEGER DEFAULT 0);");
@@ -45,6 +53,9 @@ public static class Store
             if (!cols.Contains("folder")) Exec("ALTER TABLE bookmarks ADD COLUMN folder INTEGER DEFAULT 0");
             if (!cols.Contains("pos")) Exec("ALTER TABLE bookmarks ADD COLUMN pos REAL DEFAULT 0");
             if (!cols.Contains("icon")) Exec("ALTER TABLE bookmarks ADD COLUMN icon BLOB");
+            if (!cols.Contains("orig")) Exec("ALTER TABLE bookmarks ADD COLUMN orig TEXT DEFAULT ''");
+            if (!Query("PRAGMA table_info(folders)", r => r.GetString(1)).Contains("orig")) Exec("ALTER TABLE folders ADD COLUMN orig TEXT DEFAULT ''");
+            Exec("CREATE TABLE IF NOT EXISTS import_map(imp TEXT, guid TEXT, kind TEXT, local TEXT, title TEXT, PRIMARY KEY(imp, guid))");
             Exec("DELETE FROM history WHERE last < $t", ("$t", Now() - HistoryDays * 86400_000L));
             return db;
         }
@@ -140,20 +151,27 @@ public static class Store
         Query("SELECT 1 FROM bookmarks WHERE url = $u", r => 1, ("$u", url)).Count > 0;
 
     static Bookmark MapBm(SqliteDataReader r) => new(r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt64(2),
-        r.IsDBNull(3) ? 0 : r.GetInt64(3), r.IsDBNull(4) ? 0 : r.GetDouble(4), r.IsDBNull(5) ? null : (byte[])r[5]);
-    const string BmCols = "url, title, ts, folder, pos, icon";
+        r.IsDBNull(3) ? 0 : r.GetInt64(3), r.IsDBNull(4) ? 0 : r.GetDouble(4), r.IsDBNull(5) ? null : (byte[])r[5], r.IsDBNull(6) ? "" : r.GetString(6));
+    const string BmCols = "url, title, ts, folder, pos, icon, orig";
 
     public static void AddBookmark(string url, string title, byte[]? icon = null, long folder = 0)
     {
         var pos = Query("SELECT COALESCE(MAX(pos), 0) FROM bookmarks WHERE folder = $f", r => r.GetDouble(0), ("$f", folder))[0] + 1;
-        Exec("INSERT OR REPLACE INTO bookmarks(url, title, ts, folder, pos, icon) VALUES($u, $t, $n, $f, $p, $i)",
+        Exec("INSERT OR REPLACE INTO bookmarks(url, title, ts, folder, pos, icon, orig) VALUES($u, $t, $n, $f, $p, $i, $t)",
             ("$u", url), ("$t", title), ("$n", Now()), ("$f", folder), ("$p", pos), ("$i", icon));
     }
 
     public static void SetBookmarkIcon(string url, byte[] icon) => Exec("UPDATE bookmarks SET icon = $i WHERE url = $u", ("$u", url), ("$i", icon));
 
+    /// <summary>Pārdēvē. Tukšs nosaukums – joslā tikai ikona, bet sākotnējais nosaukums saglabājas (orig).</summary>
     public static void RenameBookmark(string url, string title) =>
-        Exec("UPDATE bookmarks SET title = $t WHERE url = $u", ("$u", url), ("$t", title));
+        Exec("UPDATE bookmarks SET orig = CASE WHEN orig IS NULL OR orig = '' THEN title ELSE orig END, title = $t WHERE url = $u", ("$u", url), ("$t", title));
+
+    public static void SetBookmarkUrl(string oldUrl, string newUrl) =>
+        Exec("UPDATE OR IGNORE bookmarks SET url = $n WHERE url = $o", ("$o", oldUrl), ("$n", newUrl));
+
+    public static Bookmark? GetBookmark(string url) =>
+        Query("SELECT " + BmCols + " FROM bookmarks WHERE url = $u", MapBm, ("$u", url)).FirstOrDefault();
 
     public static void DeleteBookmark(string url) => Exec("DELETE FROM bookmarks WHERE url = $u", ("$u", url));
 
@@ -168,23 +186,31 @@ public static class Store
         Query("SELECT " + BmCols + " FROM bookmarks WHERE folder = $f ORDER BY pos, ts", MapBm, ("$f", folder));
 
     public static List<BmFolder> Folders(long parent) =>
-        Query("SELECT id, name, parent, pos, glyph, color FROM folders WHERE parent = $p ORDER BY pos, id",
-            r => new BmFolder(r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.GetDouble(3), r.GetString(4), r.GetString(5)), ("$p", parent));
+        Query("SELECT " + FCols + " FROM folders WHERE parent = $p ORDER BY pos, id", MapF, ("$p", parent));
+
+    const string FCols = "id, name, parent, pos, glyph, color, orig";
+    static BmFolder MapF(SqliteDataReader r) => new(r.GetInt64(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt64(2), r.GetDouble(3),
+        r.IsDBNull(4) ? "" : r.GetString(4), r.IsDBNull(5) ? "" : r.GetString(5), r.IsDBNull(6) ? "" : r.GetString(6));
+
+    public static BmFolder? GetFolder(long id) => Query("SELECT " + FCols + " FROM folders WHERE id = $i", MapF, ("$i", id)).FirstOrDefault();
+
+    /// <summary>Apakšmape ar šādu nosaukumu (importa sasaistei ar agrāk importēto)</summary>
+    public static long? FindFolder(long parent, string name) =>
+        Query("SELECT id FROM folders WHERE parent = $p AND (name = $n OR orig = $n) ORDER BY id", r => r.GetInt64(0), ("$p", parent), ("$n", name)).Cast<long?>().FirstOrDefault();
 
     public static List<BmFolder> AllFolders() =>
-        Query("SELECT id, name, parent, pos, glyph, color FROM folders ORDER BY parent, pos, id",
-            r => new BmFolder(r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.GetDouble(3), r.GetString(4), r.GetString(5)));
+        Query("SELECT " + FCols + " FROM folders ORDER BY parent, pos, id", MapF);
 
     public static long AddFolder(string name, long parent = 0)
     {
         var pos = Query("SELECT COALESCE(MAX(pos), 0) FROM (SELECT pos FROM folders WHERE parent = $f UNION ALL SELECT pos FROM bookmarks WHERE folder = $f)",
             r => r.GetDouble(0), ("$f", parent))[0] + 1;
-        Exec("INSERT INTO folders(name, parent, pos, glyph, color) VALUES($n, $p, $o, '', '')", ("$n", name), ("$p", parent), ("$o", pos));
+        Exec("INSERT INTO folders(name, parent, pos, glyph, color, orig) VALUES($n, $p, $o, '', '', $n)", ("$n", name), ("$p", parent), ("$o", pos));
         return Query("SELECT last_insert_rowid()", r => r.GetInt64(0))[0];
     }
 
     public static void UpdateFolder(long id, string name, string glyph, string color) =>
-        Exec("UPDATE folders SET name = $n, glyph = $g, color = $c WHERE id = $i", ("$i", id), ("$n", name), ("$g", glyph), ("$c", color));
+        Exec("UPDATE folders SET orig = CASE WHEN orig IS NULL OR orig = '' THEN name ELSE orig END, name = $n, glyph = $g, color = $c WHERE id = $i", ("$i", id), ("$n", name), ("$g", glyph), ("$c", color));
 
     /// <summary>Dzēš mapi; tās saturs pāriet uz vecākmapi.</summary>
     public static void DeleteFolder(long id)
@@ -267,6 +293,19 @@ public static class Store
         }
     }
 
+    // Importa sasaiste: avota pārlūka ieraksta guid → vietējā grāmatzīme (url) vai mape (id)
+    public record MapEntry(string Guid, string Kind, string Local, string Title);
+
+    public static Dictionary<string, MapEntry> ImportMap(string imp) =>
+        Query("SELECT guid, kind, local, title FROM import_map WHERE imp = $i", r => new MapEntry(r.GetString(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? "" : r.GetString(3)), ("$i", imp))
+            .ToDictionary(m => m.Guid);
+
+    public static void SetMap(string imp, MapEntry m) =>
+        Exec("INSERT OR REPLACE INTO import_map(imp, guid, kind, local, title) VALUES($i, $g, $k, $l, $t)", ("$i", imp), ("$g", m.Guid), ("$k", m.Kind), ("$l", m.Local), ("$t", m.Title));
+
+    public static void DeleteMap(string imp, string guid) => Exec("DELETE FROM import_map WHERE imp = $i AND guid = $g", ("$i", imp), ("$g", guid));
+    public static void ClearMap(string imp) => Exec("DELETE FROM import_map WHERE imp = $i", ("$i", imp));
+
     // ---------- Lejupielādes ----------
 
     public static long AddDownload(string url, string path, long size)
@@ -305,25 +344,28 @@ public static class Store
     static string Dec(byte[] b) => Encoding.UTF8.GetString(ProtectedData.Unprotect(b, Entropy, DataProtectionScope.CurrentUser));
     static readonly byte[] Entropy = Encoding.UTF8.GetBytes("JKapps.Brauzer.pw.v1");
 
-    public static void SavePassword(string host, string user, string pass) =>
-        Exec("INSERT OR REPLACE INTO passwords(host, user, enc, ts) VALUES($h, $u, $e, $n)", ("$h", host), ("$u", user), ("$e", Enc(pass)), ("$n", Now()));
+    // Slepenajam režīmam – sava tabula (parastajā režīmā tās paroles nav redzamas)
+    static string PwTable(bool secret) => secret ? "secret_passwords" : "passwords";
 
-    public static List<Credential> PasswordsFor(string host) => ReadPw("WHERE host = $h", ("$h", host));
-    public static List<Credential> AllPasswords(string q = "") =>
-        ReadPw("WHERE $q = '' OR host LIKE $l OR user LIKE $l", ("$q", q), ("$l", "%" + q + "%"));
+    public static void SavePassword(string host, string user, string pass, bool secret = false) =>
+        Exec("INSERT OR REPLACE INTO " + PwTable(secret) + "(host, user, enc, ts) VALUES($h, $u, $e, $n)", ("$h", host), ("$u", user), ("$e", Enc(pass)), ("$n", Now()));
 
-    static List<Credential> ReadPw(string where, params (string, object?)[] args)
+    public static List<Credential> PasswordsFor(string host, bool secret = false) => ReadPw(secret, "WHERE host = $h", ("$h", host));
+    public static List<Credential> AllPasswords(string q = "", bool secret = false) =>
+        ReadPw(secret, "WHERE $q = '' OR host LIKE $l OR user LIKE $l", ("$q", q), ("$l", "%" + q + "%"));
+
+    static List<Credential> ReadPw(bool secret, string where, params (string, object?)[] args)
     {
-        var rows = Query("SELECT host, user, enc FROM passwords " + where + " ORDER BY host, ts DESC",
+        var rows = Query("SELECT host, user, enc FROM " + PwTable(secret) + " " + where + " ORDER BY host, ts DESC",
             r => (r.GetString(0), r.GetString(1), (byte[])r["enc"]), args);
         var list = new List<Credential>();
         foreach (var (h, u, e) in rows)
         {
-            try { list.Add(new Credential(h, u, Dec(e))); } catch { /* cits lietotājs / bojāts – izlaiž */ }
+            try { list.Add(new Credential(h, u, Dec(e), secret)); } catch { /* cits lietotājs / bojāts – izlaiž */ }
         }
         return list;
     }
 
-    public static void DeletePassword(string host, string user) =>
-        Exec("DELETE FROM passwords WHERE host = $h AND user = $u", ("$h", host), ("$u", user));
+    public static void DeletePassword(string host, string user, bool secret = false) =>
+        Exec("DELETE FROM " + PwTable(secret) + " WHERE host = $h AND user = $u", ("$h", host), ("$u", user));
 }
