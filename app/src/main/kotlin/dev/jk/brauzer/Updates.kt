@@ -15,7 +15,7 @@ import java.net.URL
 object Updates {
     const val REPO = "Jazekss/Brauzer"
     const val PAGE = "https://github.com/$REPO/releases/latest"
-    const val COFFEE_URL = "https://github.com/Jazekss"   // TODO: ieliec savu "Buy me a coffee" saiti
+    const val COFFEE_URL = "https://buymeacoffee.com/jazeknom"
     const val AUTHOR = "Jazekss"
     private const val FIRST_DELAY = 15_000L
     private const val INTERVAL = 12 * 3600_000L
