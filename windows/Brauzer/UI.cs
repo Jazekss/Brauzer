@@ -1,0 +1,166 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace Brauzer;
+
+/// <summary>Īsi palīgi kodā veidotām lapām (iestatījumi, uzdevumu pārvaldnieks, ceļvedis) – visur vienāds izskats.</summary>
+public static class UI
+{
+    public static TextBlock Text(string s, double size = 13, string brush = "Text", FontWeight? weight = null, bool wrap = false, Thickness? margin = null)
+    {
+        var t = new TextBlock { Text = s, FontSize = size, FontWeight = weight ?? FontWeights.Normal, TextWrapping = wrap ? TextWrapping.Wrap : TextWrapping.NoWrap, TextTrimming = wrap ? TextTrimming.None : TextTrimming.CharacterEllipsis };
+        if (margin != null) t.Margin = margin.Value;
+        t.SetResourceReference(TextBlock.ForegroundProperty, brush);
+        return t;
+    }
+
+    public static TextBlock Icon(string glyph, double size = 16, string brush = "Text")
+    {
+        var t = new TextBlock { Text = glyph, FontSize = size, VerticalAlignment = VerticalAlignment.Center };
+        t.SetResourceReference(TextBlock.FontFamilyProperty, "Icons");
+        t.SetResourceReference(TextBlock.ForegroundProperty, brush);
+        return t;
+    }
+
+    public static Button Button(string text, Action click, string style = "Btn", string? glyph = null)
+    {
+        object content = text;
+        if (glyph != null)
+        {
+            var sp = new StackPanel { Orientation = Orientation.Horizontal };
+            var i = Icon(glyph, 13); i.Margin = new Thickness(0, 0, 8, 0); i.Foreground = null;
+            i.SetResourceReference(TextBlock.ForegroundProperty, style == "AccentBtn" ? "AccentFg" : style == "LinkBtn" ? "Accent" : "Text");
+            sp.Children.Add(i);
+            sp.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+            content = sp;
+        }
+        var b = new Button { Content = content };
+        b.SetResourceReference(FrameworkElement.StyleProperty, style);
+        b.Click += (_, _) => click();
+        return b;
+    }
+
+    public static Button IconButton(string glyph, Action click, string tip = "", double size = 14)
+    {
+        var b = new Button { Content = glyph, FontSize = size, ToolTip = tip.Length > 0 ? tip : null };
+        b.SetResourceReference(FrameworkElement.StyleProperty, "IconBtn");
+        System.Windows.Automation.AutomationProperties.SetName(b, tip);
+        b.Click += (_, _) => click();
+        return b;
+    }
+
+    public static CheckBox Switch(bool on, Action<bool> changed)
+    {
+        var c = new CheckBox { IsChecked = on };
+        c.SetResourceReference(FrameworkElement.StyleProperty, "Switch");
+        c.Click += (_, _) => changed(c.IsChecked == true);
+        return c;
+    }
+
+    public static ComboBox Combo(IEnumerable<string> items, int selected, Action<int> changed, double width = 240)
+    {
+        var c = new ComboBox { ItemsSource = items.ToList(), SelectedIndex = selected, Width = width };
+        c.SelectionChanged += (_, _) => { if (c.SelectedIndex >= 0) changed(c.SelectedIndex); };
+        return c;
+    }
+
+    public static TextBox Input(string text = "", double width = double.NaN)
+    {
+        var t = new TextBox { Text = text, Width = width };
+        t.SetResourceReference(FrameworkElement.StyleProperty, "InputBox");
+        return t;
+    }
+
+    /// <summary>Meklēšanas lauks ar ikonu un tekstu, kad tukšs</summary>
+    public static (Border Box, TextBox Input) Search(string hint, Action<string> changed, double width = double.NaN)
+    {
+        var tb = new TextBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0), VerticalContentAlignment = VerticalAlignment.Center, FontSize = 13 };
+        tb.SetResourceReference(Control.ForegroundProperty, "Text");
+        tb.SetResourceReference(TextBox.CaretBrushProperty, "Text");
+        tb.SetResourceReference(TextBox.SelectionBrushProperty, "Accent");
+        var h = Text(hint, 13, "Dim"); h.IsHitTestVisible = false; h.VerticalAlignment = VerticalAlignment.Center; h.Margin = new Thickness(2, 0, 0, 0);
+        tb.TextChanged += (_, _) => { h.Visibility = tb.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; changed(tb.Text.Trim()); };
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        var ic = Icon("", 13, "Dim"); ic.Margin = new Thickness(0, 0, 10, 0);
+        g.Children.Add(ic);
+        var inner = new Grid(); inner.Children.Add(tb); inner.Children.Add(h);
+        Grid.SetColumn(inner, 1); g.Children.Add(inner);
+        var b = new Border { Child = g, CornerRadius = new CornerRadius(8), Height = 36, Padding = new Thickness(12, 0, 12, 0), BorderThickness = new Thickness(1), Width = width };
+        b.SetResourceReference(Border.BackgroundProperty, "Field");
+        b.SetResourceReference(Border.BorderBrushProperty, "Divider");
+        return (b, tb);
+    }
+
+    /// <summary>Iestatījuma rinda: virsraksts + paskaidrojums kreisajā pusē, vadīkla labajā</summary>
+    public static Grid Row(string title, string desc, UIElement? control, string? glyph = null)
+    {
+        var g = new Grid { Margin = new Thickness(14, 10, 14, 10), Background = Brushes.Transparent };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        if (glyph != null)
+        {
+            var ic = Icon(glyph, 16, "Dim"); ic.Margin = new Thickness(2, 0, 14, 0); ic.Width = 20;
+            g.Children.Add(ic);
+        }
+        var sp = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+        sp.Children.Add(Text(title, 13.5, "Text", FontWeights.SemiBold));
+        if (desc.Length > 0) sp.Children.Add(Text(desc, 12, "Dim", wrap: true, margin: new Thickness(0, 2, 0, 0)));
+        Grid.SetColumn(sp, 1); g.Children.Add(sp);
+        if (control is FrameworkElement fe)
+        {
+            fe.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(fe, 2); g.Children.Add(fe);
+        }
+        return g;
+    }
+
+    /// <summary>Karte ar rindām, starp tām plānas līnijas</summary>
+    public static Border Card(params UIElement[] rows)
+    {
+        var sp = new StackPanel();
+        for (int i = 0; i < rows.Length; i++)
+        {
+            if (i > 0)
+            {
+                var line = new Border { Height = 1, Margin = new Thickness(14, 0, 14, 0) };
+                line.SetResourceReference(Border.BackgroundProperty, "Divider");
+                sp.Children.Add(line);
+            }
+            sp.Children.Add(rows[i]);
+        }
+        var b = new Border { Child = sp };
+        b.SetResourceReference(FrameworkElement.StyleProperty, "Card");
+        return b;
+    }
+
+    public static StackPanel HStack(double gap, params UIElement[] items)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        for (int i = 0; i < items.Length; i++)
+        {
+            if (i > 0 && items[i] is FrameworkElement fe) fe.Margin = new Thickness(gap, fe.Margin.Top, fe.Margin.Right, fe.Margin.Bottom);
+            sp.Children.Add(items[i]);
+        }
+        return sp;
+    }
+
+    /// <summary>Izvēles "čipi" (vienu no vairākiem)</summary>
+    public static WrapPanel Chips(string[] items, int selected, Action<int> changed)
+    {
+        var w = new WrapPanel();
+        var group = Guid.NewGuid().ToString();
+        for (int i = 0; i < items.Length; i++)
+        {
+            var k = i;
+            var r = new RadioButton { Content = items[i], GroupName = group, IsChecked = i == selected };
+            r.SetResourceReference(FrameworkElement.StyleProperty, "Chip");
+            r.Checked += (_, _) => changed(k);
+            w.Children.Add(r);
+        }
+        return w;
+    }
+}

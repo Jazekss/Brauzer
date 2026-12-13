@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
@@ -8,10 +10,32 @@ using Microsoft.Web.WebView2.Wpf;
 
 namespace Brauzer;
 
-/// <summary>Viena cilne: WebView2 + tas, ko rāda ciļņu joslā.</summary>
+/// <summary>Ciļņu grupa ("sala"): nosaukums, krāsa, sakļauta vai nē.</summary>
+public class TabGroup : INotifyPropertyChanged
+{
+    public static readonly string[] Colors = { "#4C8DFF", "#3FBF7F", "#F2A93B", "#E5484D", "#B36BF2", "#2EC5CE", "#F06BB0", "#8A8F98" };
+
+    string name = "";
+    public string Name { get => name; set { name = value; On(); On(nameof(Label)); } }
+    public string Label => string.IsNullOrWhiteSpace(name) ? "•" : name;
+
+    string color = Colors[0];
+    public string Color { get => color; set { color = value; On(); On(nameof(Brush)); } }
+    public Brush Brush => new SolidColorBrush((System.Windows.Media.Color)ColorConverter.ConvertFromString(color));
+
+    bool collapsed;
+    public bool Collapsed { get => collapsed; set { collapsed = value; On(); } }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    void On([CallerMemberName] string? n = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
+}
+
+/// <summary>Viena cilne: WebView2 (vai iekšējā lapa, piem. iestatījumi) + tas, ko rāda ciļņu joslā.</summary>
 public class BrowserTab : INotifyPropertyChanged
 {
     public WebView2 Web { get; } = new() { DefaultBackgroundColor = System.Drawing.Color.Transparent };
+    /// <summary>Rāmis ap lapu: sadalītajā ekrānā aktīvajai lapai tas ir izcelts.</summary>
+    public Border Frame { get; } = new() { BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(0) };
     public bool Incognito { get; }
     /// <summary>Adrese, kas jāatver, kad WebView2 ir gatavs</summary>
     public string PendingUrl { get; set; }
@@ -21,7 +45,27 @@ public class BrowserTab : INotifyPropertyChanged
         Incognito = incognito;
         PendingUrl = url;
         this.title = title;
+        Frame.Child = Web;
+        LastActive = DateTime.Now;
     }
+
+    // ---------- Iekšējā lapa (brauzer://...) ----------
+    FrameworkElement? page;
+    public FrameworkElement? Page
+    {
+        get => page;
+        set
+        {
+            page = value;
+            Frame.Child = value ?? (UIElement)Web;
+            On(); On(nameof(IsInternal));
+        }
+    }
+    public bool IsInternal => page != null;
+    public string InternalUrl { get; set; } = "";
+
+    /// <summary>Lasīšanas režīmā: oriģinālā raksta adrese</summary>
+    public string ReaderUrl { get; set; } = "";
 
     string title = "";
     public string Title { get => string.IsNullOrWhiteSpace(title) ? L.T("Jauna cilne") : title; set { title = value; On(); } }
@@ -29,38 +73,101 @@ public class BrowserTab : INotifyPropertyChanged
     ImageSource? icon;
     public ImageSource? Icon { get => icon; set { icon = value; On(); On(nameof(HasIcon)); } }
     public bool HasIcon => icon != null;
+    /// <summary>Ikonas PNG baiti (grāmatzīmēm)</summary>
+    public byte[]? IconPng { get; private set; }
+
+    /// <summary>Ikona iekšējai lapai (Segoe Fluent simbols)</summary>
+    string glyph = "";
+    public string Glyph { get => glyph; set { glyph = value; On(); } }
 
     bool active;
-    public bool Active { get => active; set { active = value; On(); } }
+    public bool Active { get => active; set { active = value; if (value) LastActive = DateTime.Now; On(); } }
 
     bool loading;
     public bool Loading { get => loading; set { loading = value; On(); } }
 
-    public int Blocked { get; set; }
+    bool pinned;
+    public bool Pinned { get => pinned; set { pinned = value; On(); } }
 
-    public string Url => Web.CoreWebView2?.Source ?? PendingUrl;
-    public string Host => Uri.TryCreate(Url, UriKind.Absolute, out var u) ? u.Host : "";
+    bool muted;
+    public bool Muted { get => muted; set { muted = value; On(); On(nameof(ShowAudio)); On(nameof(AudioGlyph)); } }
+
+    bool audible;
+    public bool Audible { get => audible; set { audible = value; On(); On(nameof(ShowAudio)); } }
+    public bool ShowAudio => audible || muted;
+    /// <summary>Skaņa izslēgta, jo visai vietnei izslēgta skaņa</summary>
+    public bool MutedBySite { get; set; }
+    public string AudioGlyph => muted ? "" : "";
+
+    bool sleeping;
+    /// <summary>Taupības režīmā iemidzināta (WebView2 TrySuspend)</summary>
+    public bool Sleeping { get => sleeping; set { sleeping = value; On(); } }
+    public DateTime LastActive { get; set; }
+
+    // ---------- Grupa ----------
+    TabGroup? group;
+    public TabGroup? Group
+    {
+        get => group;
+        set
+        {
+            if (group != null) group.PropertyChanged -= GroupChanged;
+            group = value;
+            if (group != null) group.PropertyChanged += GroupChanged;
+            On(); On(nameof(InGroup)); On(nameof(Hidden));
+        }
+    }
+    void GroupChanged(object? s, PropertyChangedEventArgs e) => On(nameof(Hidden));
+    public bool InGroup => group != null;
+
+    bool groupStart;
+    /// <summary>Pirmā grupas cilne – pirms tās rāda grupas nosaukumu</summary>
+    public bool GroupStart { get => groupStart; set { if (groupStart == value) return; groupStart = value; On(); On(nameof(Hidden)); } }
+    /// <summary>Sakļautas grupas cilne (izņemot aktīvo) – joslā neredzama</summary>
+    public bool Hidden => group?.Collapsed == true && !active;
+
+    // ---------- Sadalītais ekrāns ----------
+    BrowserTab? split;
+    public BrowserTab? SplitWith { get => split; set { split = value; On(); On(nameof(InSplit)); } }
+    public bool InSplit => split != null;
+
+    public int Blocked { get; set; }
+    /// <summary>Lapā atrastie mediju faili (Satura lejupielādētājs)</summary>
+    public List<(string Url, string Kind, string Label)> Media { get; } = new();
+
+    public string Url => page != null ? InternalUrl : ReaderUrl.Length > 0 ? ReaderUrl : Web.CoreWebView2?.Source ?? PendingUrl;
+    public string Host => Uri.TryCreate(Url, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https") ? u.Host : "";
 
     public async Task LoadFaviconAsync()
     {
         try
         {
             var cw = Web.CoreWebView2;
-            if (cw == null || string.IsNullOrEmpty(cw.FaviconUri)) { Icon = null; return; }
+            if (cw == null || string.IsNullOrEmpty(cw.FaviconUri)) { Icon = null; IconPng = null; return; }
             using var s = await cw.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png);
-            if (s == null || s.Length == 0) { Icon = null; return; }
+            if (s == null || s.Length == 0) { Icon = null; IconPng = null; return; }
             var ms = new MemoryStream();
             await s.CopyToAsync(ms);
-            ms.Position = 0;
+            IconPng = ms.ToArray();
+            Icon = ToImage(IconPng);
+        }
+        catch { Icon = null; IconPng = null; }
+    }
+
+    public static BitmapImage? ToImage(byte[]? png)
+    {
+        if (png == null || png.Length == 0) return null;
+        try
+        {
             var bmp = new BitmapImage();
             bmp.BeginInit();
             bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.StreamSource = ms;
+            bmp.StreamSource = new MemoryStream(png);
             bmp.EndInit();
             bmp.Freeze();
-            Icon = bmp;
+            return bmp;
         }
-        catch { Icon = null; }
+        catch { return null; }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

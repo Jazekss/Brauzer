@@ -1,0 +1,867 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+
+namespace Brauzer;
+
+/// <summary>Grāmatzīmju mapju krāsas (blāvas, lai neizceļas pārāk spilgti) un ikonas</summary>
+public static class BookmarkColors
+{
+    public static readonly string[] Colors = { "#8AA4C8", "#8FBF9F", "#D9B77E", "#D69A9A", "#B6A0D6", "#7FBFC4", "#C9A48A", "#A3A8B0", "#D6C27A", "#9DB88A" };
+    public static readonly string[] Glyphs =
+    {
+        "", "", "", "", "", "", "", "", "", "", "", "",
+        "", "", "", "", "", "", "", "", "", "", "", "",
+    };
+    public static Brush Brush(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+}
+
+/// <summary>
+/// Iestatījumu lapa kā Opera GX: augšā cilnes (Iestatījumi, Grāmatzīmes, Paplašinājumi, Vēsture, Lejupielādes),
+/// iestatījumos – sānu izvēlne ar sadaļām un meklēšana. Atveras kā cilne, tāpēc logu var brīvi pārvietot.
+/// </summary>
+public class SettingsPage : Grid, IDisposable
+{
+    readonly MainWindow win;
+    Settings S => App.S;
+    public string Top { get; private set; } = "settings";
+    readonly Dictionary<string, RadioButton> tops = new();
+    readonly Border body = new();
+
+    static readonly string[] TopIds = { "settings", "bookmarks", "extensions", "history", "downloads" };
+
+    public string CurrentTitle => Top switch
+    {
+        "bookmarks" => L.T("Grāmatzīmes"), "extensions" => L.T("Paplašinājumi"), "history" => L.T("Vēsture"), "downloads" => L.T("Lejupielādes"),
+        _ => L.T("Iestatījumi"),
+    };
+    public string CurrentGlyph => Top switch { "bookmarks" => "", "extensions" => "", "history" => "", "downloads" => "", _ => "" };
+
+    public SettingsPage(MainWindow w, string section)
+    {
+        win = w;
+        Focusable = true;
+        SetResourceReference(BackgroundProperty, "Bg");
+        TextElement_Font(this);
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        RowDefinitions.Add(new RowDefinition());
+
+        // Augšējās cilnes
+        var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0) };
+        string[] names = { L.T("Iestatījumi"), L.T("Grāmatzīmes"), L.T("Paplašinājumi"), L.T("Vēsture"), L.T("Lejupielādes") };
+        for (int i = 0; i < TopIds.Length; i++)
+        {
+            var id = TopIds[i];
+            var r = new RadioButton { Content = names[i].ToUpper(), GroupName = "top" + GetHashCode() };
+            r.SetResourceReference(StyleProperty, "TopTab");
+            r.Checked += (_, _) => { if (Top != id || body.Child == null) Show(id); };
+            tops[id] = r;
+            bar.Children.Add(r);
+        }
+        Children.Add(bar);
+        var line = new Border { Height = 1, VerticalAlignment = VerticalAlignment.Bottom };
+        line.SetResourceReference(Border.BackgroundProperty, "Divider");
+        Children.Add(line);
+        SetRow(body, 1);
+        Children.Add(body);
+        Show(section);
+    }
+
+    static void TextElement_Font(FrameworkElement e)
+    {
+        System.Windows.Documents.TextElement.SetFontFamily(e, new FontFamily("Segoe UI Variable Text, Segoe UI"));
+        System.Windows.Documents.TextElement.SetFontSize(e, 13);
+    }
+
+    /// <summary>Atver sadaļu: augšējā cilne vai iestatījumu apakšsadaļa (appearance, language, …, about)</summary>
+    public void Show(string section)
+    {
+        var top = TopIds.Contains(section) ? section : "settings";
+        var sub = TopIds.Contains(section) ? "" : section;
+        Top = top;
+        if (tops[top].IsChecked != true) tops[top].IsChecked = true;
+        foreach (var (id, r) in tops) r.FontSize = id == top ? 19 : 14;
+        try
+        {
+            body.Child = top switch
+            {
+                "bookmarks" => BuildBookmarks(),
+                "extensions" => BuildExtensions(),
+                "history" => BuildHistory(),
+                "downloads" => BuildDownloads(),
+                _ => BuildSettings(sub),
+            };
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex);
+            body.Child = UI.Text(L.T("Neizdevās atvērt šo sadaļu") + "\n" + ex.Message, 13, "Dim", wrap: true, margin: new Thickness(40));
+        }
+        // cilnes virsraksts un adrese
+        var tab = win.Tabs.FirstOrDefault(t => t.Page == this);
+        if (tab != null)
+        {
+            tab.Title = CurrentTitle; tab.Glyph = CurrentGlyph;
+            tab.InternalUrl = "brauzer://settings" + (top == "settings" ? "" : "/" + top);
+            if (tab == win.Current) win.UpdateAddress();
+        }
+    }
+
+    public void Refresh() => Show(Top);
+
+    public void Dispose() { }
+
+    static ScrollViewer Scroll(UIElement content) => new() { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
+
+    static TextBlock H2(string s) => UI.Text(s, 15, "Text", FontWeights.SemiBold, margin: new Thickness(4, 6, 0, 10));
+
+    // ================================================================
+    //  Iestatījumi
+    // ================================================================
+
+    record Section(string Id, string Title, string Glyph, List<(string Title, string Desc, UIElement Row)> Rows);
+
+    UIElement BuildSettings(string sub)
+    {
+        var sections = new List<Section>();
+        Section Sec(string id, string title, string glyph) { var s = new Section(id, title, glyph, new()); sections.Add(s); return s; }
+        void Add(Section s, string title, string desc, UIElement? control, string? glyph = null) => s.Rows.Add((title, desc, UI.Row(title, desc, control, glyph)));
+
+        // --- Izskats ---
+        var a = Sec("appearance", L.T("Izskats"), "");
+        Add(a, L.T("Tēma"), L.T("Sistēmas tēma seko Windows iestatījumiem"),
+            UI.Chips(new[] { L.T("Sistēma"), L.T("Gaišā"), L.T("Tumšā") }, S.Theme, i => { S.Theme = i; Theme.Apply(i); MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Otrā ciļņu rinda"), L.T("Kad ciļņu ir daudz, tās sakārtojas divās rindās un nekļūst šauras"), UI.Switch(S.TwoRows, v => { S.TwoRows = v; MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Grāmatzīmju josla"), L.T("Josla zem adreses joslas (Ctrl+Shift+B)"), UI.Switch(S.BookmarksBar, v => { S.BookmarksBar = v; MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Grāmatzīmju joslā tikai ikonas"), L.T("Kompakti: nosaukums redzams, uzbraucot ar peli"), UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Rādīt CPU un RAM"), L.T("Ciļņu joslā rāda, cik Brauzer noslogo procesoru un atmiņu"), UI.Switch(S.ShowPerf, v => { S.ShowPerf = v; MainWindow.SettingsChanged(); }));
+
+        // --- Valoda ---
+        var lang = Sec("language", L.T("Valoda"), "");
+        var codes = new List<string> { "" }; codes.AddRange(L.Langs.Select(l => l.Code));
+        var names = new List<string> { L.T("Pēc sistēmas") }; names.AddRange(L.Langs.Select(l => l.Name));
+        Add(lang, L.T("Brauzer valoda"), L.T("Pēc sistēmas – tāda pati kā Windows"), UI.Combo(names, Math.Max(0, codes.IndexOf(S.Lang)), i =>
+        {
+            S.Lang = codes[i];
+            MainWindow.SettingsChanged(language: true);
+            Dispatcher.BeginInvoke(() => Show("language"));
+        }));
+
+        // --- Meklētājs ---
+        var se = Sec("search", L.T("Meklētājs"), "");
+        Add(se, L.T("Meklētājs adreses joslā"), L.T("Ko izmantot, ja adreses joslā ieraksta nevis adresi, bet vārdus"),
+            UI.Combo(new[] { "Google", "DuckDuckGo", "Bing" }, S.Engine, i => { S.Engine = i; S.Save(); }));
+
+        // --- Sākums ---
+        var st = Sec("startup", L.T("Palaižot"), "");
+        Add(st, L.T("Atjaunot iepriekšējās cilnes"), L.T("Palaižot Brauzer, atver cilnes, kas bija atvērtas aizverot (inkognito cilnes – nekad)"),
+            UI.Switch(S.RestoreTabs, v => { S.RestoreTabs = v; S.Save(); }));
+        Add(st, L.T("Iestatīšanas ceļvedis"), L.T("Vēlreiz iziet sākuma iestatīšanu: valoda, tēma, lejupielāžu mape, aizsardzība"),
+            UI.Button(L.T("Palaist"), () => { new SetupWizard { Owner = win }.ShowDialog(); MainWindow.SettingsChanged(language: true); Theme.Apply(S.Theme); Refresh(); }));
+
+        // --- Privātums ---
+        var pr = Sec("privacy", L.T("Privātums un drošība"), "");
+        Add(pr, L.T("Reklāmu un izsekotāju bloķētājs"), L.T("Noteikumi: {0} · atjaunināts: ", AdBlock.RuleCount.ToString("N0")) +
+            (S.FiltersUpdated == default ? L.T("vēl nav") : S.FiltersUpdated.ToLocalTime().ToString("g")),
+            UI.HStack(10, UI.Button(L.T("Atjaunināt sarakstus"), async () => { await AdBlock.UpdateAsync(S, force: true); Refresh(); }),
+                UI.Switch(S.ExtOn("adblock", false), v => Extensions.Set("adblock", false, v))));
+        Add(pr, L.T("Sīkdatņu logu noraidītājs"), L.T("Sīkdatņu paziņojumos izvēlas «Noraidīt visu»"), UI.Switch(S.ExtOn("cookies", false), v => Extensions.Set("cookies", false, v)));
+        Add(pr, L.T("Uznirstošo logu aizvērējs"), L.T("Aizver logus, kas aizsedz lapu"), UI.Switch(S.ExtOn("popups", false), v => Extensions.Set("popups", false, v)));
+        Add(pr, L.T("Notīrīt pārlūkošanas datus"), L.T("Dzēš sīkdatnes, kešatmiņu un vietņu datus parastajā režīmā (vēsture, grāmatzīmes un paroles paliek)"),
+            UI.Button(L.T("Notīrīt…"), ClearData));
+
+        // --- Paroles ---
+        var pw = Sec("passwords", L.T("Paroles"), "");
+        Add(pw, L.T("Piedāvāt saglabāt paroles"), L.T("Pēc pieteikšanās jautā, vai saglabāt paroli. Paroles šifrē Windows (DPAPI)."),
+            UI.Switch(S.SavePasswords, v => { S.SavePasswords = v; S.Save(); }));
+        int count = 0; try { count = Store.AllPasswords().Count; } catch { }
+        Add(pw, L.T("Saglabātās paroles"), L.T("Saglabātas: {0}", count), UI.Button(L.T("Rādīt"), () => win.ShowPanel("passwords")));
+
+        // --- Lejupielādes ---
+        var dl = Sec("downloadsettings", L.T("Lejupielādes"), "");
+        var dir = UI.Text(S.Downloads, 12, "Dim");
+        Add(dl, L.T("Lejupielāžu mape"), S.Downloads, UI.Button(L.T("Mainīt…"), () =>
+        {
+            var d = new Microsoft.Win32.OpenFolderDialog { InitialDirectory = S.Downloads, Title = L.T("Kur saglabāt lejupielādes?") };
+            if (d.ShowDialog(win) == true) { S.DownloadDir = d.FolderName; S.Save(); Refresh(); }
+        }));
+        Add(dl, L.T("Vienmēr jautāt, kur saglabāt"), L.T("Pirms katras lejupielādes atver saglabāšanas logu"), UI.Switch(S.AskWhereToSave, v => { S.AskWhereToSave = v; S.Save(); }));
+
+        // --- Taupīšana ---
+        var sv = Sec("saver", L.T("Taupīšana un veiktspēja"), "");
+        Add(sv, L.T("Taupības režīms"), L.T("Līdzsvarots – iemidzina cilnes, kas nav lietotas noteiktu laiku. Maksimālais – iemidzina pēc 5 min un samazina fona ciļņu atmiņu."),
+            UI.Chips(new[] { L.T("Izslēgts"), L.T("Līdzsvarots"), L.T("Maksimālais") }, S.Saver, i => { S.Saver = i; S.Save(); foreach (var x in App.Windows) x.ApplySaver(); }));
+        int[] mins = { 5, 15, 30, 60, 120 };
+        Add(sv, L.T("Iemidzināt cilnes pēc"), L.T("Līdzsvarotajā režīmā"),
+            UI.Combo(mins.Select(m => L.T("{0} min", m)), Math.Max(0, Array.IndexOf(mins, S.SleepMinutes)), i => { S.SleepMinutes = mins[i]; S.Save(); }, 140));
+        Add(sv, L.T("Brīdināt par lielu slodzi"), L.T("Ja cilne ilgstoši noslogo procesoru vai aizņem daudz atmiņas, piedāvā to iemidzināt vai aizvērt"),
+            UI.Switch(S.HeavyWarn, v => { S.HeavyWarn = v; S.Save(); }));
+        Add(sv, L.T("Uzdevumu pārvaldnieks"), L.T("Katras cilnes procesora un atmiņas noslodze (Shift+Esc)"), UI.Button(L.T("Atvērt"), win.OpenTaskManager));
+
+        // --- Par ---
+        var ab = Sec("about", L.T("Par Brauzer"), "");
+        var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
+        Add(ab, "Brauzer " + ver, L.T("Privāts pārlūks bez reklāmām. Izstrādāja {0}", "Jazekss · JKapps"),
+            UI.HStack(8, UI.Button("GitHub", () => Open("https://github.com/Jazekss/Brauzer"), glyph: ""),
+                UI.Button(L.T("Uzsauc kafiju"), () => Open("https://buymeacoffee.com/jazeknom"), "AccentBtn", "")));
+        Add(ab, "WebView2", Environment.OSVersion.VersionString + " · WebView2 " + SafeVersion(), null);
+
+        // --- Izkārtojums: sānu izvēlne + saturs ---
+        var root = new Grid();
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(250) });
+        root.ColumnDefinitions.Add(new ColumnDefinition());
+        var nav = new StackPanel { Margin = new Thickness(16, 20, 12, 16) };
+        root.Children.Add(Scroll(nav));
+        var right = new DockPanel { Margin = new Thickness(8, 16, 0, 0) };
+        Grid.SetColumn(right, 1);
+        root.Children.Add(right);
+        var content = new StackPanel { Margin = new Thickness(16, 6, 40, 40), MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Left };
+        var scroll = Scroll(content);
+        var cards = new Dictionary<string, (TextBlock H, Border Card, List<(string T, string D, UIElement R)> Rows)>();
+        var (search, input) = UI.Search(L.T("Meklēt iestatījumos"), q => Filter(q), 860);
+        search.HorizontalAlignment = HorizontalAlignment.Left;
+        search.Margin = new Thickness(16, 0, 40, 6);
+        DockPanel.SetDock(search, Dock.Top);
+        right.Children.Add(search);
+        right.Children.Add(scroll);
+
+        var headers = new Dictionary<string, FrameworkElement>();
+        var navItems = new Dictionary<string, RadioButton>();
+        var group = "nav" + GetHashCode();
+        foreach (var s in sections)
+        {
+            var h = H2(s.Title);
+            var card = UI.Card(s.Rows.Select(r => r.Row).ToArray());
+            content.Children.Add(h);
+            content.Children.Add(card);
+            headers[s.Id] = h;
+            cards[s.Id] = (h, card, s.Rows);
+            var r = new RadioButton { GroupName = group, Content = UI.HStack(12, UI.Icon(s.Glyph, 15, "Dim"), UI.Text(s.Title, 13.5)) };
+            r.SetResourceReference(StyleProperty, "NavItem");
+            var id = s.Id;
+            r.Click += (_, _) => ScrollTo(id);
+            navItems[s.Id] = r;
+            nav.Children.Add(r);
+        }
+
+        string? forced = null;
+        void ScrollTo(string id)
+        {
+            if (!headers.TryGetValue(id, out var h)) return;
+            content.UpdateLayout();
+            var y = h.TranslatePoint(new Point(0, 0), content).Y;
+            scroll.ScrollToVerticalOffset(y - 4);
+            navItems[id].IsChecked = true;
+            forced = id; // lapas beigās sadaļa var nenonākt augšā – paliek izvēlētā, līdz lietotājs pats ritina
+        }
+        scroll.PreviewMouseWheel += (_, _) => forced = null;
+        scroll.PreviewMouseLeftButtonDown += (_, _) => forced = null;
+        scroll.ScrollChanged += (_, _) =>
+        {
+            if (input.Text.Length > 0 || forced != null) return;
+            string? best = null;
+            foreach (var (id, h) in headers)
+                if (h.IsVisible && h.TranslatePoint(new Point(0, 0), scroll).Y <= 60) best = id;
+            best ??= sections[0].Id;
+            if (navItems[best].IsChecked != true) navItems[best].IsChecked = true;
+        };
+
+        void Filter(string q)
+        {
+            foreach (var (id, (h, card, rows)) in cards)
+            {
+                var any = false;
+                var sp = (StackPanel)card.Child;
+                // rindas un atdalītāji: rinda i atrodas pozīcijā 2*i
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    var match = q.Length == 0 || rows[i].T.Contains(q, StringComparison.OrdinalIgnoreCase) || rows[i].D.Contains(q, StringComparison.OrdinalIgnoreCase)
+                                || sections.First(s => s.Id == id).Title.Contains(q, StringComparison.OrdinalIgnoreCase);
+                    rows[i].R.Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+                    if (i > 0) sp.Children[2 * i - 1].Visibility = match ? Visibility.Visible : Visibility.Collapsed;
+                    any |= match;
+                }
+                h.Visibility = card.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+
+        var start = sub switch { "downloads" => "downloadsettings", _ => sub };
+        navItems[navItems.ContainsKey(start) ? start : sections[0].Id].IsChecked = true;
+        if (navItems.ContainsKey(start) && start != sections[0].Id) Dispatcher.BeginInvoke(() => ScrollTo(start), System.Windows.Threading.DispatcherPriority.Loaded);
+        return root;
+    }
+
+    static string SafeVersion() { try { return Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString(); } catch { return "?"; } }
+
+    static void Open(string url) { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { } }
+
+    async void ClearData()
+    {
+        if (MessageBox.Show(win, L.T("Dzēst sīkdatnes, kešatmiņu un vietņu datus? Tiksi izrakstīts no vietnēm."), "Brauzer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        var t = App.Windows.SelectMany(w => w.Tabs).FirstOrDefault(x => !x.Incognito && x.Web.CoreWebView2 != null);
+        if (t == null) { win.Toast(L.T("Vispirms atver kādu lapu parastajā režīmā")); return; }
+        try
+        {
+            await t.Web.CoreWebView2.Profile.ClearBrowsingDataAsync(
+                Microsoft.Web.WebView2.Core.CoreWebView2BrowsingDataKinds.AllSite | Microsoft.Web.WebView2.Core.CoreWebView2BrowsingDataKinds.DiskCache);
+            win.Toast(L.T("Pārlūkošanas dati notīrīti"));
+        }
+        catch (Exception ex) { win.Toast(ex.Message); }
+    }
+
+    /// <summary>Lapas galvene: liels virsraksts, apraksts un darbības pogas</summary>
+    static DockPanel Header(string title, string desc, params UIElement[] actions)
+    {
+        var d = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
+        var acts = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom };
+        foreach (var a in actions) { if (a is FrameworkElement fe) fe.Margin = new Thickness(8, 0, 0, 0); acts.Children.Add(a); }
+        DockPanel.SetDock(acts, Dock.Right);
+        d.Children.Add(acts);
+        var sp = new StackPanel();
+        sp.Children.Add(UI.Text(title, 24, "Text", FontWeights.SemiBold));
+        if (desc.Length > 0) sp.Children.Add(UI.Text(desc, 12.5, "Dim", wrap: true, margin: new Thickness(0, 4, 0, 0)));
+        d.Children.Add(sp);
+        return d;
+    }
+
+    static Grid Page(UIElement header, UIElement? toolbar, UIElement content)
+    {
+        var g = new Grid { Margin = new Thickness(40, 24, 40, 0), MaxWidth = 1100 };
+        g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        g.RowDefinitions.Add(new RowDefinition());
+        g.Children.Add(header);
+        if (toolbar != null) { SetRow(toolbar, 1); g.Children.Add(toolbar); }
+        SetRow(content, 2); g.Children.Add(content);
+        return g;
+    }
+
+    // ================================================================
+    //  Paplašinājumi
+    // ================================================================
+
+    UIElement BuildExtensions()
+    {
+        var list = new StackPanel();
+        foreach (var x in Extensions.All(false))
+        {
+            var g = new Grid { Margin = new Thickness(16, 14, 16, 14) };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var ic = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(10), Background = x.Tint, VerticalAlignment = VerticalAlignment.Top };
+            ic.Child = x.Image != null ? new Image { Source = x.Image, Width = 30, Height = 30 } : (UIElement)new TextBlock
+            { Text = x.Glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 20, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            g.Children.Add(ic);
+            var info = new StackPanel { Margin = new Thickness(16, 0, 16, 0) };
+            var title = new TextBlock();
+            title.Inlines.Add(new System.Windows.Documents.Run(x.Name) { FontWeight = FontWeights.SemiBold, FontSize = 14.5 });
+            title.Inlines.Add(new System.Windows.Documents.Run(x.Badge) { FontSize = 11.5 });
+            title.SetResourceReference(TextBlock.ForegroundProperty, "Text");
+            info.Children.Add(title);
+            info.Children.Add(UI.Text(x.Long, 12.5, "Dim", wrap: true, margin: new Thickness(0, 4, 0, 8)));
+            // Katram režīmam savs slēdzis
+            var modes = new WrapPanel();
+            var swN = UI.Switch(x.OnNormal, v => Extensions.Set(x.Id, false, v));
+            var swI = UI.Switch(x.OnIncognito, v => Extensions.Set(x.Id, true, v));
+            swI.IsEnabled = !x.NoIncognito;
+            modes.Children.Add(UI.HStack(8, swN, UI.Text(L.T("Parastajā režīmā"), 12.5)));
+            var inc = UI.HStack(8, swI, UI.Text(x.NoIncognito ? L.T("Inkognito režīmā (nav pieejams)") : L.T("Inkognito režīmā"), 12.5, "Text"));
+            inc.Margin = new Thickness(24, 0, 0, 0);
+            modes.Children.Add(inc);
+            info.Children.Add(modes);
+            Grid.SetColumn(info, 1); g.Children.Add(info);
+            if (x.Removable)
+            {
+                var rm = UI.Button(L.T("Noņemt"), async () =>
+                {
+                    if (MessageBox.Show(win, L.T("Noņemt paplašinājumu «{0}»?", x.Name), "Brauzer", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+                    { await Extensions.RemoveAsync(x.Id); Refresh(); }
+                }, glyph: "");
+                rm.VerticalAlignment = VerticalAlignment.Top;
+                Grid.SetColumn(rm, 2); g.Children.Add(rm);
+            }
+            list.Children.Add(g);
+            var sep = new Border { Height = 1, Margin = new Thickness(16, 0, 16, 0) };
+            sep.SetResourceReference(Border.BackgroundProperty, "Divider");
+            list.Children.Add(sep);
+        }
+        if (list.Children.Count > 0) list.Children.RemoveAt(list.Children.Count - 1);
+        var card = new Border { Child = list };
+        card.SetResourceReference(StyleProperty, "Card");
+        var note = UI.Text(L.T("Var pievienot Chrome paplašinājumus (.crx, .zip vai mape ar manifest.json). Tie darbojas lapās, bet to rīkjoslas pogas un uznirstošie logi WebView2 vēl netiek atbalstīti."),
+            12, "Dim", wrap: true, margin: new Thickness(4, 0, 0, 30));
+        var content = new StackPanel();
+        content.Children.Add(card);
+        content.Children.Add(note);
+        return Page(Header(L.T("Paplašinājumi"), L.T("Ieslēdz vai izslēdz katru paplašinājumu atsevišķi parastajā un inkognito režīmā."),
+                UI.Button(L.T("No .crx vai .zip faila…"), async () => { await Extensions.AddInteractiveAsync(win, false); Refresh(); }, glyph: ""),
+                UI.Button(L.T("No mapes…"), async () => { await Extensions.AddInteractiveAsync(win, true); Refresh(); }, glyph: "")),
+            null, Scroll(content));
+    }
+
+    // ================================================================
+    //  Vēsture
+    // ================================================================
+
+    string histQuery = "";
+    int histRange;
+    readonly HashSet<string> histSel = new();
+
+    UIElement BuildHistory()
+    {
+        histSel.Clear();
+        var list = new StackPanel();
+        var selectAll = new CheckBox { Content = L.T("Atlasīt visu") };
+        var delSel = UI.Button(L.T("Dzēst atlasītos"), () => { }, glyph: "");
+        delSel.IsEnabled = false;
+        string[] ranges = { L.T("Visas dienas"), L.T("Šodien"), L.T("Vakar"), L.T("Pēdējās 7 dienas"), L.T("Pēdējās 30 dienas") };
+        var shown = new List<HistoryItem>();
+
+        void Load()
+        {
+            list.Children.Clear();
+            var today = new DateTimeOffset(DateTime.Today).ToUnixTimeMilliseconds();
+            var (from, to) = histRange switch
+            {
+                1 => (today, long.MaxValue),
+                2 => (today - 86_400_000L, today),
+                3 => (today - 6 * 86_400_000L, long.MaxValue),
+                4 => (today - 29 * 86_400_000L, long.MaxValue),
+                _ => (0L, long.MaxValue),
+            };
+            shown = Store.HistoryRange(histQuery, from, to);
+            string? day = null;
+            StackPanel? box = null;
+            foreach (var h in shown)
+            {
+                var t = DateTimeOffset.FromUnixTimeMilliseconds(h.Last).LocalDateTime;
+                var d = DayName(t);
+                if (d != day)
+                {
+                    day = d;
+                    list.Children.Add(H2(d));
+                    box = new StackPanel();
+                    var c = new Border { Child = box };
+                    c.SetResourceReference(StyleProperty, "Card");
+                    list.Children.Add(c);
+                }
+                box!.Children.Add(HistoryRow(h, t));
+            }
+            if (shown.Count == 0) list.Children.Add(UI.Text(histQuery.Length > 0 ? L.T("Nekas netika atrasts") : L.T("Vēsture ir tukša. Tā tiek glabāta 30 dienas."), 13, "Dim", margin: new Thickness(4, 10, 0, 0)));
+            selectAll.IsChecked = false;
+            UpdateSel();
+        }
+
+        void UpdateSel()
+        {
+            delSel.IsEnabled = histSel.Count > 0;
+            ((delSel.Content as StackPanel)!.Children[1] as TextBlock)!.Text = histSel.Count > 0 ? L.T("Dzēst atlasītos ({0})", histSel.Count) : L.T("Dzēst atlasītos");
+        }
+
+        UIElement HistoryRow(HistoryItem h, DateTime t)
+        {
+            var g = new Grid { Margin = new Thickness(4, 0, 4, 0), Background = Brushes.Transparent, Cursor = Cursors.Hand };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56) });
+            g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var cb = new CheckBox { IsChecked = histSel.Contains(h.Url), Margin = new Thickness(10, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            cb.Click += (_, _) => { if (cb.IsChecked == true) histSel.Add(h.Url); else histSel.Remove(h.Url); UpdateSel(); };
+            g.Children.Add(cb);
+            var time = UI.Text(t.ToString("HH:mm"), 12.5, "Dim"); time.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(time, 1); g.Children.Add(time);
+            var sp = new StackPanel { Margin = new Thickness(0, 8, 8, 8) };
+            sp.Children.Add(UI.Text(h.Title.Length > 0 ? h.Title : h.Url, 13.5));
+            sp.Children.Add(UI.Text(HostOf(h.Url) + (h.Visits > 1 ? " · " + L.T("apmeklēta {0}×", h.Visits) : ""), 12, "Dim"));
+            Grid.SetColumn(sp, 2); g.Children.Add(sp);
+            var del = UI.IconButton("", () => { Store.DeleteHistory(h.Url); histSel.Remove(h.Url); Load(); }, L.T("Dzēst"), 10);
+            del.Opacity = 0; del.Margin = new Thickness(0, 0, 6, 0);
+            Grid.SetColumn(del, 3); g.Children.Add(del);
+            var b = new Border { Child = g, CornerRadius = new CornerRadius(6) };
+            b.MouseEnter += (_, _) => { b.SetResourceReference(Border.BackgroundProperty, "Hover"); del.Opacity = 1; };
+            b.MouseLeave += (_, _) => { b.Background = Brushes.Transparent; del.Opacity = 0; };
+            b.MouseLeftButtonUp += (_, e) =>
+            {
+                if (Downloads.FindParent<ButtonBase>(e.OriginalSource as DependencyObject) != null) return;
+                if ((Keyboard.Modifiers & ModifierKeys.Control) != 0) win.OpenTab(h.Url, activate: false); else win.OpenTab(h.Url);
+            };
+            b.MouseRightButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                var m = new ContextMenu();
+                MainWindow.MI(m, L.T("Atvērt jaunā cilnē"), "", () => win.OpenTab(h.Url));
+                MainWindow.MI(m, L.T("Atvērt inkognito cilnē"), "", () => win.OpenTab(h.Url, incognito: true));
+                MainWindow.MI(m, L.T("Kopēt saiti"), "", () => { try { Clipboard.SetText(h.Url); } catch { } });
+                MainWindow.MI(m, L.T("Pievienot grāmatzīmēm"), "", () => Store.AddBookmark(h.Url, h.Title), !Store.IsBookmarked(h.Url));
+                MainWindow.Sep(m);
+                MainWindow.MI(m, L.T("Dzēst visu no {0}", HostOf(h.Url)), "", () =>
+                {
+                    var host = HostOf(h.Url);
+                    foreach (var x in Store.History(host, 5000).Where(x => HostOf(x.Url) == host)) Store.DeleteHistory(x.Url);
+                    Load();
+                });
+                MainWindow.MI(m, L.T("Dzēst"), "", () => { Store.DeleteHistory(h.Url); Load(); });
+                m.IsOpen = true;
+            };
+            return b;
+        }
+
+        selectAll.Click += (_, _) =>
+        {
+            histSel.Clear();
+            if (selectAll.IsChecked == true) foreach (var h in shown) histSel.Add(h.Url);
+            foreach (var cb in FindAll<CheckBox>(list)) cb.IsChecked = selectAll.IsChecked == true;
+            UpdateSel();
+        };
+        delSel.Click += (_, _) =>
+        {
+            if (histSel.Count == 0) return;
+            foreach (var u in histSel) Store.DeleteHistory(u);
+            histSel.Clear();
+            Load();
+        };
+        var (search, _) = UI.Search(L.T("Meklēt vēsturē (nosaukums vai adrese)"), q => { histQuery = q; Load(); }, 360);
+        var range = UI.Combo(ranges, histRange, i => { histRange = i; Load(); }, 200);
+        var toolbar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var right = UI.HStack(14, selectAll, delSel);
+        right.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(right, Dock.Right);
+        toolbar.Children.Add(right);
+        toolbar.Children.Add(UI.HStack(10, search, range));
+        Load();
+        return Page(Header(L.T("Vēsture"), L.T("Apmeklētās lapas pēdējās 30 dienās. Inkognito režīmā vēsture netiek saglabāta."),
+                UI.Button(L.T("Notīrīt visu vēsturi"), () =>
+                {
+                    if (MessageBox.Show(win, L.T("Notīrīt visu vēsturi?"), "Brauzer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                    Store.ClearHistory(); Load();
+                }, glyph: "")),
+            toolbar, Scroll(new Border { Child = list, Padding = new Thickness(0, 0, 0, 30) }));
+    }
+
+    static string HostOf(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host.Replace("www.", "") : url;
+
+    static string DayName(DateTime t)
+    {
+        var d = (DateTime.Today - t.Date).Days;
+        var ci = System.Globalization.CultureInfo.GetCultureInfo(L.Code == "nb" ? "nb-NO" : L.Code);
+        return d == 0 ? L.T("Šodien") : d == 1 ? L.T("Vakar") : t.ToString("dddd, d. MMMM", ci);
+    }
+
+    static IEnumerable<T> FindAll<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is T t) yield return t;
+            foreach (var x in FindAll<T>(c)) yield return x;
+        }
+    }
+
+    // ================================================================
+    //  Lejupielādes
+    // ================================================================
+
+    UIElement BuildDownloads()
+    {
+        Downloads.Load();
+        var list = new ItemsControl { ItemTemplate = (DataTemplate)FindResource("DlRow"), Margin = new Thickness(6) };
+        Downloads.WireList(list, win, () => Dispatcher.BeginInvoke(() => Fill("")));
+        string q = "";
+        void Fill(string query)
+        {
+            q = query;
+            list.ItemsSource = Downloads.Items.Where(d => q.Length == 0 || d.FileName.Contains(q, StringComparison.OrdinalIgnoreCase) || d.Url.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+        Fill("");
+        var card = new Border { Child = list };
+        card.SetResourceReference(StyleProperty, "Card");
+        var empty = UI.Text(L.T("Lejupielāžu vēl nav."), 13, "Dim", margin: new Thickness(4, 6, 0, 0));
+        var content = new StackPanel();
+        if (Downloads.Items.Count == 0) content.Children.Add(empty); else content.Children.Add(card);
+
+        var (search, _) = UI.Search(L.T("Meklēt lejupielādēs"), Fill, 360);
+        var folderRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var change = UI.Button(L.T("Mainīt mapi…"), () =>
+        {
+            var d = new Microsoft.Win32.OpenFolderDialog { InitialDirectory = S.Downloads, Title = L.T("Kur saglabāt lejupielādes?") };
+            if (d.ShowDialog(win) == true) { S.DownloadDir = d.FolderName; S.Save(); Refresh(); }
+        }, glyph: "");
+        var ask = UI.HStack(8, UI.Switch(S.AskWhereToSave, v => { S.AskWhereToSave = v; S.Save(); }), UI.Text(L.T("Vienmēr jautāt, kur saglabāt"), 12.5));
+        ask.VerticalAlignment = VerticalAlignment.Center;
+        var right = UI.HStack(16, ask, change);
+        DockPanel.SetDock(right, Dock.Right);
+        folderRow.Children.Add(right);
+        folderRow.Children.Add(search);
+        var info = UI.Text(L.T("Saglabā mapē: {0}", S.Downloads), 12.5, "Dim", margin: new Thickness(0, 0, 0, 10));
+        var tb = new StackPanel();
+        tb.Children.Add(info);
+        tb.Children.Add(folderRow);
+        return Page(Header(L.T("Lejupielādes"), "",
+                UI.Button(L.T("Atvērt mapi"), () => Open(S.Downloads), glyph: ""),
+                UI.Button(L.T("Notīrīt sarakstu"), () => { Downloads.ClearFinished(); Refresh(); }, glyph: "")),
+            tb, Scroll(new Border { Child = content, Padding = new Thickness(0, 0, 0, 30) }));
+    }
+
+    // ================================================================
+    //  Grāmatzīmes
+    // ================================================================
+
+    long bmFolder;
+    string bmQuery = "";
+
+    UIElement BuildBookmarks()
+    {
+        var root = new Grid();
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
+        root.ColumnDefinitions.Add(new ColumnDefinition());
+        var tree = new StackPanel { Margin = new Thickness(16, 20, 12, 16) };
+        root.Children.Add(Scroll(tree));
+        var items = new StackPanel();
+        var title = UI.Text("", 24, "Text", FontWeights.SemiBold);
+
+        void Reload()
+        {
+            // Mapju koks
+            tree.Children.Clear();
+            var group = "bm" + GetHashCode();
+            void AddFolder(long id, string name, string glyph, string color, int depth)
+            {
+                var icon = UI.Icon(glyph.Length > 0 ? glyph : "", 15, "Dim");
+                if (color.Length > 0) icon.Foreground = BookmarkColors.Brush(color);
+                var r = new RadioButton { GroupName = group, IsChecked = bmFolder == id && bmQuery.Length == 0, Content = UI.HStack(10, icon, UI.Text(name, 13.5)), AllowDrop = true, Tag = id };
+                r.SetResourceReference(StyleProperty, "NavItem");
+                r.Margin = new Thickness(depth * 16, 0, 0, 0);
+                r.Click += (_, _) => { bmFolder = id; bmQuery = ""; Reload(); };
+                r.DragOver += (_, e) => { e.Effects = DragDropEffects.Move; e.Handled = true; };
+                r.Drop += (_, e) => { DropInto(e.Data.GetData(typeof(object)) ?? e.Data.GetData(e.Data.GetFormats()[0]), id); Reload(); };
+                if (id != 0)
+                    r.MouseRightButtonUp += (_, e) => { e.Handled = true; FolderMenu(Store.AllFolders().First(f => f.Id == id), Reload).IsOpen = true; };
+                tree.Children.Add(r);
+                foreach (var f in Store.Folders(id)) AddFolder(f.Id, f.Name, f.Glyph, f.Color, depth + 1);
+            }
+            AddFolder(0, L.T("Visas grāmatzīmes"), "", "", 0);
+
+            // Saturs
+            items.Children.Clear();
+            List<object> entries;
+            if (bmQuery.Length > 0)
+            {
+                entries = Store.Bookmarks(bmQuery).Cast<object>().ToList();
+                title.Text = L.T("Meklēšanas rezultāti");
+            }
+            else
+            {
+                entries = Store.Folders(bmFolder).Cast<object>().Concat(Store.BookmarksIn(bmFolder)).ToList();
+                entries.Sort((x, y) => PosOf(x).CompareTo(PosOf(y)));
+                title.Text = bmFolder == 0 ? L.T("Grāmatzīmes") : Store.AllFolders().FirstOrDefault(f => f.Id == bmFolder)?.Name ?? "";
+            }
+            foreach (var e in entries) items.Children.Add(EntryRow(e, entries, Reload));
+            if (entries.Count == 0)
+                items.Children.Add(UI.Text(bmQuery.Length > 0 ? L.T("Nekas netika atrasts") : L.T("Šajā mapē nav grāmatzīmju. Pievieno lapu ar ☆ adreses joslā vai Ctrl+D."), 13, "Dim", wrap: true, margin: new Thickness(16)));
+        }
+
+        var card = new Border { Child = items };
+        card.SetResourceReference(StyleProperty, "Card");
+        var (search, _) = UI.Search(L.T("Meklēt grāmatzīmēs"), q => { bmQuery = q; Reload(); }, 320);
+        var toolbar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var opts = UI.HStack(16,
+            UI.HStack(8, UI.Switch(S.BookmarksBar, v => { S.BookmarksBar = v; MainWindow.SettingsChanged(); }), UI.Text(L.T("Grāmatzīmju josla"), 12.5)),
+            UI.HStack(8, UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }), UI.Text(L.T("Tikai ikonas"), 12.5)));
+        opts.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(opts, Dock.Right);
+        toolbar.Children.Add(opts);
+        toolbar.Children.Add(search);
+        var header = Header("", L.T("Velc ierakstus, lai mainītu secību, vai ievelc tos mapē. Mapēm var izvēlēties ikonu un krāsu (labais klikšķis)."),
+            UI.Button(L.T("Jauna mape"), () =>
+            {
+                var n = win.Prompt(L.T("Mapes nosaukums"), L.T("Jauna mape"));
+                if (n != null) { Store.AddFolder(n, bmFolder); Reload(); MainWindow.SettingsChanged(); }
+            }, glyph: ""),
+            UI.Button(L.T("Pievienot grāmatzīmi"), () =>
+            {
+                var url = win.Prompt(L.T("Adrese"), "https://");
+                if (url == null || url.Length < 10) return;
+                var name = win.Prompt(L.T("Nosaukums"), HostOf(url)) ?? HostOf(url);
+                Store.AddBookmark(url, name, null, bmFolder); Reload(); MainWindow.SettingsChanged();
+            }, glyph: ""));
+        ((StackPanel)((DockPanel)header).Children.OfType<StackPanel>().Last()).Children.Insert(0, title);
+        ((StackPanel)((DockPanel)header).Children.OfType<StackPanel>().Last()).Children.RemoveAt(1);
+        var page = Page(header, toolbar, Scroll(new Border { Child = card, Padding = new Thickness(0, 0, 0, 30), VerticalAlignment = VerticalAlignment.Top }));
+        page.Margin = new Thickness(16, 24, 40, 0);
+        page.HorizontalAlignment = HorizontalAlignment.Stretch;
+        Grid.SetColumn(page, 1);
+        root.Children.Add(page);
+        Reload();
+        return root;
+    }
+
+    static double PosOf(object o) => o is BmFolder f ? f.Pos : o is Bookmark b ? b.Pos : 0;
+
+    /// <summary>Grāmatzīme vai mape sarakstā (ar pārvilkšanu)</summary>
+    UIElement EntryRow(object e, List<object> siblings, Action reload)
+    {
+        var g = new Grid { Margin = new Thickness(4, 0, 4, 0), Background = Brushes.Transparent };
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        UIElement icon;
+        string name, sub;
+        if (e is BmFolder f)
+        {
+            var i = UI.Icon(f.Glyph.Length > 0 ? f.Glyph : "", 18, "Dim");
+            if (f.Color.Length > 0) i.Foreground = BookmarkColors.Brush(f.Color);
+            icon = i; name = f.Name;
+            sub = L.T("Mape · {0} ieraksti", Store.BookmarksIn(f.Id).Count + Store.Folders(f.Id).Count);
+        }
+        else
+        {
+            var b = (Bookmark)e;
+            icon = BrowserTab.ToImage(b.Icon) is { } img ? new Image { Source = img, Width = 18, Height = 18 } : UI.Icon("", 16, "Dim");
+            name = b.Title.Length > 0 ? b.Title : b.Url;
+            sub = b.Url;
+        }
+        if (icon is FrameworkElement ife) { ife.HorizontalAlignment = HorizontalAlignment.Center; ife.VerticalAlignment = VerticalAlignment.Center; }
+        g.Children.Add(icon);
+        var sp = new StackPanel { Margin = new Thickness(4, 9, 8, 9) };
+        sp.Children.Add(UI.Text(name, 13.5, "Text", e is BmFolder ? FontWeights.SemiBold : FontWeights.Normal));
+        sp.Children.Add(UI.Text(sub, 12, "Dim"));
+        Grid.SetColumn(sp, 1); g.Children.Add(sp);
+        var more = UI.IconButton("", () => { }, L.T("Vairāk"), 13);
+        more.Opacity = 0; more.Margin = new Thickness(0, 0, 6, 0);
+        Grid.SetColumn(more, 2); g.Children.Add(more);
+        var row = new Border { Child = g, CornerRadius = new CornerRadius(6), AllowDrop = true, BorderThickness = new Thickness(0, 2, 0, 0), BorderBrush = Brushes.Transparent, Cursor = Cursors.Hand };
+        row.MouseEnter += (_, _) => { row.SetResourceReference(Border.BackgroundProperty, "Hover"); more.Opacity = 1; };
+        row.MouseLeave += (_, _) => { row.Background = Brushes.Transparent; more.Opacity = 0; };
+
+        ContextMenu Menu() => e is BmFolder fo ? FolderMenu(fo, reload) : BookmarkMenu((Bookmark)e, reload);
+        more.Click += (_, _) => { var m = Menu(); m.PlacementTarget = more; m.Placement = PlacementMode.Bottom; m.IsOpen = true; };
+        row.MouseRightButtonUp += (_, ev) => { ev.Handled = true; Menu().IsOpen = true; };
+
+        // Klikšķis un pārvilkšana
+        Point down = default; bool pressed = false;
+        row.PreviewMouseLeftButtonDown += (_, ev) => { if (Downloads.FindParent<ButtonBase>(ev.OriginalSource as DependencyObject) != null) return; down = ev.GetPosition(row); pressed = true; };
+        row.PreviewMouseMove += (_, ev) =>
+        {
+            if (!pressed || ev.LeftButton != MouseButtonState.Pressed) return;
+            var p = ev.GetPosition(row);
+            if (Math.Abs(p.Y - down.Y) < 5 && Math.Abs(p.X - down.X) < 5) return;
+            pressed = false;
+            DragDrop.DoDragDrop(row, new DataObject(typeof(object), e), DragDropEffects.Move);
+        };
+        row.MouseLeftButtonUp += (_, ev) =>
+        {
+            if (!pressed) return;
+            pressed = false;
+            if (Downloads.FindParent<ButtonBase>(ev.OriginalSource as DependencyObject) != null) return;
+            if (e is BmFolder fo) { bmFolder = fo.Id; bmQuery = ""; reload(); }
+            else if ((Keyboard.Modifiers & ModifierKeys.Control) != 0) win.OpenTab(((Bookmark)e).Url, activate: false);
+            else win.OpenTab(((Bookmark)e).Url);
+        };
+        row.DragOver += (_, ev) =>
+        {
+            ev.Effects = DragDropEffects.Move; ev.Handled = true;
+            var into = e is BmFolder && ev.GetPosition(row).Y > row.ActualHeight * 0.3 && ev.GetPosition(row).Y < row.ActualHeight * 0.75;
+            if (into) { row.BorderBrush = Brushes.Transparent; row.SetResourceReference(Border.BackgroundProperty, "Selected"); }
+            else { row.Background = Brushes.Transparent; row.SetResourceReference(Border.BorderBrushProperty, "Accent"); }
+        };
+        row.DragLeave += (_, _) => { row.BorderBrush = Brushes.Transparent; row.Background = Brushes.Transparent; };
+        row.Drop += (_, ev) =>
+        {
+            row.BorderBrush = Brushes.Transparent; row.Background = Brushes.Transparent;
+            var dragged = ev.Data.GetData(typeof(object));
+            if (dragged == null || Same(dragged, e)) return;
+            var into = e is BmFolder fo2 && ev.GetPosition(row).Y > row.ActualHeight * 0.3 && ev.GetPosition(row).Y < row.ActualHeight * 0.75;
+            if (into) DropInto(dragged, ((BmFolder)e).Id);
+            else if (bmQuery.Length == 0)
+            {
+                // ieliek pirms šī ieraksta
+                var list = siblings.Where(x => !Same(x, dragged)).ToList();
+                var idx = list.FindIndex(x => Same(x, e));
+                list.Insert(Math.Max(0, idx), dragged);
+                Store.Reorder(bmFolder, list);
+            }
+            reload();
+            MainWindow.SettingsChanged();
+        };
+        return row;
+    }
+
+    static bool Same(object a, object b) => a is BmFolder fa && b is BmFolder fb ? fa.Id == fb.Id : a is Bookmark ba && b is Bookmark bb && ba.Url == bb.Url;
+
+    void DropInto(object? dragged, long folder)
+    {
+        if (dragged is Bookmark b) Store.MoveBookmark(b.Url, folder);
+        else if (dragged is BmFolder f) Store.MoveFolder(f.Id, folder);
+        MainWindow.SettingsChanged();
+    }
+
+    ContextMenu BookmarkMenu(Bookmark b, Action reload)
+    {
+        var m = new ContextMenu();
+        MainWindow.MI(m, L.T("Atvērt jaunā cilnē"), "", () => win.OpenTab(b.Url));
+        MainWindow.MI(m, L.T("Atvērt inkognito cilnē"), "", () => win.OpenTab(b.Url, incognito: true));
+        MainWindow.MI(m, L.T("Kopēt saiti"), "", () => { try { Clipboard.SetText(b.Url); } catch { } });
+        MainWindow.Sep(m);
+        MainWindow.MI(m, L.T("Pārdēvēt"), "", () => { var n = win.Prompt(L.T("Nosaukums"), b.Title); if (n != null) { Store.RenameBookmark(b.Url, n); reload(); MainWindow.SettingsChanged(); } });
+        var mv = MainWindow.Sub(m, L.T("Pārvietot uz"), "");
+        MainWindow.MI(mv, L.T("Visas grāmatzīmes"), "", () => { Store.MoveBookmark(b.Url, 0); reload(); MainWindow.SettingsChanged(); }, b.Folder != 0);
+        foreach (var f in Store.AllFolders())
+            MainWindow.MI(mv, f.Name, f.Glyph.Length > 0 ? f.Glyph : "", () => { Store.MoveBookmark(b.Url, f.Id); reload(); MainWindow.SettingsChanged(); }, b.Folder != f.Id);
+        MainWindow.Sep(m);
+        MainWindow.MI(m, L.T("Dzēst"), "", () => { Store.DeleteBookmark(b.Url); reload(); MainWindow.SettingsChanged(); foreach (var w in App.Windows) w.UpdateAddress(); });
+        return m;
+    }
+
+    ContextMenu FolderMenu(BmFolder f, Action reload)
+    {
+        var m = new ContextMenu();
+        MainWindow.MI(m, L.T("Atvērt visas cilnēs"), "", () => { foreach (var b in Store.BookmarksIn(f.Id)) win.OpenTab(b.Url, activate: false); });
+        MainWindow.MI(m, L.T("Pārdēvēt"), "", () => { var n = win.Prompt(L.T("Mapes nosaukums"), f.Name); if (n != null) { Store.UpdateFolder(f.Id, n, f.Glyph, f.Color); reload(); MainWindow.SettingsChanged(); } });
+        // Ikona
+        var ic = MainWindow.Sub(m, L.T("Ikona"), f.Glyph.Length > 0 ? f.Glyph : "");
+        var grid = new WrapPanel { Width = 6 * 36 };
+        foreach (var gl in BookmarkColors.Glyphs)
+        {
+            var btn = UI.IconButton(gl, () => { Store.UpdateFolder(f.Id, f.Name, gl, f.Color); m.IsOpen = false; reload(); MainWindow.SettingsChanged(); }, "", 15);
+            if (gl == f.Glyph) btn.SetResourceReference(Control.BackgroundProperty, "Selected");
+            grid.Children.Add(btn);
+        }
+        ic.Items.Add(new MenuItem { Header = grid, StaysOpenOnClick = true, Template = PlainItem() });
+        // Krāsa
+        var col = MainWindow.Sub(m, L.T("Krāsa"), "");
+        var cw = new WrapPanel { Width = 5 * 36 };
+        foreach (var c in BookmarkColors.Colors.Prepend(""))
+        {
+            var dot = new Border { Width = 22, Height = 22, CornerRadius = new CornerRadius(11), Margin = new Thickness(7), Cursor = Cursors.Hand, BorderThickness = new Thickness(c == f.Color ? 2 : 1) };
+            if (c.Length > 0) dot.Background = BookmarkColors.Brush(c); else dot.SetResourceReference(Border.BackgroundProperty, "Field");
+            dot.SetResourceReference(Border.BorderBrushProperty, c == f.Color ? "Text" : "Divider");
+            dot.ToolTip = c.Length == 0 ? L.T("Bez krāsas") : null;
+            dot.MouseLeftButtonUp += (_, _) => { Store.UpdateFolder(f.Id, f.Name, f.Glyph, c); m.IsOpen = false; reload(); MainWindow.SettingsChanged(); };
+            cw.Children.Add(dot);
+        }
+        col.Items.Add(new MenuItem { Header = cw, StaysOpenOnClick = true, Template = PlainItem() });
+        MainWindow.Sep(m);
+        MainWindow.MI(m, L.T("Dzēst mapi (saturs paliek)"), "", () =>
+        {
+            Store.DeleteFolder(f.Id);
+            if (bmFolder == f.Id) bmFolder = f.Parent;
+            reload(); MainWindow.SettingsChanged();
+        });
+        return m;
+    }
+
+    /// <summary>Izvēlnes ieraksts bez fona un atstarpēm (ikonu / krāsu režģim)</summary>
+    static ControlTemplate PlainItem()
+    {
+        var t = new ControlTemplate(typeof(MenuItem));
+        var f = new FrameworkElementFactory(typeof(ContentPresenter));
+        f.SetValue(ContentPresenter.ContentSourceProperty, "Header");
+        f.SetValue(MarginProperty, new Thickness(4));
+        t.VisualTree = f;
+        return t;
+    }
+}

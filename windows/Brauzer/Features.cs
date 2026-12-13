@@ -41,10 +41,39 @@ public partial class MainWindow
 
     async Task AddScriptsAsync(BrowserTab t, CoreWebView2 cw)
     {
-        if (CookieScript != null) await cw.AddScriptToExecuteOnDocumentCreatedAsync(CookieScript);
-        if (OverlayScript != null && S.ClosePopups) await cw.AddScriptToExecuteOnDocumentCreatedAsync(OverlayScript);
-        if (PasswordScript != null && !t.Incognito) await cw.AddScriptToExecuteOnDocumentCreatedAsync(PasswordScript);
+        // Katrs iebūvētais paplašinājums ir ieslēdzams/izslēdzams atsevišķi parastajā un inkognito režīmā.
+        // Skripts tiek pievienots vienmēr, bet pats pārbauda, vai ir ieslēgts (lai pārslēgšana strādātu bez cilnes atkārtotas atvēršanas).
+        var inc = t.Incognito ? "true" : "false";
+        async Task Add(string? js, string id)
+        {
+            if (js == null) return;
+            await cw.AddScriptToExecuteOnDocumentCreatedAsync("if(!window.__bzOff||!window.__bzOff['" + id + "'])" + "{" + js + "}");
+        }
+        await UpdateOffScriptAsync(t);
+        await Add(CookieScript, "cookies");
+        await Add(OverlayScript, "popups");
+        if (!t.Incognito) await Add(PasswordScript, "passwords");
+        await Add(MediaScript, "media");
         cw.WebMessageReceived += (_, e) => OnPageMessage(t, e);
+    }
+
+    /// <summary>Kuri iebūvētie paplašinājumi šajā režīmā ir izslēgti (JSON objekts lapas skriptiem)</summary>
+    static string OffJson(bool incognito) =>
+        JsonSerializer.Serialize(new[] { "cookies", "popups", "passwords", "media" }.Where(id => !App.S.ExtOn(id, incognito)).ToDictionary(id => id, _ => true));
+
+    readonly Dictionary<BrowserTab, string> offScripts = new();
+
+    /// <summary>Atjauno lapas skriptu, kas saka, kuri iebūvētie paplašinājumi ir izslēgti (darbojas no nākamās ielādes)</summary>
+    internal async Task UpdateOffScriptAsync(BrowserTab t)
+    {
+        var cw = t.Web.CoreWebView2;
+        if (cw == null) return;
+        try
+        {
+            if (offScripts.TryGetValue(t, out var old)) cw.RemoveScriptToExecuteOnDocumentCreated(old);
+            offScripts[t] = await cw.AddScriptToExecuteOnDocumentCreatedAsync("window.__bzOff=" + OffJson(t.Incognito) + ";");
+        }
+        catch { }
     }
 
     readonly HashSet<string> cookieToastHosts = new();
@@ -57,6 +86,14 @@ public partial class MainWindow
             var r = doc.RootElement;
             if (r.TryGetProperty("pw", out var pw)) { OnPasswordMessage(t, e.Source, pw.GetString() ?? ""); return; }
             var kind = r.TryGetProperty("t", out var k) ? k.GetString() : null;
+            if (kind == "media" && r.TryGetProperty("d", out var d))
+            {
+                var url = d.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "";
+                if (!S.ExtOn("media", t.Incognito) || !url.StartsWith("http") || t.Media.Any(m => m.Url == url) || t.Media.Count >= 50) return;
+                t.Media.Add((url, d.TryGetProperty("kind", out var kk) ? kk.GetString() ?? "" : "", d.TryGetProperty("label", out var lb) ? lb.GetString() ?? "" : ""));
+                if (t == cur) UpdateMedia();
+                return;
+            }
             if (kind == "cookie" && t == cur && cookieToastHosts.Add(t.Host)) Toast(L.T("Sīkdatnes noraidītas"));
             else if (kind == "overlay" && t == cur) Toast(L.T("Paslēpts uznirstošais logs"));
         }
@@ -89,7 +126,7 @@ public partial class MainWindow
     void UpdateStar()
     {
         var u = cur?.Url ?? "";
-        var can = cur != null && !IsBlank(u);
+        var can = cur != null && !IsBlank(u) && !cur.IsInternal;
         StarBtn.Visibility = can ? Visibility.Visible : Visibility.Collapsed;
         if (!can) return;
         var on = Store.IsBookmarked(u);
@@ -105,8 +142,9 @@ public partial class MainWindow
     {
         if (cur == null || IsBlank(cur.Url)) return;
         if (Store.IsBookmarked(cur.Url)) { Store.DeleteBookmark(cur.Url); Toast(L.T("Noņemts no grāmatzīmēm")); }
-        else { Store.AddBookmark(cur.Url, cur.Title); Toast(L.T("Pievienots grāmatzīmēm")); }
+        else { Store.AddBookmark(cur.Url, cur.Title, cur.IconPng); Toast(L.T("Pievienots grāmatzīmēm")); }
         UpdateStar();
+        foreach (var w in App.Windows) w.RefreshBookmarksBar();
         if (panelKind == "bookmarks") RefreshPanel();
     }
 
@@ -167,14 +205,6 @@ public partial class MainWindow
         if (it.Url.Length > 0) Navigate(it.Url); else Go(it.Title);
     }
 
-    void Navigate(string url)
-    {
-        if (cur == null) return;
-        var cw = cur.Web.CoreWebView2;
-        if (cw == null) cur.PendingUrl = url; else cw.Navigate(url);
-        cur.Web.Focus();
-    }
-
     // ================================================================
     //  Paroles
     // ================================================================
@@ -222,31 +252,42 @@ public partial class MainWindow
 
     System.Windows.Threading.DispatcherTimer? promptTimer;
 
-    void ShowSavePrompt(string host, string user, string pass)
+    /// <summary>Josla virs lapas ar ikonu, tekstu un pogām (paroles saglabāšana, slodzes brīdinājums u.c.)</summary>
+    internal void ShowBar(string glyph, string title, string sub, params (string Text, bool Primary, Action Click)[] buttons)
     {
         var row = new DockPanel { Margin = new Thickness(14, 6, 10, 6), LastChildFill = true };
-        var key = new TextBlock { Text = "", FontFamily = (FontFamily)FindResource("Icons"), FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-        key.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
-        row.Children.Add(key);
-        var yes = PromptButton(L.T("Saglabāt"), true);
-        var no = PromptButton(L.T("Nē"), false);
-        DockPanel.SetDock(yes, Dock.Right); DockPanel.SetDock(no, Dock.Right);
-        row.Children.Add(yes); row.Children.Add(no);
+        var ic = new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+        ic.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+        row.Children.Add(ic);
+        void Hide() { PromptBar.Visibility = Visibility.Collapsed; PromptBar.Child = null; promptTimer?.Stop(); }
+        var close = new Button { Style = (Style)FindResource("IconBtn"), Content = "\uE8BB", FontSize = 10, ToolTip = L.T("Aizvērt"), Margin = new Thickness(6, 0, 0, 0) };
+        close.Click += (_, _) => Hide();
+        DockPanel.SetDock(close, Dock.Right);
+        row.Children.Add(close);
+        foreach (var (text, primary, click) in buttons.Reverse())
+        {
+            var b = PromptButton(text, primary);
+            b.Click += (_, _) => { Hide(); click(); };
+            DockPanel.SetDock(b, Dock.Right);
+            row.Children.Add(b);
+        }
         var txt = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-        txt.Inlines.Add(new System.Windows.Documents.Run(L.T("Saglabāt paroli?")) { FontWeight = FontWeights.SemiBold });
-        txt.Inlines.Add(new System.Windows.Documents.Run("   " + (user.Length > 0 ? user + " · " : "") + host) { Foreground = (Brush)FindResource("Dim") });
+        txt.Inlines.Add(new System.Windows.Documents.Run(title) { FontWeight = FontWeights.SemiBold });
+        if (sub.Length > 0) txt.Inlines.Add(new System.Windows.Documents.Run("   " + sub) { Foreground = (Brush)FindResource("Dim") });
         txt.SetResourceReference(TextBlock.ForegroundProperty, "Text");
         row.Children.Add(txt);
         PromptBar.Child = row;
         PromptBar.Visibility = Visibility.Visible;
-        void Hide() { PromptBar.Visibility = Visibility.Collapsed; PromptBar.Child = null; promptTimer?.Stop(); }
-        yes.Click += (_, _) => { Store.SavePassword(host, user, pass); Hide(); Toast(L.T("Parole saglabāta")); if (panelKind == "passwords") RefreshPanel(); };
-        no.Click += (_, _) => Hide();
         promptTimer?.Stop();
         promptTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         promptTimer.Tick += (_, _) => Hide();
         promptTimer.Start();
     }
+
+    void ShowSavePrompt(string host, string user, string pass) =>
+        ShowBar("\uE8D7", L.T("Saglabāt paroli?"), (user.Length > 0 ? user + " · " : "") + host,
+            (L.T("Nē"), false, () => { }),
+            (L.T("Saglabāt"), true, () => { Store.SavePassword(host, user, pass); Toast(L.T("Parole saglabāta")); if (panelKind == "passwords") RefreshPanel(); }));
 
     Button PromptButton(string text, bool primary)
     {
@@ -332,6 +373,8 @@ public partial class MainWindow
         RefreshPanel();
         Dispatcher.BeginInvoke(() => panelSearch?.Focus(), System.Windows.Threading.DispatcherPriority.Input);
     }
+
+    internal void ShowPanel(string kind) { if (panelKind != kind) TogglePanel(kind); }
 
     void ClosePanel()
     {
@@ -434,24 +477,65 @@ public partial class MainWindow
         m.IsOpen = true;
     }
 
-    /// <summary>Vienkāršs teksta ievades logs.</summary>
-    string? Prompt(string title, string value)
+    /// <summary>Teksta ievades logs Brauzer stilā (bez Windows rāmja, tēmas krāsās).</summary>
+    internal string? Prompt(string title, string value)
     {
         var w = new Window
         {
-            Title = title, Width = 420, SizeToContent = SizeToContent.Height, Owner = this, ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
+            Title = title, Width = 440, SizeToContent = SizeToContent.Height, Owner = this, ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, WindowStyle = WindowStyle.None,
+            AllowsTransparency = true, Background = Brushes.Transparent, FontFamily = FontFamily, FontSize = 13,
         };
-        w.SetResourceReference(BackgroundProperty, "Bar");
-        var p = new StackPanel { Margin = new Thickness(18) };
-        var tb = new TextBox { Text = value, Padding = new Thickness(6, 4, 6, 4) };
-        var ok = new Button { Content = L.T("Saglabāt"), IsDefault = true, HorizontalAlignment = HorizontalAlignment.Right, Padding = new Thickness(16, 4, 16, 4), Margin = new Thickness(0, 12, 0, 0) };
+        var card = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(12), Padding = new Thickness(20, 16, 20, 16),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 3, Opacity = 0.35 } };
+        card.SetResourceReference(Border.BackgroundProperty, "Popup");
+        card.SetResourceReference(Border.BorderBrushProperty, "Divider");
+        var p = new StackPanel();
+        p.Children.Add(UI.Text(title, 15, "Text", FontWeights.SemiBold, margin: new Thickness(0, 0, 0, 12)));
+        var tb = UI.Input(value);
+        p.Children.Add(tb);
         string? res = null;
-        ok.Click += (_, _) => { res = tb.Text.Trim(); w.Close(); };
-        p.Children.Add(tb); p.Children.Add(ok);
-        w.Content = p;
+        var ok = UI.Button(L.T("Saglabāt"), () => { res = tb.Text.Trim(); w.Close(); }, "AccentBtn");
+        ok.IsDefault = true;
+        var cancel = UI.Button(L.T("Atcelt"), () => w.Close());
+        cancel.IsCancel = true;
+        var btns = UI.HStack(8, cancel, ok);
+        btns.HorizontalAlignment = HorizontalAlignment.Right;
+        btns.Margin = new Thickness(0, 16, 0, 0);
+        p.Children.Add(btns);
+        card.Child = p;
+        card.MouseLeftButtonDown += (_, e) => { if (e.OriginalSource == card) w.DragMove(); };
+        w.Content = card;
         w.Loaded += (_, _) => { tb.Focus(); tb.SelectAll(); };
         w.ShowDialog();
         return string.IsNullOrEmpty(res) ? null : res;
+    }
+
+    // ================================================================
+    //  Multivide lapā (video / audio / attēli lejupielādei)
+    // ================================================================
+
+    void UpdateMedia()
+    {
+        var n = cur?.Media.Count ?? 0;
+        MediaBtn.Visibility = n > 0 && !(cur?.IsInternal ?? true) ? Visibility.Visible : Visibility.Collapsed;
+        MediaBtn.ToolTip = L.T("Multivide lapā: {0}", n);
+        System.Windows.Automation.AutomationProperties.SetName(MediaBtn, L.T("Multivide lapā"));
+    }
+
+    void Media_Click(object sender, RoutedEventArgs e)
+    {
+        if (cur == null || cur.Media.Count == 0) return;
+        var m = new ContextMenu { PlacementTarget = MediaBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        var head = new MenuItem { Header = L.T("Lejupielādēt no šīs lapas"), IsEnabled = false };
+        m.Items.Add(head);
+        foreach (var (url, kind, label) in cur.Media)
+        {
+            var name = label.Length > 0 ? label : Uri.TryCreate(url, UriKind.Absolute, out var u) ? Path.GetFileName(u.AbsolutePath) is { Length: > 0 } f ? f : u.Host : url;
+            var glyph = kind switch { "video" => "\uE714", "audio" => "\uE8D6", "image" => "\uEB9F", _ => "\uE896" };
+            var mi = MI(m, Short(name, 60), glyph, () => Download(url));
+            mi.ToolTip = url;
+        }
+        m.IsOpen = true;
     }
 }

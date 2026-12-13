@@ -1,0 +1,330 @@
+using System.ComponentModel;
+using System.IO;
+using System.IO.Compression;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
+using Microsoft.Web.WebView2.Core;
+
+namespace Brauzer;
+
+/// <summary>Paplašinājums sarakstā (iebūvētais vai lietotāja pievienotais Chrome paplašinājums)</summary>
+public class ExtInfo : INotifyPropertyChanged
+{
+    public string Id { get; init; } = "";
+    public string Name { get; init; } = "";
+    public string Short { get; init; } = "";
+    public string Long { get; init; } = "";
+    public string Glyph { get; init; } = "";
+    public Brush Tint { get; init; } = Brushes.Gray;
+    public ImageSource? Image { get; init; }
+    public string Version { get; init; } = "";
+    public bool BuiltIn { get; init; }
+    public bool Removable => !BuiltIn;
+    /// <summary>Kurš režīms rādīts (sarakstā pie pogas – tās cilnes režīms)</summary>
+    public bool ForIncognito { get; init; }
+    /// <summary>Inkognito režīmā nav pieejams (paroles)</summary>
+    public bool NoIncognito { get; init; }
+    public bool On => ForIncognito ? App.S.ExtOn(Id, true) : App.S.ExtOn(Id, false);
+    public bool OnNormal => App.S.ExtOn(Id, false);
+    public bool OnIncognito => App.S.ExtOn(Id, true);
+    public string Badge => BuiltIn ? "   " + L.T("iebūvēts") : Version.Length > 0 ? "   v" + Version : "";
+    public void Changed() { PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null)); }
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
+public static class Extensions
+{
+    static Settings S => App.S;
+    public static string Dir => Path.Combine(Settings.Root, "extensions");
+
+    static readonly (string Id, string Name, string Short, string Long, string Glyph, string Tint, bool NoInc)[] BuiltIns =
+    {
+        ("adblock", "Reklāmu un izsekotāju bloķētājs", "Bloķē reklāmas un izsekotājus",
+            "Izmanto EasyList un EasyPrivacy sarakstus (atjaunojas reizi nedēļā). Bloķēto pieprasījumu skaitu rāda adreses joslā. Pašas vietnes saturu neaiztiek.", "", "#1A8CFF", false),
+        ("cookies", "Sīkdatņu logu noraidītājs", "Sīkdatņu paziņojumos izvēlas «Noraidīt visu»",
+            "Sīkdatņu paziņojumos pats nospiež «Noraidīt visu» vai «Tikai nepieciešamās». Vecuma apstiprinājuma (18+) logus neaiztiek, lai vietne tevi ielaistu.", "", "#F2A93B", false),
+        ("popups", "Uznirstošo logu aizvērējs", "Aizver logus, kas aizsedz lapu",
+            "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.", "", "#B36BF2", false),
+        ("passwords", "Paroļu pārvaldnieks", "Saglabā un aizpilda paroles",
+            "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.", "", "#3FBF7F", true),
+        ("media", "Satura lejupielādētājs", "Atrod lapā audio un video failus",
+            "Atrod lapā audio un video failus un rāda tos adreses joslā, lai varētu lejupielādēt. Nedarbojas ar DRM aizsargātu saturu (Netflix, Spotify), YouTube un straumēm (HLS).", "", "#E5484D", false),
+    };
+
+    public static List<ExtInfo> All(bool incognito)
+    {
+        var list = BuiltIns.Select(b => new ExtInfo
+        {
+            Id = b.Id, Name = L.T(b.Name), Short = L.T(b.Short), Long = L.T(b.Long), Glyph = b.Glyph,
+            Tint = new SolidColorBrush((Color)ColorConverter.ConvertFromString(b.Tint)), BuiltIn = true, ForIncognito = incognito, NoIncognito = b.NoInc,
+        }).ToList();
+        foreach (var (id, e) in S.Exts.Where(x => x.Value.Path.Length > 0).OrderBy(x => x.Value.Name))
+            list.Add(new ExtInfo
+            {
+                Id = id, Name = e.Name, Short = e.Description, Long = e.Description, Version = e.Version, Glyph = "",
+                Tint = new SolidColorBrush(Color.FromRgb(0x5A, 0x5F, 0x6A)), Image = LoadIcon(e.Path), ForIncognito = incognito,
+            });
+        return list;
+    }
+
+    /// <summary>Ieslēdz/izslēdz paplašinājumu norādītajā režīmā</summary>
+    public static void Set(string id, bool incognito, bool on)
+    {
+        var e = S.Ext(id);
+        if (incognito) e.Incognito = on; else e.Normal = on;
+        S.Save();
+        if (e.Path.Length > 0) _ = ApplyAsync(id);
+        foreach (var w in App.Windows) w.ExtensionsChanged(structural: false);
+    }
+
+    // ---------- WebView2 profili (Default / Incognito) ----------
+
+    static readonly Dictionary<string, (CoreWebView2Profile P, bool Inc)> Profiles = new();
+    static readonly HashSet<string> Synced = new();
+
+    public static async Task SyncProfileAsync(CoreWebView2Profile p, bool incognito)
+    {
+        var key = incognito ? "Incognito" : "Default";
+        Profiles[key] = (p, incognito);
+        if (!Synced.Add(key)) return;
+        await SyncAsync(p, incognito);
+    }
+
+    static async Task SyncAsync(CoreWebView2Profile p, bool incognito, string? only = null)
+    {
+        var installed = await p.GetBrowserExtensionsAsync();
+        foreach (var (id, e) in S.Exts.Where(x => x.Value.Path.Length > 0).ToList())
+        {
+            if (only != null && id != only) continue;
+            var want = S.ExtOn(id, incognito);
+            var x = installed.FirstOrDefault(i => i.Id == e.WvId);
+            try
+            {
+                if (x == null && want && Directory.Exists(e.Path))
+                {
+                    x = await p.AddBrowserExtensionAsync(e.Path);
+                    e.WvId = x.Id;
+                    S.Save();
+                }
+                else if (x != null && x.IsEnabled != want) await x.EnableAsync(want);
+            }
+            catch { }
+        }
+    }
+
+    static async Task ApplyAsync(string id)
+    {
+        foreach (var (p, inc) in Profiles.Values) await SyncAsync(p, inc, id);
+    }
+
+    /// <summary>Pievieno Chrome paplašinājumu no mapes, .crx vai .zip faila. Atgriež kļūdas tekstu vai null.</summary>
+    public static async Task<string?> InstallAsync(string source)
+    {
+        try
+        {
+            Directory.CreateDirectory(Dir);
+            var name = Path.GetFileNameWithoutExtension(source.TrimEnd('\\', '/'));
+            var target = Path.Combine(Dir, MainWindow.MakeFileName(name) + "_" + DateTime.Now.Ticks.ToString()[^6..]);
+            if (Directory.Exists(source)) CopyDir(source, target);
+            else
+            {
+                var bytes = await File.ReadAllBytesAsync(source);
+                var offset = 0;
+                // CRX: "Cr24", versija, galvene – pēc tās parasts ZIP
+                if (bytes.Length > 16 && bytes[0] == 'C' && bytes[1] == 'r' && bytes[2] == '2' && bytes[3] == '4')
+                {
+                    var ver = BitConverter.ToInt32(bytes, 4);
+                    offset = ver == 2 ? 16 + BitConverter.ToInt32(bytes, 8) + BitConverter.ToInt32(bytes, 12) : 12 + BitConverter.ToInt32(bytes, 8);
+                }
+                using var ms = new MemoryStream(bytes, offset, bytes.Length - offset);
+                using var zip = new ZipArchive(ms);
+                zip.ExtractToDirectory(target);
+            }
+            // manifest.json var būt apakšmapē
+            var manifest = Directory.GetFiles(target, "manifest.json", SearchOption.AllDirectories).OrderBy(f => f.Length).FirstOrDefault();
+            if (manifest == null) { TryDelete(target); return L.T("Tas nav paplašinājums: nav atrasts manifest.json"); }
+            var root = Path.GetDirectoryName(manifest)!;
+            var (n, v, d) = ReadManifest(root);
+            var id = "user:" + Path.GetFileName(target);
+            S.Exts[id] = new ExtPref { Path = root, Name = n, Version = v, Description = d, Normal = true, Incognito = true };
+            S.Save();
+            await ApplyAsync(id);
+            if (Profiles.Count > 0 && S.Exts[id].WvId.Length == 0) return L.T("WebView2 neizdevās ielādēt šo paplašinājumu");
+            foreach (var w in App.Windows) w.ExtensionsChanged();
+            return null;
+        }
+        catch (Exception ex) { return ex.Message; }
+    }
+
+    public static async Task RemoveAsync(string id)
+    {
+        if (!S.Exts.TryGetValue(id, out var e) || e.Path.Length == 0) return;
+        foreach (var (p, _) in Profiles.Values)
+        {
+            try
+            {
+                var x = (await p.GetBrowserExtensionsAsync()).FirstOrDefault(i => i.Id == e.WvId);
+                if (x != null) await x.RemoveAsync();
+            }
+            catch { }
+        }
+        S.Exts.Remove(id);
+        S.Save();
+        if (e.Path.StartsWith(Dir, StringComparison.OrdinalIgnoreCase))
+        {
+            var top = e.Path;
+            while (Path.GetDirectoryName(top) is { } parent && !parent.Equals(Dir, StringComparison.OrdinalIgnoreCase)) top = parent;
+            TryDelete(top);
+        }
+        foreach (var w in App.Windows) w.ExtensionsChanged();
+    }
+
+    static (string Name, string Version, string Desc) ReadManifest(string dir)
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "manifest.json")));
+        var r = doc.RootElement;
+        string P(string k) => r.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+        var def = P("default_locale");
+        string Msg(string s)
+        {
+            if (!s.StartsWith("__MSG_")) return s;
+            var key = s[6..^2];
+            foreach (var loc in new[] { L.Code, def, "en" })
+            {
+                var f = Path.Combine(dir, "_locales", loc, "messages.json");
+                if (loc.Length == 0 || !File.Exists(f)) continue;
+                try
+                {
+                    using var m = JsonDocument.Parse(File.ReadAllText(f));
+                    foreach (var p in m.RootElement.EnumerateObject())
+                        if (p.Name.Equals(key, StringComparison.OrdinalIgnoreCase) && p.Value.TryGetProperty("message", out var msg)) return msg.GetString() ?? s;
+                }
+                catch { }
+            }
+            return s;
+        }
+        return (Msg(P("name")), P("version"), Msg(P("description")));
+    }
+
+    static ImageSource? LoadIcon(string dir)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "manifest.json")));
+            if (!doc.RootElement.TryGetProperty("icons", out var icons)) return null;
+            var best = icons.EnumerateObject().Select(p => (Size: int.TryParse(p.Name, out var n) ? n : 0, File: p.Value.GetString()))
+                .Where(x => x.File != null).OrderBy(x => Math.Abs(x.Size - 48)).FirstOrDefault();
+            if (best.File == null) return null;
+            var f = Path.Combine(dir, best.File.TrimStart('/'));
+            return File.Exists(f) ? BrowserTab.ToImage(File.ReadAllBytes(f)) : null;
+        }
+        catch { return null; }
+    }
+
+    static void CopyDir(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (var f in Directory.GetFiles(from)) File.Copy(f, Path.Combine(to, Path.GetFileName(f)));
+        foreach (var d in Directory.GetDirectories(from)) CopyDir(d, Path.Combine(to, Path.GetFileName(d)));
+    }
+
+    static void TryDelete(string dir) { try { Directory.Delete(dir, true); } catch { } }
+
+    /// <summary>Saraksta pogu un slēdžu apstrāde (kopīga logam un iestatījumu lapai)</summary>
+    public static void WireList(ItemsControl list, Window owner, Func<bool> incognito)
+    {
+        list.AddHandler(ToggleButton.ClickEvent, new RoutedEventHandler(async (_, e) =>
+        {
+            if (e.OriginalSource is CheckBox c && c.DataContext is ExtInfo x && c.Tag as string == "toggle")
+            {
+                e.Handled = true;
+                if (x.NoIncognito && incognito()) { c.IsChecked = false; return; }
+                Set(x.Id, incognito(), c.IsChecked == true);
+                x.Changed();
+            }
+            else if (e.OriginalSource is Button b && b.DataContext is ExtInfo y && b.Tag as string == "remove")
+            {
+                e.Handled = true;
+                if (MessageBox.Show(owner, L.T("Noņemt paplašinājumu «{0}»?", y.Name), "Brauzer", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+                await RemoveAsync(y.Id);
+            }
+        }));
+    }
+
+    /// <summary>Jautā, no kurienes pievienot paplašinājumu, un pievieno</summary>
+    public static async Task AddInteractiveAsync(MainWindow w, bool folder)
+    {
+        string? src = null;
+        if (folder)
+        {
+            var d = new Microsoft.Win32.OpenFolderDialog { Title = L.T("Izvēlies paplašinājuma mapi (ar manifest.json)") };
+            if (d.ShowDialog(w) == true) src = d.FolderName;
+        }
+        else
+        {
+            var d = new Microsoft.Win32.OpenFileDialog { Filter = L.T("Chrome paplašinājumi") + " (*.crx;*.zip)|*.crx;*.zip", Title = L.T("Izvēlies paplašinājuma failu") };
+            if (d.ShowDialog(w) == true) src = d.FileName;
+        }
+        if (src == null) return;
+        var err = await InstallAsync(src);
+        w.Toast(err == null ? L.T("Paplašinājums pievienots") : L.T("Neizdevās pievienot: {0}", err));
+    }
+}
+
+public partial class MainWindow
+{
+    Popup? extPopup;
+
+    /// <summary>structural – paplašinājums pievienots vai noņemts (jāpārzīmē saraksti); citādi tikai ieslēgts/izslēgts</summary>
+    internal void ExtensionsChanged(bool structural = true)
+    {
+        UpdateBlocked();
+        foreach (var t in Tabs) _ = UpdateOffScriptAsync(t);
+        if (!structural) return;
+        if (extPopup?.IsOpen == true) { extPopup.IsOpen = false; }
+        foreach (var t in Tabs) if (t.Page is SettingsPage sp && sp.Top == "extensions") sp.Refresh();
+    }
+
+    void Extensions_Click(object sender, RoutedEventArgs e)
+    {
+        var inc = cur?.Incognito == true;
+        var root = new StackPanel { Width = 400 };
+        var head = new DockPanel { Margin = new Thickness(14, 10, 8, 2) };
+        var manage = new Button { Style = (Style)FindResource("IconBtn"), Content = "", ToolTip = L.T("Pārvaldīt paplašinājumus") };
+        DockPanel.SetDock(manage, Dock.Right);
+        head.Children.Add(manage);
+        var title = new TextBlock { Text = L.T("Paplašinājumi"), FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        title.SetResourceReference(TextBlock.ForegroundProperty, "Text");
+        head.Children.Add(title);
+        root.Children.Add(head);
+        var mode = new TextBlock
+        {
+            Text = inc ? L.T("Slēdži attiecas uz inkognito režīmu") : L.T("Slēdži attiecas uz parasto režīmu"),
+            FontSize = 12, Margin = new Thickness(14, 0, 14, 6),
+        };
+        mode.SetResourceReference(TextBlock.ForegroundProperty, inc ? "Incognito" : "Dim");
+        root.Children.Add(mode);
+
+        var list = new ItemsControl { ItemsSource = Extensions.All(inc), ItemTemplate = (DataTemplate)FindResource("ExtRow"), Margin = new Thickness(6, 0, 6, 4) };
+        Extensions.WireList(list, this, () => inc);
+        root.Children.Add(list);
+
+        var foot = new DockPanel { Margin = new Thickness(8, 2, 8, 8) };
+        var add = new Button { Style = (Style)FindResource("LinkBtn"), Content = L.T("Pievienot paplašinājumu…") };
+        root.Children.Add(foot);
+        foot.Children.Add(add);
+        extPopup = MakeFlyout(root, ExtensionsBtn);
+        manage.Click += (_, _) => { extPopup.IsOpen = false; OpenSettings("extensions"); };
+        add.Click += (_, _) =>
+        {
+            var m = new ContextMenu { PlacementTarget = add, Placement = PlacementMode.Bottom };
+            MI(m, L.T("No .crx vai .zip faila…"), "", () => { extPopup.IsOpen = false; _ = Extensions.AddInteractiveAsync(this, false); });
+            MI(m, L.T("No mapes…"), "", () => { extPopup.IsOpen = false; _ = Extensions.AddInteractiveAsync(this, true); });
+            m.IsOpen = true;
+        };
+        extPopup.IsOpen = true;
+    }
+}

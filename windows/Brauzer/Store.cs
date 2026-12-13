@@ -6,7 +6,10 @@ using Microsoft.Data.Sqlite;
 namespace Brauzer;
 
 public record HistoryItem(string Url, string Title, long Last, int Visits);
-public record Bookmark(string Url, string Title, long Ts);
+public record Bookmark(string Url, string Title, long Ts, long Folder = 0, double Pos = 0, byte[]? Icon = null);
+public record BmFolder(long Id, string Name, long Parent, double Pos, string Glyph, string Color);
+public record DownloadItem(long Id, string Url, string Path, long Size, long Started, long Ended, int State);
+public record Watch(string Url, string Title, string Hash, long Checked, bool Changed);
 public record Credential(string Host, string User, string Pass);
 
 /// <summary>
@@ -33,7 +36,15 @@ public static class Store
             Exec(@"CREATE TABLE IF NOT EXISTS history(url TEXT PRIMARY KEY, title TEXT, host TEXT, visits INTEGER, last INTEGER);
                    CREATE INDEX IF NOT EXISTS history_last ON history(last);
                    CREATE TABLE IF NOT EXISTS bookmarks(url TEXT PRIMARY KEY, title TEXT, ts INTEGER);
-                   CREATE TABLE IF NOT EXISTS passwords(host TEXT, user TEXT, enc BLOB, ts INTEGER, PRIMARY KEY(host, user));");
+                   CREATE TABLE IF NOT EXISTS passwords(host TEXT, user TEXT, enc BLOB, ts INTEGER, PRIMARY KEY(host, user));
+                   CREATE TABLE IF NOT EXISTS folders(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, parent INTEGER DEFAULT 0, pos REAL DEFAULT 0, glyph TEXT DEFAULT '', color TEXT DEFAULT '');
+                   CREATE TABLE IF NOT EXISTS downloads(id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT, path TEXT, size INTEGER, started INTEGER, ended INTEGER, state INTEGER);
+                   CREATE TABLE IF NOT EXISTS watches(url TEXT PRIMARY KEY, title TEXT, hash TEXT, checked INTEGER, changed INTEGER DEFAULT 0);");
+            // Vecākai datubāzei pievieno jaunās kolonnas
+            var cols = Query("PRAGMA table_info(bookmarks)", r => r.GetString(1));
+            if (!cols.Contains("folder")) Exec("ALTER TABLE bookmarks ADD COLUMN folder INTEGER DEFAULT 0");
+            if (!cols.Contains("pos")) Exec("ALTER TABLE bookmarks ADD COLUMN pos REAL DEFAULT 0");
+            if (!cols.Contains("icon")) Exec("ALTER TABLE bookmarks ADD COLUMN icon BLOB");
             Exec("DELETE FROM history WHERE last < $t", ("$t", Now() - HistoryDays * 86400_000L));
             return db;
         }
@@ -90,6 +101,15 @@ public static class Store
             ("$q", q), ("$l", like), ("$n", limit));
     }
 
+    /// <summary>Vēsture laika posmā [from, to) (ms), meklējot nosaukumā vai adresē.</summary>
+    public static List<HistoryItem> HistoryRange(string q, long from, long to, int limit = 2000)
+    {
+        var like = "%" + q + "%";
+        return Query("SELECT url, title, last, visits FROM history WHERE last >= $f AND last < $t AND ($q = '' OR url LIKE $l OR title LIKE $l) ORDER BY last DESC LIMIT $n",
+            r => new HistoryItem(r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt64(2), r.GetInt32(3)),
+            ("$f", from), ("$t", to), ("$q", q), ("$l", like), ("$n", limit));
+    }
+
     public static void DeleteHistory(string url) => Exec("DELETE FROM history WHERE url = $u", ("$u", url));
     public static void ClearHistory() => Exec("DELETE FROM history");
 
@@ -119,8 +139,18 @@ public static class Store
     public static bool IsBookmarked(string url) =>
         Query("SELECT 1 FROM bookmarks WHERE url = $u", r => 1, ("$u", url)).Count > 0;
 
-    public static void AddBookmark(string url, string title) =>
-        Exec("INSERT OR REPLACE INTO bookmarks(url, title, ts) VALUES($u, $t, $n)", ("$u", url), ("$t", title), ("$n", Now()));
+    static Bookmark MapBm(SqliteDataReader r) => new(r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt64(2),
+        r.IsDBNull(3) ? 0 : r.GetInt64(3), r.IsDBNull(4) ? 0 : r.GetDouble(4), r.IsDBNull(5) ? null : (byte[])r[5]);
+    const string BmCols = "url, title, ts, folder, pos, icon";
+
+    public static void AddBookmark(string url, string title, byte[]? icon = null, long folder = 0)
+    {
+        var pos = Query("SELECT COALESCE(MAX(pos), 0) FROM bookmarks WHERE folder = $f", r => r.GetDouble(0), ("$f", folder))[0] + 1;
+        Exec("INSERT OR REPLACE INTO bookmarks(url, title, ts, folder, pos, icon) VALUES($u, $t, $n, $f, $p, $i)",
+            ("$u", url), ("$t", title), ("$n", Now()), ("$f", folder), ("$p", pos), ("$i", icon));
+    }
+
+    public static void SetBookmarkIcon(string url, byte[] icon) => Exec("UPDATE bookmarks SET icon = $i WHERE url = $u", ("$u", url), ("$i", icon));
 
     public static void RenameBookmark(string url, string title) =>
         Exec("UPDATE bookmarks SET title = $t WHERE url = $u", ("$u", url), ("$t", title));
@@ -130,9 +160,99 @@ public static class Store
     public static List<Bookmark> Bookmarks(string q = "")
     {
         var like = "%" + q + "%";
-        return Query("SELECT url, title, ts FROM bookmarks WHERE $q = '' OR url LIKE $l OR title LIKE $l ORDER BY ts DESC",
-            r => new Bookmark(r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt64(2)), ("$q", q), ("$l", like));
+        return Query("SELECT " + BmCols + " FROM bookmarks WHERE $q = '' OR url LIKE $l OR title LIKE $l ORDER BY ts DESC",
+            MapBm, ("$q", q), ("$l", like));
     }
+
+    public static List<Bookmark> BookmarksIn(long folder) =>
+        Query("SELECT " + BmCols + " FROM bookmarks WHERE folder = $f ORDER BY pos, ts", MapBm, ("$f", folder));
+
+    public static List<BmFolder> Folders(long parent) =>
+        Query("SELECT id, name, parent, pos, glyph, color FROM folders WHERE parent = $p ORDER BY pos, id",
+            r => new BmFolder(r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.GetDouble(3), r.GetString(4), r.GetString(5)), ("$p", parent));
+
+    public static List<BmFolder> AllFolders() =>
+        Query("SELECT id, name, parent, pos, glyph, color FROM folders ORDER BY parent, pos, id",
+            r => new BmFolder(r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.GetDouble(3), r.GetString(4), r.GetString(5)));
+
+    public static long AddFolder(string name, long parent = 0)
+    {
+        var pos = Query("SELECT COALESCE(MAX(pos), 0) FROM (SELECT pos FROM folders WHERE parent = $f UNION ALL SELECT pos FROM bookmarks WHERE folder = $f)",
+            r => r.GetDouble(0), ("$f", parent))[0] + 1;
+        Exec("INSERT INTO folders(name, parent, pos, glyph, color) VALUES($n, $p, $o, '', '')", ("$n", name), ("$p", parent), ("$o", pos));
+        return Query("SELECT last_insert_rowid()", r => r.GetInt64(0))[0];
+    }
+
+    public static void UpdateFolder(long id, string name, string glyph, string color) =>
+        Exec("UPDATE folders SET name = $n, glyph = $g, color = $c WHERE id = $i", ("$i", id), ("$n", name), ("$g", glyph), ("$c", color));
+
+    /// <summary>Dzēš mapi; tās saturs pāriet uz vecākmapi.</summary>
+    public static void DeleteFolder(long id)
+    {
+        var parent = Query("SELECT parent FROM folders WHERE id = $i", r => r.GetInt64(0), ("$i", id)).FirstOrDefault();
+        Exec("UPDATE bookmarks SET folder = $p WHERE folder = $i", ("$i", id), ("$p", parent));
+        Exec("UPDATE folders SET parent = $p WHERE parent = $i", ("$i", id), ("$p", parent));
+        Exec("DELETE FROM folders WHERE id = $i", ("$i", id));
+    }
+
+    /// <summary>Saglabā secību mapē: elementi (mape vai grāmatzīme) tādā kārtībā, kā sarakstā.</summary>
+    public static void Reorder(long folder, IEnumerable<object> items)
+    {
+        double p = 1;
+        foreach (var it in items)
+        {
+            if (it is BmFolder f) Exec("UPDATE folders SET pos = $p, parent = $f WHERE id = $i", ("$p", p), ("$f", folder), ("$i", f.Id));
+            else if (it is Bookmark b) Exec("UPDATE bookmarks SET pos = $p, folder = $f WHERE url = $u", ("$p", p), ("$f", folder), ("$u", b.Url));
+            p++;
+        }
+    }
+
+    public static void MoveBookmark(string url, long folder)
+    {
+        var pos = Query("SELECT COALESCE(MAX(pos), 0) FROM bookmarks WHERE folder = $f", r => r.GetDouble(0), ("$f", folder))[0] + 1;
+        Exec("UPDATE bookmarks SET folder = $f, pos = $p WHERE url = $u", ("$f", folder), ("$p", pos), ("$u", url));
+    }
+
+    public static void MoveFolder(long id, long parent)
+    {
+        if (id == parent) return;
+        // Nedrīkst ielikt mapi pašā sevī (vai tās apakšmapē)
+        for (var p = parent; p != 0; p = Query("SELECT parent FROM folders WHERE id = $i", r => r.GetInt64(0), ("$i", p)).FirstOrDefault())
+            if (p == id) return;
+        Exec("UPDATE folders SET parent = $p, pos = 1e9 WHERE id = $i", ("$p", parent), ("$i", id));
+    }
+
+    // ---------- Lejupielādes ----------
+
+    public static long AddDownload(string url, string path, long size)
+    {
+        Exec("INSERT INTO downloads(url, path, size, started, ended, state) VALUES($u, $p, $s, $n, 0, 0)", ("$u", url), ("$p", path), ("$s", size), ("$n", Now()));
+        return Query("SELECT last_insert_rowid()", r => r.GetInt64(0))[0];
+    }
+
+    public static void FinishDownload(long id, string path, long size, int state) =>
+        Exec("UPDATE downloads SET path = $p, size = $s, ended = $n, state = $st WHERE id = $i", ("$i", id), ("$p", path), ("$s", size), ("$n", Now()), ("$st", state));
+
+    public static List<DownloadItem> Downloads(string q = "", int limit = 500) =>
+        Query("SELECT id, url, path, size, started, ended, state FROM downloads WHERE $q = '' OR path LIKE $l OR url LIKE $l ORDER BY started DESC LIMIT $n",
+            r => new DownloadItem(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetInt64(3), r.GetInt64(4), r.GetInt64(5), r.GetInt32(6)),
+            ("$q", q), ("$l", "%" + q + "%"), ("$n", limit));
+
+    public static void DeleteDownload(long id) => Exec("DELETE FROM downloads WHERE id = $i", ("$i", id));
+    public static void ClearDownloads() => Exec("DELETE FROM downloads WHERE state <> 0");
+
+    // ---------- Sekošana izmaiņām ----------
+
+    public static List<Watch> Watches() =>
+        Query("SELECT url, title, hash, checked, changed FROM watches ORDER BY changed DESC, title",
+            r => new Watch(r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.IsDBNull(2) ? "" : r.GetString(2), r.IsDBNull(3) ? 0 : r.GetInt64(3), r.GetInt64(4) != 0));
+    public static bool IsWatched(string url) => Query("SELECT 1 FROM watches WHERE url = $u", r => 1, ("$u", url)).Count > 0;
+    public static void AddWatch(string url, string title, string hash) =>
+        Exec("INSERT OR REPLACE INTO watches(url, title, hash, checked, changed) VALUES($u, $t, $h, $n, 0)", ("$u", url), ("$t", title), ("$h", hash), ("$n", Now()));
+    public static void UpdateWatch(string url, string hash, bool changed) =>
+        Exec("UPDATE watches SET hash = $h, checked = $n, changed = CASE WHEN $c THEN 1 ELSE changed END WHERE url = $u", ("$u", url), ("$h", hash), ("$n", Now()), ("$c", changed));
+    public static void SeenWatch(string url) => Exec("UPDATE watches SET changed = 0 WHERE url = $u", ("$u", url));
+    public static void DeleteWatch(string url) => Exec("DELETE FROM watches WHERE url = $u", ("$u", url));
 
     // ---------- Paroles ----------
 
