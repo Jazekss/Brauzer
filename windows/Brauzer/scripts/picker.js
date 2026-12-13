@@ -1,7 +1,7 @@
-// Elementu izvēlētājs (datora versija): pele iezīmē elementu, klikšķis to fiksē, Esc – atcelt.
+// Elementu izvēlētājs (datora versija): pele iezīmē elementu (raustīta līnija), klikšķis to fiksē (vienlaidu), cits klikšķis – izvēlas citu, Esc – atcelt.
 (function(){
 if(window.__bzPick)window.__bzPick.stop();
-var D=document,ov=null,hl=null,cur=null,stack=[],locked=false;
+var D=document,hl=null,cur=null,stack=[],locked=false;
 function post(o){try{window.chrome.webview.postMessage(JSON.stringify(o))}catch(x){}}
 function esc(s){return CSS.escape(s)}
 function part(e){var t=e.tagName.toLowerCase();
@@ -14,26 +14,40 @@ function sel(e){var parts=[],n=e,s='';
  if(cnt(s)>1){var i=1,x=e;while((x=x.previousElementSibling))if(x.tagName===e.tagName)i++;parts[parts.length-1]+=':nth-of-type('+i+')';s=parts.join(' > ')}
  return s}
 function big(e){var r=e.getBoundingClientRect(),f=e;while(f&&f!==D.body){if(getComputedStyle(f).position==='fixed')return r.width*r.height>innerWidth*innerHeight*0.4;f=f.parentElement}return false}
-function at(x,y){ov.style.display='none';hl.style.display='none';var e=D.elementFromPoint(x,y);ov.style.display='block';hl.style.display='block';return e}
-function show(e){cur=e;var r=e.getBoundingClientRect();hl.style.left=r.left+'px';hl.style.top=r.top+'px';hl.style.width=r.width+'px';hl.style.height=r.height+'px';var s=sel(e);post({t:'pick',sel:s,n:cnt(s),locked:locked})}
-function ok(e){return e&&e!==D.body&&e!==D.documentElement}
+// Elements zem peles. Neredzamus pilnekrāna slāņus (sīkdatņu loga fons, reklāmu "klikšķu ķērāji") izlaiž –
+// tos var izvēlēties ar ▲ Lielāks no to satura.
+function cover(e){var r=e.getBoundingClientRect();return r.width>=innerWidth*.9&&r.height>=innerHeight*.85}
+function at(x,y){var l=D.elementsFromPoint(x,y);for(var i=0;i<l.length;i++){var e=l[i];if(!ok(e))continue;if(cover(e)&&i<l.length-1)continue;return e}return null}
+function show(e){cur=e;var r=e.getBoundingClientRect();hl.style.left=r.left+'px';hl.style.top=r.top+'px';hl.style.width=r.width+'px';hl.style.height=r.height+'px';hl.style.outlineStyle=locked?'solid':'dashed';var s=sel(e);post({t:'pick',sel:s,n:cnt(s),locked:locked})}
+function ok(e){return e&&e!==D.body&&e!==D.documentElement&&e!==hl}
+// Notikumus klausās pašā logā (capture) – tā tie pienāk arī tad, ja lapā atvērts modāls logs (<dialog>, sīkdatņu paziņojums),
+// kas atrodas virs visa pārējā. Lapai klikšķi netiek nodoti.
 function move(ev){if(locked)return;var e=at(ev.clientX,ev.clientY);if(ok(e)){stack=[];show(e)}}
-function down(ev){ev.preventDefault();ev.stopPropagation();var e=at(ev.clientX,ev.clientY);if(ok(e)){stack=[];locked=true;show(e)}}
-function block(ev){ev.preventDefault();ev.stopPropagation()}
+function down(ev){if(ev.button!==0)return;ev.preventDefault();ev.stopImmediatePropagation();var e=at(ev.clientX,ev.clientY);if(ok(e)){stack=[];locked=true;show(e)}}
+function block(ev){ev.preventDefault();ev.stopImmediatePropagation()}
+function wheel(ev){if(!locked)return;ev.preventDefault();ev.stopImmediatePropagation();if(ev.deltaY<0)window.__bzPick.up();else window.__bzPick.down()}
+function scroll(){if(cur&&hl)show(cur)}
 function key(ev){if(ev.key==='Escape'){ev.preventDefault();post({t:'pickx'});window.__bzPick&&window.__bzPick.stop()}}
+var EV=['pointerdown','mousedown','pointerup','mouseup','click','dblclick','auxclick','contextmenu'],st=null;
 window.__bzPick={
  start:function(){
-  ov=D.createElement('div');ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:rgba(0,0,0,.06);cursor:crosshair;display:block';
-  hl=D.createElement('div');hl.style.cssText='position:fixed;z-index:2147483646;pointer-events:none;background:rgba(239,68,68,.25);outline:2px solid #ef4444;border-radius:3px;display:block;left:-9px;top:-9px;width:0;height:0;transition:all .08s';
-  D.documentElement.appendChild(hl);D.documentElement.appendChild(ov);
-  ov.addEventListener('mousemove',move,true);ov.addEventListener('mousedown',down,true);ov.addEventListener('click',block,true);
-  ov.addEventListener('wheel',function(ev){if(!locked)return;ev.preventDefault();if(ev.deltaY<0)window.__bzPick.up();else window.__bzPick.down()},{passive:false});
-  D.addEventListener('keydown',key,true)},
+  hl=D.createElement('div');hl.style.cssText='position:fixed;z-index:2147483647;pointer-events:none;background:rgba(239,68,68,.22);outline:2px dashed #ef4444;outline-offset:-1px;border-radius:3px;left:-9px;top:-9px;width:0;height:0;margin:0;padding:0;border:0;transition:left .06s,top .06s,width .06s,height .06s;overflow:visible';
+  D.documentElement.appendChild(hl);
+  // virsējais slānis (top layer) – virs modāliem logiem
+  try{hl.popover='manual';hl.showPopover()}catch(x){}
+  st=D.createElement('style');st.textContent='*{cursor:crosshair!important}';D.documentElement.appendChild(st);
+  addEventListener('mousemove',move,true);addEventListener('pointerdown',down,true);
+  EV.forEach(function(n){if(n!=='pointerdown')addEventListener(n,block,true)});
+  addEventListener('wheel',wheel,{capture:true,passive:false});addEventListener('scroll',scroll,true);
+  addEventListener('keydown',key,true)},
  up:function(){if(cur&&ok(cur.parentElement)){stack.push(cur);locked=true;show(cur.parentElement)}},
  down:function(){if(stack.length)show(stack.pop())},
  done:function(){if(!cur){this.stop();return ''}var r={sel:sel(cur),big:big(cur)};var l=D.querySelectorAll(r.sel);for(var i=0;i<l.length;i++)l[i].style.setProperty('display','none','important');
   if(r.big)[D.documentElement,D.body].forEach(function(e){e.style.setProperty('overflow','auto','important')});this.stop();return JSON.stringify(r)},
- stop:function(){if(ov)ov.remove();if(hl)hl.remove();D.removeEventListener('keydown',key,true);ov=hl=null;cur=null;window.__bzPick=null}
+ stop:function(){removeEventListener('mousemove',move,true);removeEventListener('pointerdown',down,true);
+  EV.forEach(function(n){if(n!=='pointerdown')removeEventListener(n,block,true)});
+  removeEventListener('wheel',wheel,{capture:true});removeEventListener('scroll',scroll,true);removeEventListener('keydown',key,true);
+  if(hl)hl.remove();if(st)st.remove();hl=st=null;cur=null;window.__bzPick=null}
 };
 window.__bzPick.start();
 })();

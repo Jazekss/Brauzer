@@ -7,7 +7,7 @@
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
     <WindowChrome.WindowChrome>
-        <WindowChrome x:Name="Chrome" CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+        <WindowChrome x:Name="Chrome" CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
@@ -15,24 +15,24 @@
 
         <DataTemplate x:Key="TabTemplate" DataType="{x:Type local:BrowserTab}">
             <!-- Grupas rāmis: augšmala un sāni grupas krāsā, apakšā vaļā (lai aktīvā cilne savienojas ar adreses joslu) -->
-            <Border x:Name="gframe" Margin="0,2.5,0,0" BorderThickness="0,1.5,0,0" BorderBrush="Transparent" Background="Transparent"
+            <Border x:Name="gframe" Margin="0,5,0,0" BorderThickness="0,1,0,0" BorderBrush="Transparent" Background="Transparent"
                     WindowChrome.IsHitTestVisibleInChrome="True">
                 <StackPanel Orientation="Horizontal">
                     <!-- Grupas nosaukums pirms pirmās grupas cilnes -->
-                    <Border x:Name="chip" Visibility="Collapsed" Background="{Binding Group.Brush}" CornerRadius="6" Height="22" MinWidth="22"
-                            Margin="5,2,4,0" Padding="8,0" VerticalAlignment="Center" Cursor="Hand"
+                    <Border x:Name="chip" Visibility="Collapsed" Background="{Binding Group.Brush}" CornerRadius="5" Height="18" MinWidth="18"
+                            Margin="5,0,4,6" Padding="7,0" VerticalAlignment="Bottom" Cursor="Hand"
                             MouseLeftButtonDown="GroupChip_MouseDown" MouseRightButtonUp="GroupChip_RightClick" ToolTip="{Binding Group.Name}">
-                        <TextBlock Text="{Binding Group.Label}" Foreground="White" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"
+                        <TextBlock Text="{Binding Group.Label}" Foreground="White" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"
                                    HorizontalAlignment="Center" MaxWidth="120" TextTrimming="CharacterEllipsis"/>
                     </Border>
-                    <Border x:Name="tab" Height="34" Margin="0,2,2,0" CornerRadius="8,8,0,0" Background="Transparent"
+                    <Border x:Name="tab" Height="30" Margin="0,0,1,0" VerticalAlignment="Bottom" CornerRadius="7,7,0,0" Background="Transparent"
                             Width="{Binding TabWidth, RelativeSource={RelativeSource AncestorType=local:MainWindow}}"
                             ToolTip="{Binding Title}" ToolTipOpening="Tab_ToolTipOpening"
                             MouseDown="Tab_MouseDown">
                         <Grid>
-                            <Border x:Name="incTint" CornerRadius="8,8,0,0" Background="{DynamicResource IncognitoTint}" Visibility="Collapsed"/>
+                            <Border x:Name="incTint" CornerRadius="7,7,0,0" Background="{DynamicResource IncognitoTint}" Visibility="Collapsed"/>
                             <!-- Smaga cilne: sārts gradients no ikonas puses -->
-                            <Border x:Name="heavy" CornerRadius="8,8,0,0" Visibility="Collapsed" Opacity="{Binding Heavy}" IsHitTestVisible="False">
+                            <Border x:Name="heavy" CornerRadius="7,7,0,0" Visibility="Collapsed" Opacity="{Binding Heavy}" IsHitTestVisible="False">
                                 <Border.Background>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                         <GradientStop Color="#A0FF3B5C" Offset="0"/>
@@ -41,7 +41,7 @@
                                     </LinearGradientBrush>
                                 </Border.Background>
                             </Border>
-                            <Grid x:Name="body" Margin="10,0,8,0">
+                            <Grid x:Name="body" Margin="9,0,7,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
@@ -54,11 +54,11 @@
                                 </Grid>
                                 <Button x:Name="audio" Grid.Column="1" Style="{StaticResource IconBtn}" Width="20" Height="22" FontSize="11" Content="{Binding AudioGlyph}" Margin="-4,0,4,0"
                                         Visibility="{Binding ShowAudio, Converter={StaticResource Vis}}" Click="TabAudio_Click"/>
-                                <TextBlock x:Name="title" Grid.Column="2" Text="{Binding Title}" TextTrimming="None" VerticalAlignment="Center" Foreground="{DynamicResource Text}"
+                                <TextBlock x:Name="title" Grid.Column="2" Text="{Binding Title}" TextTrimming="None" VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource Text}"
                                            OpacityMask="{StaticResource TitleFade}"/>
                             </Grid>
                             <!-- Aizvēršanas poga: redzama tikai, uzbraucot ar peli; pārklāj teksta galu, nevis to nobīda -->
-                            <Button x:Name="close" Style="{StaticResource IconBtn}" Width="22" Height="22" FontSize="9" Content="&#xE8BB;" Visibility="Hidden"
+                            <Button x:Name="close" Style="{StaticResource IconBtn}" Width="20" Height="20" FontSize="8.5" Content="&#xE8BB;" Visibility="Hidden"
                                     HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" Click="CloseTab_Click"/>
                             <Border x:Name="incLine" Height="2" VerticalAlignment="Top" Margin="8,0" CornerRadius="1" Background="{DynamicResource Incognito}" Visibility="Collapsed"/>
                         </Grid>
@@ -102,7 +102,7 @@
                 </DataTrigger>
                 <!-- Grupas rāmis -->
                 <DataTrigger Binding="{Binding InGroup}" Value="True">
-                    <Setter TargetName="gframe" Property="BorderBrush" Value="{Binding Group.Brush}"/>
+                    <Setter TargetName="gframe" Property="BorderBrush" Value="{Binding Group.Soft}"/>
                     <Setter TargetName="gframe" Property="Background" Value="{Binding Group.Tint}"/>
                 </DataTrigger>
                 <MultiDataTrigger>
@@ -110,24 +110,24 @@
                         <Condition Binding="{Binding GroupStart}" Value="True"/>
                         <Condition Binding="{Binding GroupEnd}" Value="False"/>
                     </MultiDataTrigger.Conditions>
-                    <Setter TargetName="gframe" Property="BorderThickness" Value="1.5,1.5,0,0"/>
-                    <Setter TargetName="gframe" Property="CornerRadius" Value="10,0,0,0"/>
+                    <Setter TargetName="gframe" Property="BorderThickness" Value="1,1,0,0"/>
+                    <Setter TargetName="gframe" Property="CornerRadius" Value="8,0,0,0"/>
                 </MultiDataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding GroupStart}" Value="False"/>
                         <Condition Binding="{Binding GroupEnd}" Value="True"/>
                     </MultiDataTrigger.Conditions>
-                    <Setter TargetName="gframe" Property="BorderThickness" Value="0,1.5,1.5,0"/>
-                    <Setter TargetName="gframe" Property="CornerRadius" Value="0,10,0,0"/>
+                    <Setter TargetName="gframe" Property="BorderThickness" Value="0,1,1,0"/>
+                    <Setter TargetName="gframe" Property="CornerRadius" Value="0,8,0,0"/>
                 </MultiDataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding GroupStart}" Value="True"/>
                         <Condition Binding="{Binding GroupEnd}" Value="True"/>
                     </MultiDataTrigger.Conditions>
-                    <Setter TargetName="gframe" Property="BorderThickness" Value="1.5,1.5,1.5,0"/>
-                    <Setter TargetName="gframe" Property="CornerRadius" Value="10,10,0,0"/>
+                    <Setter TargetName="gframe" Property="BorderThickness" Value="1,1,1,0"/>
+                    <Setter TargetName="gframe" Property="CornerRadius" Value="8,8,0,0"/>
                 </MultiDataTrigger>
                 <DataTrigger Binding="{Binding GroupStart}" Value="True">
                     <Setter TargetName="chip" Property="Visibility" Value="Visible"/>
@@ -178,7 +178,7 @@
     <Border x:Name="RootBorder">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" MinHeight="40"/>
+                <RowDefinition Height="Auto" MinHeight="36"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="2"/>
@@ -191,8 +191,8 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Height="40">
-                    <Button x:Name="LogoBtn" Style="{StaticResource IconBtn}" Width="36" Height="32" Margin="6,4,2,0"
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Height="36">
+                    <Button x:Name="LogoBtn" Style="{StaticResource IconBtn}" Width="36" Height="32" Margin="6,2,2,0"
                             WindowChrome.IsHitTestVisibleInChrome="True" Click="LogoMenu_Click">
                         <Image Source="{StaticResource Logo}" Width="20" Height="20"/>
                     </Button>
@@ -216,11 +216,11 @@
                     </ItemsControl>
                     <!-- "+" seko pēdējai cilnei (novietojumu nosaka TabRowsPanel) -->
                     <Canvas>
-                        <Button x:Name="NewTabBtn" Style="{StaticResource IconBtn}" Content="&#xE710;" Height="30" Width="30"
+                        <Button x:Name="NewTabBtn" Style="{StaticResource IconBtn}" Content="&#xE710;" Height="26" Width="26" FontSize="12"
                                 WindowChrome.IsHitTestVisibleInChrome="True" Click="NewTab_Click"/>
                     </Canvas>
                 </Grid>
-                <StackPanel x:Name="CaptionBtns" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Height="40">
+                <StackPanel x:Name="CaptionBtns" Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Height="36">
                     <Button x:Name="MinBtn" Style="{StaticResource WinBtn}" Content="&#xE921;" WindowChrome.IsHitTestVisibleInChrome="True" Click="Min_Click"/>
                     <Button x:Name="MaxBtn" Style="{StaticResource WinBtn}" Content="&#xE922;" WindowChrome.IsHitTestVisibleInChrome="True" Click="Max_Click"/>
                     <Button x:Name="CloseBtn" Style="{StaticResource CloseBtn}" Content="&#xE8BB;" WindowChrome.IsHitTestVisibleInChrome="True" Click="Close_Click"/>
@@ -241,7 +241,7 @@
                     <Button x:Name="FwdBtn" Style="{StaticResource IconBtn}" Content="&#xE72A;" Click="Fwd_Click"/>
                     <Button x:Name="ReloadBtn" Style="{StaticResource IconBtn}" Content="&#xE72C;" Click="Reload_Click"/>
                 </StackPanel>
-                <Border x:Name="AddressBox" Grid.Column="1" Background="{DynamicResource Field}" CornerRadius="16" Height="32" Margin="2,5,4,5">
+                <Border x:Name="AddressBox" Grid.Column="1" Background="{DynamicResource Field}" CornerRadius="15" Height="30" Margin="2,4,4,4">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>

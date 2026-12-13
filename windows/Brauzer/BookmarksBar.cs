@@ -89,7 +89,7 @@ public partial class MainWindow
                 if (e is Bookmark bm)
                 {
                     MI(m, L.T("Atvērt jaunā cilnē"), "", () => OpenTab(bm.Url));
-                    MI(m, L.T("Atvērt inkognito cilnē"), "", () => OpenTab(bm.Url, incognito: true));
+                    if (!SecretMode) MI(m, L.T("Atvērt inkognito cilnē"), "", () => OpenTab(bm.Url, incognito: true));
                     MI(m, L.T("Pārdēvēt"), "", () => { var n = Prompt(L.T("Nosaukums"), bm.Title, L.T("Atstāj tukšu – joslā būs tikai ikona, sākotnējais nosaukums saglabāsies")); if (n != null) { Store.RenameBookmark(bm.Url, n); SettingsChanged(); } });
                     MI(m, L.T("Dzēst"), "", () => { Store.DeleteBookmark(bm.Url); SettingsChanged(); });
                 }

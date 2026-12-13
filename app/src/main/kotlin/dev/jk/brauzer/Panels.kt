@@ -86,7 +86,7 @@ fun BrowserActivity.openMenu() {
     box.addView(menuItem(R.drawable.ic_add, tr("Jauna cilne")).apply {
         holdOrClick(BrowserActivity.HOLD_MS, { popup?.dismiss(); newTab(null, false) }, { switchMode() })
     })
-    box.addView(menuItem(R.drawable.ic_incognito, tr("Jauna inkognito cilne")).apply {
+    if (mode != Mode.SECRET) box.addView(menuItem(R.drawable.ic_incognito, tr("Jauna inkognito cilne")).apply {
         setOnClickListener { popup?.dismiss(); newTab(null, true) }
     })
     box.addView(menuItem(R.drawable.ic_history, tr("Vēsture")).apply { setOnClickListener { popup?.dismiss(); openHistory() } })
@@ -676,6 +676,15 @@ fun BrowserActivity.openPasswords() {
                     val clip = ClipData.newPlainText("parole", c.pass)
                     clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
                     cm.setPrimaryClip(clip)
+                }
+                .setNeutralButton(tr("Labot")) { _, _ ->
+                    val et = EditText(this).apply { setText(c.pass); setSingleLine(); setSelection(text.length) }
+                    AlertDialog.Builder(this, dialogTheme()).setTitle(tr("Parole vietnei {0}", c.host)).setView(et)
+                        .setPositiveButton(tr("Saglabāt")) { _, _ ->
+                            val n = et.text.toString()
+                            if (n.isNotEmpty() && n != c.pass) { st.savePassword(c.host, c.user, n); refresh(); toast(tr("Parole saglabāta")) }
+                        }
+                        .setNegativeButton(tr("Atcelt"), null).show()
                 }
                 .setNegativeButton(tr("Aizvērt"), null)
                 .show()

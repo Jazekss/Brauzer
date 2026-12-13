@@ -343,5 +343,8 @@
 "Zīmes": "Märgid",
 "jau bija: {0}": "juba olemas: {0}",
 "{0} paroles {1} aizsargā ar savu šifrēšanu – tur Iestatījumos → Paroles → Eksportēt, tad importē CSV failu šeit.": "{1} kaitseb {0} parooli oma krüpteeringuga – ekspordi need seal Seaded → Paroolid → Ekspordi ja impordi CSV-fail siia.",
-"{0}: importētas paroles – {1}": "{0}: imporditud paroole – {1}"
+"{0}: importētas paroles – {1}": "{0}: imporditud paroole – {1}",
+"Labot": "Muuda",
+"Parole vietnei {0}": "Parool saidile {0}",
+"Rādīt vai labot paroli": "Näita või muuda parooli"
 }

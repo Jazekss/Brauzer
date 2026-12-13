@@ -409,7 +409,7 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
         background = ripple(p.field, withAlpha(p.text, 0x33), dp(24).toFloat())
         contentDescription = tr("Jauna inkognito cilne")
         setOnClickListener { closePanel(); newTab(null, true) }
-        visibility = if (showIncognito || group != null) View.INVISIBLE else View.VISIBLE
+        visibility = if (showIncognito || group != null || mode == Mode.SECRET) View.INVISIBLE else View.VISIBLE
     }
     bottom.addView(incogBtn, LinearLayout.LayoutParams(dp(48), dp(48)))
     stack.addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))

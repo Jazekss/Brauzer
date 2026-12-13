@@ -545,7 +545,7 @@ public class SettingsPage : Grid, IDisposable
                 e.Handled = true;
                 var m = new ContextMenu();
                 MainWindow.MI(m, L.T("Atvērt jaunā cilnē"), "", () => win.OpenTab(h.Url));
-                MainWindow.MI(m, L.T("Atvērt inkognito cilnē"), "", () => win.OpenTab(h.Url, incognito: true));
+                if (!win.SecretMode) MainWindow.MI(m, L.T("Atvērt inkognito cilnē"), "", () => win.OpenTab(h.Url, incognito: true));
                 MainWindow.MI(m, L.T("Kopēt saiti"), "", () => { try { Clipboard.SetText(h.Url); } catch { } });
                 MainWindow.MI(m, L.T("Pievienot grāmatzīmēm"), "", () => Store.AddBookmark(h.Url, h.Title), !Store.IsBookmarked(h.Url));
                 MainWindow.Sep(m);
@@ -921,7 +921,7 @@ public class SettingsPage : Grid, IDisposable
     {
         var m = new ContextMenu();
         MainWindow.MI(m, L.T("Atvērt jaunā cilnē"), "", () => win.OpenTab(b.Url));
-        MainWindow.MI(m, L.T("Atvērt inkognito cilnē"), "", () => win.OpenTab(b.Url, incognito: true));
+        if (!win.SecretMode) MainWindow.MI(m, L.T("Atvērt inkognito cilnē"), "", () => win.OpenTab(b.Url, incognito: true));
         MainWindow.MI(m, L.T("Kopēt saiti"), "", () => { try { Clipboard.SetText(b.Url); } catch { } });
         MainWindow.Sep(m);
         MainWindow.MI(m, L.T("Pārdēvēt"), "", () => { var n = win.Prompt(L.T("Nosaukums"), b.Title, L.T("Atstāj tukšu – joslā būs tikai ikona, sākotnējais nosaukums saglabāsies")); if (n != null) { Store.RenameBookmark(b.Url, n); reload(); MainWindow.SettingsChanged(); } });

@@ -10,6 +10,7 @@ function pwFields(){var l=[].slice.call(document.querySelectorAll('input[type=pa
 function grab(){var ps=pwFields().filter(function(p){return p.value});if(!ps.length)return;var p=ps[0];
 var same=ps.filter(function(q){return q.form===p.form});
 if(same.length>=2){var a=same[same.length-1],b=same[same.length-2];p=(a.value===b.value)?a:same[0]}
+var pv=p.value;if(pv===location.hostname||pv===location.host||location.href.indexOf(pv)>=0&&/\./.test(pv))return; // nav parole (lauks aizpildīts ar adresi)
 var u=userFor(same[0]);var uv=u?u.value.trim():'';var k=uv+'\n'+p.value;if(k===last)return;last=k;BzPw.postMessage(JSON.stringify({t:'save',u:uv,p:p.value}))}
 document.addEventListener('submit',function(){grab()},true);
 document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('button,input[type=submit]'):null;if(!b)return;var ty=(b.getAttribute('type')||'submit').toLowerCase();if(ty==='submit')setTimeout(grab,0)},true);

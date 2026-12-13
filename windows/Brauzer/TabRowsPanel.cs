@@ -13,7 +13,7 @@ public class TabRowsPanel : Panel
     public double Trailing { get; set; } = 40;
     /// <summary>Kur beidzas pēdējā cilne (tur novieto "+")</summary>
     public Point End { get; private set; }
-    public double RowHeight { get; private set; } = 40;
+    public double RowHeight { get; private set; } = 36;
     public int Rows { get; private set; } = 1;
     public event Action? Arranged;
 
@@ -35,7 +35,7 @@ public class TabRowsPanel : Panel
 
     (int Rows, Point End, double RowHeight) Layout(double width, Action<UIElement, Rect>? place)
     {
-        double rh = 40;
+        double rh = 36;
         foreach (UIElement c in InternalChildren) if (c.DesiredSize.Width > 0.5) rh = Math.Max(rh, c.DesiredSize.Height);
         double x = 0; var row = 0;
         double RowW(int r) => r == 0 ? width - FirstRowReserve : width;

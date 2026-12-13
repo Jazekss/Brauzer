@@ -343,5 +343,8 @@
 "Zīmes": "Знаки",
 "jau bija: {0}": "уже были: {0}",
 "{0} paroles {1} aizsargā ar savu šifrēšanu – tur Iestatījumos → Paroles → Eksportēt, tad importē CSV failu šeit.": "{1} защищает {0} паролей собственным шифрованием – экспортируйте их там в Настройки → Пароли → Экспорт, затем импортируйте CSV-файл здесь.",
-"{0}: importētas paroles – {1}": "{0}: импортировано паролей – {1}"
+"{0}: importētas paroles – {1}": "{0}: импортировано паролей – {1}",
+"Labot": "Изменить",
+"Parole vietnei {0}": "Пароль для {0}",
+"Rādīt vai labot paroli": "Показать или изменить пароль"
 }

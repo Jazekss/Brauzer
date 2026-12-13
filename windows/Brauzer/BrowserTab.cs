@@ -20,10 +20,12 @@ public class TabGroup : INotifyPropertyChanged
     public string Label => string.IsNullOrWhiteSpace(name) ? "•" : name;
 
     string color = Colors[0];
-    public string Color { get => color; set { color = value; On(); On(nameof(Brush)); On(nameof(Tint)); } }
+    public string Color { get => color; set { color = value; On(); On(nameof(Brush)); On(nameof(Tint)); On(nameof(Soft)); } }
     public Brush Brush => new SolidColorBrush((System.Windows.Media.Color)ColorConverter.ConvertFromString(color));
     /// <summary>Viegls grupas krāsas fons grupas rāmī</summary>
-    public Brush Tint { get { var c = (System.Windows.Media.Color)ColorConverter.ConvertFromString(color); c.A = 0x24; return new SolidColorBrush(c); } }
+    public Brush Tint { get { var c = (System.Windows.Media.Color)ColorConverter.ConvertFromString(color); c.A = 0x14; return new SolidColorBrush(c); } }
+    /// <summary>Grupas rāmja krāsa – daļēji caurspīdīga, lai rāmis neuzkrīt</summary>
+    public Brush Soft { get { var c = (System.Windows.Media.Color)ColorConverter.ConvertFromString(color); c.A = 0x90; return new SolidColorBrush(c); } }
 
     bool collapsed;
     public bool Collapsed { get => collapsed; set { collapsed = value; On(); } }

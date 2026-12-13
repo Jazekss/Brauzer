@@ -231,6 +231,7 @@ public partial class MainWindow
                 var pass = (o.TryGetProperty("p", out var p) ? p.GetString() ?? "" : "");
                 if (user.Length > 200) user = user[..200];
                 if (pass.Length == 0 || pass.Length > 500) return;
+                if (pass.Equals(host, StringComparison.OrdinalIgnoreCase) || source.Contains(pass, StringComparison.OrdinalIgnoreCase) && pass.Contains('.')) return; // adrese, nevis parole
                 if (Store.PasswordsFor(host, sec).Any(c => c.User == user && c.Pass == pass)) return;
                 ShowSavePrompt(host, user, pass, sec);
                 break;
@@ -451,7 +452,7 @@ public partial class MainWindow
         var m = new ContextMenu();
         void Add(string text, string icon, Action a) { var mi = new MenuItem { Header = text, Tag = icon }; mi.Click += (_, _) => a(); m.Items.Add(mi); }
         Add(L.T("Atvērt jaunā cilnē"), "", () => OpenTab(it.Url));
-        Add(L.T("Atvērt inkognito cilnē"), "", () => OpenTab(it.Url, incognito: true));
+        if (!SecretMode) Add(L.T("Atvērt inkognito cilnē"), "", () => OpenTab(it.Url, incognito: true));
         Add(L.T("Kopēt saiti"), "", () => Clipboard.SetText(it.Url));
         m.Items.Add(new Separator());
         if (it.Data is Bookmark b)
@@ -474,6 +475,11 @@ public partial class MainWindow
         void Add(string text, string icon, Action a) { var mi = new MenuItem { Header = text, Tag = icon }; mi.Click += (_, _) => a(); m.Items.Add(mi); }
         if (c.User.Length > 0) Add(L.T("Kopēt lietotājvārdu"), "", () => Clipboard.SetText(c.User));
         Add(L.T("Kopēt paroli"), "", () => { Clipboard.SetText(c.Pass); Toast(L.T("Parole nokopēta")); });
+        Add(L.T("Rādīt vai labot paroli"), "\uE70F", () =>
+        {
+            var n = Prompt(L.T("Parole vietnei {0}", c.Host) + (c.User.Length > 0 ? " (" + c.User + ")" : ""), c.Pass);
+            if (n != null && n.Length > 0 && n != c.Pass) { Store.SavePassword(c.Host, c.User, n, c.Secret); Toast(L.T("Parole saglabāta")); RefreshPanel(); }
+        });
         Add(L.T("Atvērt vietni"), "", () => OpenTab("https://" + c.Host));
         m.Items.Add(new Separator());
         Add(L.T("Dzēst"), "", () =>

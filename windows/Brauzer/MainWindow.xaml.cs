@@ -113,6 +113,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public BrowserTab OpenTab(string url, bool incognito = false, bool activate = true, string title = "", int index = -1, TabGroup? group = null)
     {
+        if (secret) incognito = false; // slepenajā režīmā atsevišķa inkognito nav – slepenās cilnes jau ir nošķirtas
         var t = new BrowserTab(incognito, url, title) { Secret = secret };
         t.Frame.Visibility = Visibility.Collapsed;
         Grid.SetColumnSpan(t.Frame, 3);
@@ -396,11 +397,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     double ChipWidth(TabGroup g)
     {
         var ft = new FormattedText(g.Label, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-            new Typeface(FontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), 11.5, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        return Math.Max(22, Math.Min(120, ft.Width) + 16) + 9;
+            new Typeface(FontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), 11, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        return Math.Max(18, Math.Min(120, ft.Width) + 14) + 9;
     }
 
-    const double TabMax = 230, TabMin = TabMax * 0.65, TabFloor = 40;
+    const double TabMax = 200, TabMin = TabMax * 0.65, TabFloor = 40;
 
     /// <summary>
     /// Ciļņu platums: vispirms cilnes saspiežas no 100 % līdz 65 % platuma, tikai tad parādās nākamā rinda (līdz S.TabRows).
@@ -414,10 +415,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (tabPanel != null) { tabPanel.FirstRowReserve = reserve; tabPanel.Trailing = NewTabBtn.Width + 10; }
         var items = Tabs.Select(t =>
         {
-            var extra = (t.GroupStart ? ChipWidth(t.Group!) + 1.5 : 0) + (t.GroupEnd ? 1.5 : 0);
+            var extra = (t.GroupStart ? ChipWidth(t.Group!) + 1 : 0) + (t.GroupEnd ? 1 : 0);
             return (Fixed: t.Pinned ? 44.0 : t.Hidden ? 0.0 : -1.0, Extra: extra);
         }).ToList();
-        int Rows(double tw) => TabRowsPanel.CountRows(items.Select(i => (i.Fixed >= 0 ? i.Fixed : tw + 2) + i.Extra), width, reserve, NewTabBtn.Width + 10);
+        int Rows(double tw) => TabRowsPanel.CountRows(items.Select(i => (i.Fixed >= 0 ? i.Fixed : tw + 1) + i.Extra), width, reserve, NewTabBtn.Width + 10);
         // Lielākais platums starp lo..hi, ar kuru pietiek ar r rindām (rindu skaits samazinās, samazinot platumu)
         double Largest(double lo, double hi, int r)
         {

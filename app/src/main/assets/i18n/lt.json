@@ -343,5 +343,8 @@
 "Zīmes": "Ženklai",
 "jau bija: {0}": "jau buvo: {0}",
 "{0} paroles {1} aizsargā ar savu šifrēšanu – tur Iestatījumos → Paroles → Eksportēt, tad importē CSV failu šeit.": "{1} saugo {0} slaptažodžius savu šifravimu – ten eksportuokite juos Nustatymai → Slaptažodžiai → Eksportuoti, tada importuokite CSV failą čia.",
-"{0}: importētas paroles – {1}": "{0}: importuota slaptažodžių – {1}"
+"{0}: importētas paroles – {1}": "{0}: importuota slaptažodžių – {1}",
+"Labot": "Redaguoti",
+"Parole vietnei {0}": "Slaptažodis svetainei {0}",
+"Rādīt vai labot paroli": "Rodyti arba redaguoti slaptažodį"
 }

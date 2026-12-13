@@ -549,7 +549,8 @@ class BrowserActivity : Activity() {
     // ================= Cilnes =================
 
     fun newTab(url: String?, incognito: Boolean, focus: Boolean = url == null, parent: Tab? = null): Tab {
-        val t = Tab(mode, incognito, url ?: NEWTAB, "", prefs.desktopDefault)
+        // Slepenajā režīmā atsevišķa inkognito nav – slepenās cilnes jau ir nošķirtas no parastajām
+        val t = Tab(mode, incognito && mode != Mode.SECRET, url ?: NEWTAB, "", prefs.desktopDefault)
         t.parent = parent
         if (url != null && ":~:" in url) t.pendingFind = textFragment(url) // saite ar vietu lapā (QR no datora)
         val list = tabs[mode]!!
@@ -980,6 +981,7 @@ class BrowserActivity : Activity() {
                 val user = o.optString("u").take(200)
                 val pass = o.optString("p").take(500)
                 if (pass.isEmpty()) return
+                if (pass.equals(host, true) || (view.url ?: "").contains(pass, true) && '.' in pass) return // adrese, nevis parole
                 val st = store(t.base)
                 if (st.passwordsFor(host).any { it.user == user && it.pass == pass }) return
                 showSavePrompt(t, host, user, pass)

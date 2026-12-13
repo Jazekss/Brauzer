@@ -67,7 +67,7 @@ public partial class MainWindow
         HoldForSecret(MI(m, L.T("Jauna cilne"), "", () => OpenTab("", IncognitoWindow), keys: "Ctrl+T"));
         // Parastajā režīmā nekas neliecina, ka slepenais režīms eksistē (atver, turot "+" vai "Jauna cilne" 3 s)
         if (secret) MI(m, L.T("Iziet no slepenā režīma"), "\uE72E", () => SetSecret(false, animate: true));
-        MI(m, L.T("Jauna inkognito cilne"), "", () => OpenTab("", incognito: true), keys: "Ctrl+Shift+N");
+        if (!secret) MI(m, L.T("Jauna inkognito cilne"), "", () => OpenTab("", incognito: true), keys: "Ctrl+Shift+N");
         MI(m, L.T("Jauns logs"), "", () => App.NewWindow(), keys: "Ctrl+N");
         MI(m, L.T("Jauns inkognito logs"), "", () => App.NewWindow(incognito: true));
         MI(m, L.T("Atvērt šo cilni jaunā logā"), "", () => MoveToNewWindow(t!), t != null && Tabs.Count > 1 && !t.Secret);
