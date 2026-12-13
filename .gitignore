@@ -16,3 +16,7 @@ windows/**/bin/
 windows/**/obj/
 .vs/
 *.user
+
+# Sinhronizācijas serveris
+sync/node_modules/
+sync/.wrangler/

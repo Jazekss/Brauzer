@@ -40,6 +40,19 @@ public static class Inbox
         });
     }
 
+    /// <summary>Attēls jau ir rokās (piem., atsūtīts no telefona)</summary>
+    public static void SaveImage(string app, byte[] bytes, string ext, string title, string url, string pageUrl)
+    {
+        ext = new string(ext.Where(char.IsLetterOrDigit).Take(5).ToArray());
+        if (ext.Length == 0) ext = "png";
+        var id = NewId();
+        var dir = Path.Combine(AppDir(app), "inbox");
+        Directory.CreateDirectory(dir);
+        var file = id + "." + ext;
+        File.WriteAllBytes(Path.Combine(dir, file), bytes);
+        WriteJson(dir, id, new { v = 1, kind = "image", title, file, url, pageUrl, source = "Brauzer", time = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
+    }
+
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     /// <summary>Lejupielādē attēlu (vai ņem data: saturu) un noliek inbox mapē</summary>

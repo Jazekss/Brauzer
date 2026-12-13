@@ -1,0 +1,17 @@
+name = "brauzer-sync"
+main = "src/worker.ts"
+compatibility_date = "2026-11-01"
+# account_id: tas pats Cloudflare konts, kas URLguard relay
+account_id = "3eee48e81862dc8ad031eb2b92f91275"
+workers_dev = true
+
+[vars]
+MAX_RECORD = "1500000"
+MAX_ACCOUNT = "50000000"
+
+# Izveide (vienreiz): node scripts/wrangler.mjs d1 create brauzer-sync  → ieliec database_id zemāk
+#                     node scripts/wrangler.mjs d1 execute brauzer-sync --remote --file schema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "brauzer-sync"
+database_id = "00000000-0000-0000-0000-000000000000"

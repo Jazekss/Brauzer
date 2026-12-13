@@ -1,0 +1,386 @@
+package dev.jk.brauzer
+
+import android.content.Context
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.KeyStore
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.Mac
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.SecretKeySpec
+
+/**
+ * Sinhronizācija ar datoru (un citiem telefoniem) caur Brauzer serveri. Protokols – sync/PROTOCOL.md, tas pats, kas Windows Sync.cs.
+ * Viss šifrēts telefonā (AES-256-GCM); serveris redz tikai nejaušus id un nesalasāmus datus.
+ * Kolekcijas: bm (grāmatzīmes), pw / s.pw (paroles pa režīmiem), rule (paslēptie elementi), tabs (atvērtās cilnes), inbox (sūtījumi).
+ */
+object Sync {
+    const val DEFAULT_ENDPOINT = "https://brauzer-sync.jazeks.workers.dev"
+    const val PLATFORM = "android"
+
+    data class Device(val id: String, val name: String, val platform: String, val time: Long, val tabs: List<Pair<String, String>>)
+
+    private class Item(val t: Long, val h: String, val d: Boolean, val v: JSONObject?)
+    private class State(var k: String = "", var endpoint: String = DEFAULT_ENDPOINT, var device: String = "", var name: String = "",
+                        var seq: Long = 0, var last: Long = 0, var lastError: String = "", val items: HashMap<String, Item> = HashMap())
+
+    @Volatile private var st: State? = null
+    private val lock = Any()
+    @Volatile private var running = false
+    private var lastKick = 0L
+    val otherTabs = ArrayList<Device>()
+
+    private fun file(ctx: Context) = File(ctx.filesDir, "sync.dat")
+
+    // ---------- Stāvoklis (šifrēts ar Android Keystore) ----------
+    private fun ksKey(): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey("brauzer_sync", null) as? SecretKey)?.let { return it }
+        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        gen.init(KeyGenParameterSpec.Builder("brauzer_sync", KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build())
+        return gen.generateKey()
+    }
+
+    private fun load(ctx: Context): State? {
+        st?.let { return if (it.k.isNotEmpty()) it else null }
+        synchronized(lock) {
+            val s = State()
+            runCatching {
+                val f = file(ctx)
+                if (f.exists()) {
+                    val all = f.readBytes()
+                    val c = Cipher.getInstance("AES/GCM/NoPadding")
+                    c.init(Cipher.DECRYPT_MODE, ksKey(), GCMParameterSpec(128, all, 0, 12))
+                    val j = JSONObject(String(c.doFinal(all, 12, all.size - 12), Charsets.UTF_8))
+                    s.k = j.optString("k"); s.endpoint = j.optString("endpoint", DEFAULT_ENDPOINT); s.device = j.optString("device")
+                    s.name = j.optString("name"); s.seq = j.optLong("seq"); s.last = j.optLong("last"); s.lastError = j.optString("lastError")
+                    val it = j.optJSONObject("items") ?: JSONObject()
+                    for (key in it.keys()) {
+                        val o = it.getJSONObject(key)
+                        s.items[key] = Item(o.optLong("t"), o.optString("h"), o.optBoolean("d"), o.optJSONObject("v"))
+                    }
+                }
+            }
+            st = s
+            return if (s.k.isNotEmpty()) s else null
+        }
+    }
+
+    private fun save(ctx: Context) {
+        val s = st ?: return
+        runCatching {
+            val items = JSONObject()
+            for ((k, v) in s.items) items.put(k, JSONObject().put("t", v.t).put("h", v.h).put("d", v.d).apply { v.v?.let { put("v", it) } })
+            val j = JSONObject().put("k", s.k).put("endpoint", s.endpoint).put("device", s.device).put("name", s.name)
+                .put("seq", s.seq).put("last", s.last).put("lastError", s.lastError).put("items", items)
+            val c = Cipher.getInstance("AES/GCM/NoPadding")
+            c.init(Cipher.ENCRYPT_MODE, ksKey())
+            val ct = c.doFinal(j.toString().toByteArray(Charsets.UTF_8))
+            val tmp = File(ctx.filesDir, "sync.dat.tmp")
+            tmp.writeBytes(c.iv + ct)
+            tmp.renameTo(file(ctx))
+        }
+    }
+
+    fun on(ctx: Context) = load(ctx) != null
+    fun lastSync(ctx: Context) = load(ctx)?.last ?: 0L
+    fun lastError(ctx: Context) = load(ctx)?.lastError ?: ""
+    fun endpoint(ctx: Context) = load(ctx)?.endpoint ?: DEFAULT_ENDPOINT
+
+    // ---------- Atslēgas ----------
+    private fun hmac(key: ByteArray, s: String): ByteArray = Mac.getInstance("HmacSHA256").run { init(SecretKeySpec(key, "HmacSHA256")); doFinal(s.toByteArray(Charsets.UTF_8)) }
+    private fun hex(b: ByteArray, n: Int) = b.joinToString("") { "%02x".format(it) }.take(n)
+    private fun keyBytes(s: State) = Base64.decode(s.k, Base64.NO_WRAP)
+    private fun acct(k: ByteArray) = hex(MessageDigest.getInstance("SHA-256").digest("bzsync-acct".toByteArray() + k), 32)
+    private fun token(k: ByteArray) = hex(hmac(k, "bzsync-auth"), 64)
+    private fun encKey(k: ByteArray) = hmac(k, "bzsync-enc")
+    private fun macKey(k: ByteArray) = hmac(k, "bzsync-id")
+    private fun collId(mk: ByteArray, c: String) = hex(hmac(mk, "c:$c"), 16)
+    private fun recId(mk: ByteArray, c: String, key: String) = hex(hmac(mk, "r:$c\n$key"), 32)
+    private fun rnd(n: Int) = ByteArray(n).also { SecureRandom().nextBytes(it) }
+
+    private fun encrypt(ek: ByteArray, id: String, json: String): String {
+        val nonce = rnd(12)
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE, SecretKeySpec(ek, "AES"), GCMParameterSpec(128, nonce))
+        c.updateAAD(id.toByteArray())
+        return Base64.encodeToString(nonce + c.doFinal(json.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+    }
+
+    private fun decrypt(ek: ByteArray, id: String, data: String): String? = runCatching {
+        val b = Base64.decode(data, Base64.DEFAULT)
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.DECRYPT_MODE, SecretKeySpec(ek, "AES"), GCMParameterSpec(128, b, 0, 12))
+        c.updateAAD(id.toByteArray())
+        String(c.doFinal(b, 12, b.size - 12), Charsets.UTF_8)
+    }.getOrNull()
+
+    // ---------- Sapārošana ----------
+    fun isPairCode(s: String) = s.trim().startsWith("BZSYNC1|")
+    fun pairCode(ctx: Context): String {
+        val s = load(ctx) ?: return ""
+        return "BZSYNC1|" + Base64.encodeToString(keyBytes(s), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING) + "|" + s.endpoint
+    }
+
+    /** null = izdevās, citādi kļūdas teksts */
+    fun enable(ctx: Context, code: String?): String? {
+        load(ctx)
+        var ep = DEFAULT_ENDPOINT
+        val k: ByteArray
+        if (code != null) {
+            val p = code.trim().split('|')
+            if (p.size < 3 || p[0] != "BZSYNC1") return tr("Nederīgs sinhronizācijas kods")
+            k = runCatching { Base64.decode(p[1], Base64.URL_SAFE) }.getOrNull() ?: return tr("Nederīgs sinhronizācijas kods")
+            if (k.size != 32) return tr("Nederīgs sinhronizācijas kods")
+            ep = p[2].trimEnd('/')
+        } else k = rnd(32)
+        st = State(k = Base64.encodeToString(k, Base64.NO_WRAP), endpoint = ep, device = hex(rnd(16), 32),
+            name = (Build.MANUFACTURER.replaceFirstChar { it.uppercase() } + " " + Build.MODEL).trim())
+        save(ctx)
+        return null
+    }
+
+    fun disable(ctx: Context) {
+        st = State(); file(ctx).delete(); synchronized(otherTabs) { otherTabs.clear() }
+    }
+
+    // ---------- HTTP ----------
+    private fun http(method: String, url: String, tok: String, body: String? = null): Pair<Int, String> {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.requestMethod = method; c.connectTimeout = 15000; c.readTimeout = 30000
+        c.setRequestProperty("Authorization", "Bearer $tok")
+        if (body != null) {
+            c.doOutput = true; c.setRequestProperty("Content-Type", "application/json")
+            c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        }
+        val code = c.responseCode
+        val txt = runCatching { (if (code < 400) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: "" }.getOrDefault("")
+        c.disconnect()
+        return code to txt
+    }
+
+    private class Rec(val id: String, val coll: String, val data: String)
+
+    private fun makeRec(k: ByteArray, coll: String, key: String, payload: JSONObject): Rec {
+        val mk = macKey(k); val id = recId(mk, coll, key)
+        return Rec(id, collId(mk, coll), encrypt(encKey(k), id, payload.toString()))
+    }
+
+    private fun push(s: State, k: ByteArray, recs: List<Rec>): Boolean {
+        for (part in recs.chunked(200)) {
+            val arr = JSONArray()
+            part.forEach { arr.put(JSONObject().put("id", it.id).put("coll", it.coll).put("data", it.data)) }
+            val (code, txt) = http("POST", s.endpoint + "/v1/" + acct(k) + "/push", token(k), JSONObject().put("records", arr).toString())
+            if (code !in 200..299) { s.lastError = "push HTTP $code $txt"; return false }
+        }
+        return true
+    }
+
+    // ---------- Hash ----------
+    private fun canon(v: Any?): String = when (v) {
+        is JSONObject -> v.keys().asSequence().sorted().joinToString(",", "{", "}") { JSONObject.quote(it) + ":" + canon(v.opt(it)) }
+        is JSONArray -> (0 until v.length()).joinToString(",", "[", "]") { canon(v.opt(it)) }
+        is String -> JSONObject.quote(v)
+        null, JSONObject.NULL -> "null"
+        else -> v.toString()
+    }
+    private fun hash(v: JSONObject) = hex(MessageDigest.getInstance("SHA-256").digest(canon(v).toByteArray()), 24)
+    private fun merge(local: JSONObject, prev: JSONObject?): JSONObject {
+        val r = JSONObject(local.toString())
+        prev?.keys()?.forEach { if (!r.has(it)) r.put(it, prev.get(it)) }
+        return r
+    }
+
+    // ---------- Kolekcijas ----------
+    private class Coll(val name: String, val snap: () -> Map<String, JSONObject>, val apply: (String, JSONObject?) -> Unit)
+
+    private fun colls(a: BrowserActivity): List<Coll> {
+        val n = a.store(Mode.NORMAL); val sec = a.store(Mode.SECRET)
+        fun pwColl(name: String, s: Store) = Coll(name,
+            { s.allPasswords().associate { (it.host + "\n" + it.user) to JSONObject().put("host", it.host).put("user", it.user).put("pass", it.pass) } },
+            { key, v ->
+                val i = key.indexOf('\n')
+                if (i >= 0) { if (v == null) s.deletePassword(key.substring(0, i), key.substring(i + 1)) else s.savePassword(v.optString("host", key.substring(0, i)), v.optString("user", key.substring(i + 1)), v.optString("pass")) }
+            })
+        return listOf(
+            Coll("bm", { n.bookmarks().associate { it.url to JSONObject().put("url", it.url).put("title", it.title) } }, { url, v ->
+                if (v == null) n.removeBookmark(url)
+                else {
+                    val title = v.optString("title")
+                    val ex = n.bookmarks().firstOrNull { it.url == url }
+                    if (ex == null) n.addBookmark(url, title) else if (ex.title != title) n.renameBookmark(ex.uuid, title)
+                }
+            }),
+            pwColl("pw", n), pwColl("s.pw", sec),
+            Coll("rule", { n.allRules().filter { it.selector != UNLOCK_SCROLL }.associate { (it.host + "\n" + it.selector) to JSONObject().put("host", it.host).put("sel", it.selector) } }, { key, v ->
+                val i = key.indexOf('\n')
+                if (i >= 0) {
+                    val host = key.substring(0, i); val sel = key.substring(i + 1)
+                    if (v == null) n.allRules().filter { it.host == host && it.selector == sel }.forEach { n.deleteRule(it.uuid) }
+                    else n.addRule(host, sel)
+                }
+            }),
+        )
+    }
+
+    /** Sinhronizē, ja ieslēgts un nav darīts pēdējās 30 s (onResume u.c.) */
+    fun kick(a: BrowserActivity) {
+        if (!on(a) || System.currentTimeMillis() - lastKick < 30_000) return
+        lastKick = System.currentTimeMillis()
+        now(a)
+    }
+
+    /** Pilns cikls fona pavedienā; done izsauc UI pavedienā ar kļūdu vai null */
+    fun now(a: BrowserActivity, done: ((String?) -> Unit)? = null) {
+        val s = load(a) ?: return
+        if (running) { done?.invoke(null); return }
+        running = true
+        val ui = Handler(Looper.getMainLooper())
+        // atvērtās cilnes jāsavāc UI pavedienā
+        val mine = JSONArray()
+        a.tabs[Mode.NORMAL]!!.filter { !it.incognito && it.url.startsWith("http") }.take(100).forEach { mine.put(JSONObject().put("u", it.url).put("t", it.title)) }
+        Thread {
+            val err = runCatching { cycle(a, s, mine, ui) }.getOrElse { it.message ?: it.toString() }
+            s.lastError = err ?: ""
+            if (err == null) s.last = System.currentTimeMillis()
+            save(a)
+            running = false
+            ui.post { done?.invoke(err) }
+        }.start()
+    }
+
+    private fun cycle(a: BrowserActivity, s: State, mine: JSONArray, ui: Handler): String? {
+        val k = keyBytes(s); val ek = encKey(k); val mk = macKey(k); val acct = acct(k); val tok = token(k)
+        val cs = colls(a).associateBy { it.name }
+        val incoming = ArrayList<Triple<String, String, JSONObject?>>()
+        val inbox = ArrayList<Pair<String, JSONObject>>()
+        val tabs = HashMap<String, JSONObject?>()
+        var seq = s.seq
+        for (guard in 0 until 200) {
+            val (code, body) = http("GET", s.endpoint + "/v1/" + acct + "/pull?since=" + seq + "&limit=500", tok)
+            if (code !in 200..299) return "pull HTTP $code $body"
+            val j = JSONObject(body)
+            val arr = j.getJSONArray("records")
+            for (i in 0 until arr.length()) {
+                val r = arr.getJSONObject(i)
+                val id = r.getString("id")
+                val p = decrypt(ek, id, r.getString("data"))?.let { runCatching { JSONObject(it) }.getOrNull() } ?: continue
+                val c = p.optString("c"); val key = p.optString("k"); val t = p.optLong("t"); val del = p.optInt("d") == 1
+                if (recId(mk, c, key) != id) continue
+                val v = if (del) null else p.optJSONObject("v")
+                when (c) {
+                    "inbox" -> if (v != null) inbox += key to v
+                    "tabs" -> if (key != s.device) tabs[key] = v
+                    else -> {
+                        val sk = "$c\n$key"
+                        val cur = s.items[sk]
+                        if (cur != null && cur.t >= t) continue
+                        s.items[sk] = Item(t, v?.let { hash(it) } ?: "", del, v)
+                        if (cs.containsKey(c)) incoming += Triple(c, key, v)
+                    }
+                }
+            }
+            seq = j.optLong("seq", seq)
+            if (!j.optBoolean("more")) break
+        }
+
+        for ((c, key, v) in incoming) runCatching { cs[c]!!.apply(key, v) }
+
+        synchronized(otherTabs) {
+            for ((dev, v) in tabs) {
+                otherTabs.removeAll { it.id == dev }
+                if (v == null) continue
+                val list = ArrayList<Pair<String, String>>()
+                v.optJSONArray("tabs")?.let { for (i in 0 until it.length()) it.optJSONObject(i)?.let { o -> if (o.optString("u").startsWith("http")) list += o.optString("u") to o.optString("t") } }
+                otherTabs += Device(dev, v.optString("name", "?"), v.optString("platform"), v.optLong("time"), list)
+            }
+        }
+
+        val pushes = ArrayList<Rec>()
+        val now = System.currentTimeMillis()
+        // sūtījumi šai ierīcei (no datora: cilnes)
+        for ((key, v) in inbox) {
+            val to = v.optString("to")
+            if (v.optString("fromDevice") == s.device || (to != PLATFORM && to != s.device && to != "any")) continue
+            if (v.optString("app") == "tab" && v.optString("url").startsWith("http")) {
+                val url = v.optString("url"); val title = v.optString("title"); val from = v.optString("from")
+                ui.post { a.cur?.let { a.openInBackground(it, url) } ?: a.newTab(url, false, focus = false); a.toast(tr("No {0}: {1}", from, title.ifBlank { url })) }
+                pushes += makeRec(k, "inbox", key, JSONObject().put("c", "inbox").put("k", key).put("t", now).put("d", 1))
+            }
+        }
+
+        for (c in cs.values) {
+            val snap = runCatching { c.snap() }.getOrNull() ?: continue
+            for ((key, local) in snap) {
+                val sk = c.name + "\n" + key
+                val prev = s.items[sk]
+                val v = merge(local, prev?.v)
+                val h = hash(v)
+                if (prev != null && !prev.d && prev.h == h) continue
+                s.items[sk] = Item(now, h, false, v)
+                pushes += makeRec(k, c.name, key, JSONObject().put("c", c.name).put("k", key).put("t", now).put("d", 0).put("v", v))
+            }
+            for (sk in s.items.keys.filter { it.startsWith(c.name + "\n") }) {
+                val it = s.items[sk]!!
+                if (it.d) continue
+                val key = sk.substring(c.name.length + 1)
+                if (snap.containsKey(key)) continue
+                s.items[sk] = Item(now, "", true, null)
+                pushes += makeRec(k, c.name, key, JSONObject().put("c", c.name).put("k", key).put("t", now).put("d", 1))
+            }
+        }
+        val th = hash(JSONObject().put("tabs", mine))
+        val pt = s.items["tabs\n" + s.device]
+        if (pt == null || pt.h != th || now - pt.t > 3_600_000) {
+            s.items["tabs\n" + s.device] = Item(now, th, false, null)
+            pushes += makeRec(k, "tabs", s.device, JSONObject().put("c", "tabs").put("k", s.device).put("t", now).put("d", 0)
+                .put("v", JSONObject().put("name", s.name).put("platform", PLATFORM).put("time", now).put("tabs", mine)))
+        }
+        if (pushes.isNotEmpty() && !push(s, k, pushes)) return s.lastError
+        s.seq = seq
+        return null
+    }
+
+    /** Sūtījums uz datoru: app = "Note+", "AniSprite" vai "tab". Fona pavedienā; done UI pavedienā. */
+    fun send(a: BrowserActivity, app: String, title: String, text: String, url: String, pageUrl: String = "", done: (Boolean) -> Unit) {
+        val s = load(a) ?: return done(false)
+        val ui = Handler(Looper.getMainLooper())
+        Thread {
+            val ok = runCatching {
+                val k = keyBytes(s)
+                val v = JSONObject().put("to", "windows").put("app", app).put("title", title).put("text", text).put("url", url)
+                    .put("pageUrl", pageUrl).put("from", s.name).put("fromDevice", s.device)
+                val key = hex(rnd(16), 32)
+                push(s, k, listOf(makeRec(k, "inbox", key, JSONObject().put("c", "inbox").put("k", key).put("t", System.currentTimeMillis()).put("d", 0).put("v", v))))
+            }.getOrDefault(false)
+            ui.post { done(ok) }
+        }.start()
+    }
+
+    fun wipeServer(a: BrowserActivity, done: (String?) -> Unit) {
+        val s = load(a) ?: return done(null)
+        val ui = Handler(Looper.getMainLooper())
+        Thread {
+            val err = runCatching {
+                val k = keyBytes(s)
+                val (code, _) = http("DELETE", s.endpoint + "/v1/" + acct(k), token(k))
+                if (code in 200..299) null else "HTTP $code"
+            }.getOrElse { it.message }
+            ui.post { if (err == null) disable(a); done(err) }
+        }.start()
+    }
+}

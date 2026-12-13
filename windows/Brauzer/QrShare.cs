@@ -77,7 +77,7 @@ return {f:''};
             try { Clipboard.SetText(Url(place)); Toast(L.T("Saite nokopēta")); } catch { }
     }
 
-    static BitmapSource Qr(string text)
+    internal static BitmapSource Qr(string text)
     {
         using var gen = new QRCodeGenerator();
         using var data = gen.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);

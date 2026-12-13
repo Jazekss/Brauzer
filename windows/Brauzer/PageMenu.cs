@@ -57,6 +57,16 @@ public partial class MainWindow
                 catch (Exception ex) { App.Log(ex); Toast(L.T("Neizdevās nosūtīt: {0}", ex.Message)); }
             }));
         }
+        if (Sync.On && !t.Secret && !t.Incognito)
+        {
+            if (tg.HasLinkUri)
+            {
+                var link = tg.LinkUri; var lt = tg.HasLinkText ? tg.LinkText : link;
+                send.Add(Cmd(L.T("Sūtīt saiti uz telefonu"), () => SendToPhone("tab", lt, "", link)));
+            }
+            else if (tg.Kind == CoreWebView2ContextMenuTargetKind.Page && !tg.HasSelection)
+                send.Add(Cmd(L.T("Sūtīt lapu uz telefonu"), () => SendToPhone("tab", title, "", page)));
+        }
         if (send.Count > 0) { Sep(); foreach (var s in send) items.Add(s); }
 
         Sep();
@@ -64,6 +74,12 @@ public partial class MainWindow
         items.Add(Cmd(L.T("Kopīgot ar QR kodu"), () => { if (cur == t) ShareQr(t); }));
         items.Add(Cmd(L.T("Izstrādātāja rīki"), () => { if (cur == t) _ = ToggleDevBoxAsync(t); }));
         if (inspect != null) { Sep(); items.Add(inspect); }
+    }
+
+    async void SendToPhone(string app, string title, string text, string url)
+    {
+        var ok = await Sync.SendAsync("android", app, title, text, url);
+        Toast(ok ? L.T("Nosūtīts uz telefonu") : L.T("Neizdevās nosūtīt: {0}", Sync.LastError));
     }
 
     void SendNote(string title, string text, string url)

@@ -107,6 +107,7 @@ private fun BrowserActivity.openScanned(text: String) {
         return
     }
     if (s.isEmpty()) return
+    if (Sync.isPairCode(s)) { joinSync(s); return }
     AlertDialog.Builder(this, dialogTheme())
         .setTitle(tr("QR kodā ir teksts"))
         .setMessage(s)

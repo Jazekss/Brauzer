@@ -244,6 +244,50 @@ public partial class SettingsPage : Grid, IDisposable
                 : L.T("Vietnes ar paslēptiem elementiem: {0}", S.HideRules.Count), UI.Button(L.T("Atvērt"), () => Show("blocked")));
 
         // --- Paroles ---
+        // --- Sinhronizācija ---
+        var sy = Sec("sync", L.T("Sinhronizācija"), "\uE895");
+        if (!Sync.On)
+        {
+            Add(sy, L.T("Sinhronizēt ar telefonu un citiem datoriem"), L.T("Grāmatzīmes, paroles, paslēptie elementi un atvērtās cilnes. Viss tiek šifrēts šajā datorā – serveris redz tikai nesalasāmus datus."),
+                UI.Button(L.T("Ieslēgt"), () => { var err = Sync.Enable(); if (err != null) win.Toast(err); Refresh(); }, "AccentBtn"));
+            Add(sy, L.T("Pievienoties esošai sinhronizācijai"), L.T("Ielīmē kodu no citas ierīces (Iestatījumi → Sinhronizācija → Kopēt kodu)"),
+                UI.Button(L.T("Ielīmēt kodu…"), () =>
+                {
+                    var code = win.Prompt(L.T("Sinhronizācijas kods"), "", L.T("Sākas ar BZSYNC1|"));
+                    if (string.IsNullOrWhiteSpace(code)) return;
+                    var err = Sync.Enable(code); if (err != null) win.Toast(err); Refresh();
+                }));
+        }
+        else
+        {
+            var last = Sync.LastSync > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(Sync.LastSync).LocalDateTime.ToString("dd.MM. HH:mm") : "—";
+            Add(sy, L.T("Sinhronizācija ieslēgta"), L.T("Pēdējo reizi: {0}", last) + (Sync.LastError.Length > 0 ? "  ·  ⚠ " + Sync.LastError : "") + "\n" + Sync.Endpoint,
+                UI.Button(L.T("Sinhronizēt tagad"), async () => { var e = await Sync.NowAsync(); win.Toast(e == null ? L.T("Sinhronizēts") : L.T("Neizdevās: {0}", e)); Refresh(); }, glyph: "\uE895"));
+            var qr = new Image { Width = 180, Height = 180, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0) };
+            RenderOptions.SetBitmapScalingMode(qr, BitmapScalingMode.NearestNeighbor);
+            var pair = new StackPanel();
+            pair.Children.Add(UI.HStack(8,
+                UI.Button(L.T("Rādīt QR"), async () =>
+                {
+                    if (qr.Visibility == Visibility.Visible) { qr.Visibility = Visibility.Collapsed; return; }
+                    if (!await Verify.UserAsync(win, L.T("Apstiprini, ka tas esi tu, lai pievienotu jaunu ierīci"))) return;
+                    qr.Source = MainWindow.Qr(Sync.PairCode()); qr.Visibility = Visibility.Visible;
+                }, glyph: "\uED14"),
+                UI.Button(L.T("Kopēt kodu"), async () =>
+                {
+                    if (!await Verify.UserAsync(win, L.T("Apstiprini, ka tas esi tu, lai pievienotu jaunu ierīci"))) return;
+                    try { Clipboard.SetText(Sync.PairCode()); win.Toast(L.T("Kods nokopēts – ielīmē to otrā datorā")); } catch { }
+                }, glyph: "\uE8C8")));
+            pair.Children.Add(qr);
+            Add(sy, L.T("Pievienot ierīci"), L.T("Telefonā: Brauzer izvēlne → Iestatījumi → Sinhronizācija → Skenēt QR. Kods dod pilnu piekļuvi tavām parolēm – nerādi to citiem."), pair);
+            Add(sy, L.T("Izslēgt šajā datorā"), L.T("Dati paliek gan šeit, gan citās ierīcēs"), UI.Button(L.T("Izslēgt"), () => { Sync.Disable(); Refresh(); }));
+            Add(sy, L.T("Dzēst visu no servera"), L.T("Izdzēš sinhronizētos datus no servera visām ierīcēm (šajās ierīcēs dati paliek)"), UI.Button(L.T("Dzēst…"), async () =>
+            {
+                if (MessageBox.Show(win, L.T("Dzēst visus sinhronizētos datus no servera? Sinhronizācija izslēgsies visās ierīcēs."), "Brauzer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                var e = await Sync.WipeServerAsync(); win.Toast(e == null ? L.T("Dati no servera izdzēsti") : L.T("Neizdevās: {0}", e)); Refresh();
+            }, glyph: "\uE74D"));
+        }
+
         var pw = Sec("passwords", L.T("Paroles"), "");
         Add(pw, L.T("Piedāvāt saglabāt paroles"), L.T("Pēc pieteikšanās jautā, vai saglabāt paroli. Paroles šifrē Windows (DPAPI)."),
             UI.Switch(S.SavePasswords, v => { S.SavePasswords = v; S.Save(); }));

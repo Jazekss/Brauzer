@@ -1,0 +1,491 @@
+using System.IO;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Windows;
+
+namespace Brauzer;
+
+/// <summary>
+/// Sinhronizācija starp ierīcēm caur Brauzer serveri (Cloudflare Worker, mape sync/). Protokols – sync/PROTOCOL.md (tas pats Android versijā).
+/// Viss tiek šifrēts šeit (AES-256-GCM ar atslēgu no 32 baitu sinhronizācijas atslēgas); serveris redz tikai nejaušus id.
+/// Kolekcijas: bm (grāmatzīmes), pw / s.pw (paroles pa režīmiem), rule (paslēptie elementi), tabs (atvērtās cilnes), inbox (sūtījumi starp ierīcēm).
+/// </summary>
+public static class Sync
+{
+    public const string DefaultEndpoint = "https://brauzer-sync.jazeks.workers.dev";
+    public const string Platform = "windows";
+
+    // ---------- Stāvoklis (DPAPI šifrēts fails) ----------
+    sealed class Item { public long T { get; set; } public string H { get; set; } = ""; public bool D { get; set; } public JsonObject? V { get; set; } }
+    sealed class State
+    {
+        public string K { get; set; } = "";
+        public string Endpoint { get; set; } = DefaultEndpoint;
+        public string Device { get; set; } = "";
+        public string Name { get; set; } = "";
+        public long Seq { get; set; }
+        public long Last { get; set; }
+        public string LastError { get; set; } = "";
+        public Dictionary<string, Item> Items { get; set; } = new();
+    }
+
+    static string FilePath => Path.Combine(Settings.Root, "sync.dat");
+    static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Brauzer.sync");
+    static State? st;
+    static readonly SemaphoreSlim gate = new(1, 1);
+    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(40) };
+    static System.Windows.Threading.DispatcherTimer? timer;
+
+    public static bool On => Load() != null;
+    public static string Endpoint => Load()?.Endpoint ?? DefaultEndpoint;
+    public static long LastSync => Load()?.Last ?? 0;
+    public static string LastError => Load()?.LastError ?? "";
+    public static string DeviceName => Load()?.Name ?? Environment.MachineName;
+    public static event Action? Changed;
+
+    /// <summary>Citu ierīču atvērtās cilnes (no kolekcijas tabs)</summary>
+    public static List<(string Device, string Name, string Platform, long Time, List<(string Url, string Title)> Tabs)> OtherTabs { get; } = new();
+
+    static State? Load()
+    {
+        if (st != null) return st.K.Length > 0 ? st : null;
+        try
+        {
+            if (File.Exists(FilePath))
+                st = JsonSerializer.Deserialize<State>(ProtectedData.Unprotect(File.ReadAllBytes(FilePath), Entropy, DataProtectionScope.CurrentUser));
+        }
+        catch (Exception ex) { App.Log(ex); }
+        st ??= new State();
+        return st.K.Length > 0 ? st : null;
+    }
+
+    static void Save()
+    {
+        if (st == null) return;
+        try
+        {
+            Directory.CreateDirectory(Settings.Root);
+            var tmp = FilePath + ".tmp";
+            File.WriteAllBytes(tmp, ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(st), Entropy, DataProtectionScope.CurrentUser));
+            File.Move(tmp, FilePath, true);
+        }
+        catch (Exception ex) { App.Log(ex); }
+    }
+
+    // ---------- Atslēgas ----------
+    static byte[] Hmac(byte[] key, string s) => HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(s));
+    static string Hex(byte[] b, int chars) => Convert.ToHexString(b).ToLowerInvariant()[..chars];
+    static byte[] KeyBytes(State s) => Convert.FromBase64String(s.K);
+    static string Acct(byte[] k) => Hex(SHA256.HashData(Encoding.UTF8.GetBytes("bzsync-acct").Concat(k).ToArray()), 32);
+    static string Token(byte[] k) => Hex(Hmac(k, "bzsync-auth"), 64);
+    static byte[] EncKey(byte[] k) => Hmac(k, "bzsync-enc");
+    static byte[] MacKey(byte[] k) => Hmac(k, "bzsync-id");
+    static string CollId(byte[] mk, string c) => Hex(Hmac(mk, "c:" + c), 16);
+    static string RecId(byte[] mk, string c, string key) => Hex(Hmac(mk, "r:" + c + "\n" + key), 32);
+
+    static string B64Url(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    static byte[] FromB64Url(string s) { s = s.Replace('-', '+').Replace('_', '/'); return Convert.FromBase64String(s + new string('=', (4 - s.Length % 4) % 4)); }
+
+    static string Encrypt(byte[] ek, string recId, string json)
+    {
+        var nonce = RandomNumberGenerator.GetBytes(12);
+        var plain = Encoding.UTF8.GetBytes(json);
+        var ct = new byte[plain.Length]; var tag = new byte[16];
+        using var aes = new AesGcm(ek, 16);
+        aes.Encrypt(nonce, plain, ct, tag, Encoding.UTF8.GetBytes(recId));
+        return Convert.ToBase64String(nonce.Concat(ct).Concat(tag).ToArray());
+    }
+
+    static string? Decrypt(byte[] ek, string recId, string data)
+    {
+        try
+        {
+            var b = Convert.FromBase64String(data);
+            if (b.Length < 28) return null;
+            var plain = new byte[b.Length - 28];
+            using var aes = new AesGcm(ek, 16);
+            aes.Decrypt(b.AsSpan(0, 12), b.AsSpan(12, plain.Length), b.AsSpan(b.Length - 16), plain, Encoding.UTF8.GetBytes(recId));
+            return Encoding.UTF8.GetString(plain);
+        }
+        catch { return null; }
+    }
+
+    // ---------- Sapārošana ----------
+    /// <summary>Kods otrai ierīcei (QR): BZSYNC1|atslēga|serveris</summary>
+    public static string PairCode() { var s = Load(); return s == null ? "" : "BZSYNC1|" + B64Url(KeyBytes(s)) + "|" + s.Endpoint; }
+
+    public static bool IsPairCode(string s) => s.Trim().StartsWith("BZSYNC1|");
+
+    /// <summary>Ieslēdz: ar jaunu atslēgu (pirmā ierīce) vai ar otras ierīces kodu</summary>
+    public static string? Enable(string? code = null, string? endpoint = null)
+    {
+        Load();
+        byte[] k; var ep = endpoint ?? DefaultEndpoint;
+        if (code != null)
+        {
+            var p = code.Trim().Split('|');
+            if (p.Length < 3 || p[0] != "BZSYNC1") return L.T("Nederīgs sinhronizācijas kods");
+            try { k = FromB64Url(p[1]); } catch { return L.T("Nederīgs sinhronizācijas kods"); }
+            if (k.Length != 32) return L.T("Nederīgs sinhronizācijas kods");
+            ep = p[2];
+        }
+        else k = RandomNumberGenerator.GetBytes(32);
+        st = new State { K = Convert.ToBase64String(k), Endpoint = ep.TrimEnd('/'), Device = Hex(RandomNumberGenerator.GetBytes(16), 32), Name = Environment.MachineName };
+        Save();
+        Start();
+        _ = NowAsync();
+        return null;
+    }
+
+    public static void Disable()
+    {
+        timer?.Stop();
+        st = new State();
+        try { File.Delete(FilePath); } catch { }
+        OtherTabs.Clear();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Dzēš visus datus no servera (visām ierīcēm) un izslēdz</summary>
+    public static async Task<string?> WipeServerAsync()
+    {
+        var s = Load(); if (s == null) return null;
+        var k = KeyBytes(s);
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Delete, s.Endpoint + "/v1/" + Acct(k));
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(k));
+            using var res = await Http.SendAsync(req);
+            if (!res.IsSuccessStatusCode) return "HTTP " + (int)res.StatusCode;
+        }
+        catch (Exception ex) { return ex.Message; }
+        Disable();
+        return null;
+    }
+
+    public static void Start()
+    {
+        // tikai testiem: BRAUZER_SYNC_TEST=<pārošanas kods> pieslēdz bez jautājumiem
+        if (Load() == null && Environment.GetEnvironmentVariable("BRAUZER_SYNC_TEST") is { Length: > 0 } tc) { Enable(tc); return; }
+        if (Load() == null) return;
+        if (timer == null)
+        {
+            timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(3) };
+            timer.Tick += (_, _) => _ = NowAsync();
+        }
+        timer.Start();
+        _ = Task.Delay(8000).ContinueWith(_ => NowAsync());
+    }
+
+    static DateTime lastKick;
+    /// <summary>Kad kaut kas mainās (piem., logs aktivizēts) – sinhronizē, bet ne biežāk kā reizi 30 s</summary>
+    public static void Kick()
+    {
+        if (Load() == null || DateTime.Now - lastKick < TimeSpan.FromSeconds(30)) return;
+        lastKick = DateTime.Now;
+        _ = NowAsync();
+    }
+
+    // ---------- Kolekcijas ----------
+    record Coll(string Name, Func<Dictionary<string, JsonObject>> Snapshot, Action<string, JsonObject?> Apply);
+
+    static Coll[] Collections() => new[]
+    {
+        new Coll("bm", SnapBookmarks, ApplyBookmark),
+        new Coll("pw", () => SnapPasswords(false), (k, v) => ApplyPassword(false, k, v)),
+        new Coll("s.pw", () => SnapPasswords(true), (k, v) => ApplyPassword(true, k, v)),
+        new Coll("rule", SnapRules, ApplyRule),
+    };
+
+    static string FolderPath(long id, Dictionary<long, BmFolder> all)
+    {
+        var parts = new List<string>();
+        for (int n = 0; id != 0 && all.TryGetValue(id, out var f) && n < 20; n++) { parts.Insert(0, f.Label.Replace("/", "∕")); id = f.Parent; }
+        return string.Join("/", parts);
+    }
+
+    static Dictionary<string, JsonObject> SnapBookmarks()
+    {
+        var folders = Store.AllFolders().ToDictionary(f => f.Id);
+        var d = new Dictionary<string, JsonObject>();
+        foreach (var b in Store.Bookmarks())
+            d[b.Url] = new JsonObject { ["url"] = b.Url, ["title"] = b.Title, ["folder"] = FolderPath(b.Folder, folders) };
+        return d;
+    }
+
+    static void ApplyBookmark(string url, JsonObject? v)
+    {
+        if (v == null) { Store.DeleteBookmark(url); return; }
+        var title = (string?)v["title"] ?? "";
+        long folder = 0;
+        foreach (var part in ((string?)v["folder"] ?? "").Split('/', StringSplitOptions.RemoveEmptyEntries))
+            folder = Store.FindFolder(folder, part) ?? Store.AddFolder(part, folder);
+        if (Store.GetBookmark(url) is { } b)
+        {
+            if (b.Title != title) Store.RenameBookmark(url, title);
+            if (b.Folder != folder) Store.MoveBookmark(url, folder);
+        }
+        else Store.AddBookmark(url, title, null, folder);
+    }
+
+    static Dictionary<string, JsonObject> SnapPasswords(bool secret) =>
+        Store.AllPasswords("", secret).GroupBy(c => c.Host + "\n" + c.User).ToDictionary(g => g.Key,
+            g => new JsonObject { ["host"] = g.First().Host, ["user"] = g.First().User, ["pass"] = g.First().Pass });
+
+    static void ApplyPassword(bool secret, string key, JsonObject? v)
+    {
+        var i = key.IndexOf('\n'); if (i < 0) return;
+        if (v == null) Store.DeletePassword(key[..i], key[(i + 1)..], secret);
+        else Store.SavePassword((string?)v["host"] ?? key[..i], (string?)v["user"] ?? key[(i + 1)..], (string?)v["pass"] ?? "", secret);
+    }
+
+    static Dictionary<string, JsonObject> SnapRules()
+    {
+        var d = new Dictionary<string, JsonObject>();
+        foreach (var (host, list) in App.S.HideRules)
+            foreach (var sel in list.Where(x => x != MainWindow.UnlockScroll))
+                d[host + "\n" + sel] = new JsonObject { ["host"] = host, ["sel"] = sel };
+        return d;
+    }
+
+    static bool rulesChanged;
+    static void ApplyRule(string key, JsonObject? v)
+    {
+        var i = key.IndexOf('\n'); if (i < 0) return;
+        var host = key[..i]; var sel = key[(i + 1)..];
+        var R = App.S.HideRules;
+        if (v == null)
+        {
+            if (R.TryGetValue(host, out var l) && l.Remove(sel)) { if (l.All(x => x == MainWindow.UnlockScroll)) R.Remove(host); rulesChanged = true; }
+        }
+        else
+        {
+            if (!R.TryGetValue(host, out var l)) R[host] = l = new List<string>();
+            if (!l.Contains(sel)) { l.Add(sel); rulesChanged = true; }
+        }
+    }
+
+    // ---------- Hash (kārtoti lauki, lai vienāds saturs = vienāds hash) ----------
+    static JsonNode? Canon(JsonNode? n) => n switch
+    {
+        JsonObject o => new JsonObject(o.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => KeyValuePair.Create(p.Key, Canon(p.Value)))),
+        JsonArray a => new JsonArray(a.Select(Canon).ToArray()),
+        null => null,
+        _ => JsonNode.Parse(n.ToJsonString()),
+    };
+    static string Hash(JsonObject v) => Hex(SHA256.HashData(Encoding.UTF8.GetBytes(Canon(v)!.ToJsonString())), 24);
+
+    /// <summary>Vietējās vērtības + nezināmie lauki no iepriekšējās versijas (lai citas ierīces dati nepazūd)</summary>
+    static JsonObject Merge(JsonObject local, JsonObject? prev)
+    {
+        var r = (JsonObject)JsonNode.Parse(local.ToJsonString())!;
+        if (prev != null) foreach (var (k, val) in prev) if (!r.ContainsKey(k)) r[k] = val == null ? null : JsonNode.Parse(val.ToJsonString());
+        return r;
+    }
+
+    static long NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+    // ---------- Sūtījumi (inbox) ----------
+    /// <summary>Nosūta uz citām ierīcēm: app = "Note+", "AniSprite" vai "tab"</summary>
+    public static async Task<bool> SendAsync(string to, string app, string title, string text, string url, byte[]? img = null, string ext = "")
+    {
+        var s = Load(); if (s == null) return false;
+        var v = new JsonObject { ["to"] = to, ["app"] = app, ["title"] = title, ["text"] = text, ["url"] = url, ["from"] = s.Name, ["fromDevice"] = s.Device };
+        if (img != null) { v["img"] = Convert.ToBase64String(img); v["ext"] = ext; }
+        var key = Hex(RandomNumberGenerator.GetBytes(16), 32);
+        await gate.WaitAsync();
+        try
+        {
+            var k = KeyBytes(s);
+            var res = await PushAsync(s, k, new() { MakeRec(k, "inbox", key, new JsonObject { ["c"] = "inbox", ["k"] = key, ["t"] = NowMs(), ["d"] = 0, ["v"] = v }) });
+            return res;
+        }
+        finally { gate.Release(); }
+    }
+
+    static (string id, string coll, string data) MakeRec(byte[] k, string coll, string key, JsonObject payload)
+    {
+        var mk = MacKey(k);
+        var id = RecId(mk, coll, key);
+        return (id, CollId(mk, coll), Encrypt(EncKey(k), id, payload.ToJsonString()));
+    }
+
+    static async Task<bool> PushAsync(State s, byte[] k, List<(string id, string coll, string data)> recs)
+    {
+        for (int i = 0; i < recs.Count; i += 200)
+        {
+            var part = recs.Skip(i).Take(200).Select(r => new { r.id, r.coll, r.data });
+            using var req = new HttpRequestMessage(HttpMethod.Post, s.Endpoint + "/v1/" + Acct(k) + "/push")
+            { Content = new StringContent(JsonSerializer.Serialize(new { records = part }), Encoding.UTF8, "application/json") };
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(k));
+            using var res = await Http.SendAsync(req);
+            if (!res.IsSuccessStatusCode) { s.LastError = "push HTTP " + (int)res.StatusCode + " " + await res.Content.ReadAsStringAsync(); return false; }
+        }
+        return true;
+    }
+
+    // ---------- Galvenais cikls ----------
+    public static async Task<string?> NowAsync()
+    {
+        var s = Load(); if (s == null) return null;
+        if (!await gate.WaitAsync(0)) return null;
+        try
+        {
+            var k = KeyBytes(s); var ek = EncKey(k); var mk = MacKey(k);
+            var acct = Acct(k); var token = Token(k);
+            var colls = Collections().ToDictionary(c => c.Name);
+            var incoming = new List<(string coll, string key, JsonObject? v)>();
+            var inbox = new List<(string key, JsonObject v)>();
+            var tabs = new Dictionary<string, JsonObject>();
+
+            // 1) Lejup
+            var seq = s.Seq;
+            for (int guard = 0; guard < 200; guard++)
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, s.Endpoint + "/v1/" + acct + "/pull?since=" + seq + "&limit=500");
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                using var res = await Http.SendAsync(req);
+                var body = await res.Content.ReadAsStringAsync();
+                if (!res.IsSuccessStatusCode) { s.LastError = "pull HTTP " + (int)res.StatusCode + " " + body; Save(); return s.LastError; }
+                var j = JsonNode.Parse(body)!;
+                foreach (var r in j["records"]!.AsArray())
+                {
+                    var id = (string)r!["id"]!;
+                    var json = Decrypt(ek, id, (string)r["data"]!);
+                    if (json == null || JsonNode.Parse(json) is not JsonObject p) continue;
+                    var c = (string?)p["c"] ?? ""; var key = (string?)p["k"] ?? ""; var t = (long?)p["t"] ?? 0; var del = (int?)p["d"] == 1;
+                    if (RecId(mk, c, key) != id) continue; // ieraksts nesakrīt ar savu id – ignorē
+                    var v = del ? null : p["v"] as JsonObject;
+                    if (c == "inbox") { if (v != null) inbox.Add((key, (JsonObject)v.DeepClone())); continue; }
+                    if (c == "tabs") { if (v != null && key != s.Device) tabs[key] = (JsonObject)v.DeepClone(); else tabs.Remove(key); continue; }
+                    var sk = c + "\n" + key;
+                    s.Items.TryGetValue(sk, out var cur);
+                    if (cur != null && cur.T >= t) continue;
+                    s.Items[sk] = new Item { T = t, D = del, V = v == null ? null : (JsonObject)v.DeepClone(), H = v == null ? "" : Hash(v) };
+                    if (colls.ContainsKey(c)) incoming.Add((c, key, v == null ? null : (JsonObject)v.DeepClone()));
+                }
+                seq = (long?)j["seq"] ?? seq;
+                if ((bool?)j["more"] != true) break;
+            }
+
+            // 2) Lietot lokāli (UI pavedienā – iestatījumi un logi)
+            var pushes = new List<(string id, string coll, string data)>();
+            await Application.Current.Dispatcher.InvokeAsync(() =>
+            {
+                rulesChanged = false;
+                foreach (var (c, key, v) in incoming)
+                    try { colls[c].Apply(key, v); } catch (Exception ex) { App.Log(ex); }
+                if (rulesChanged) { App.S.Save(); _ = MainWindow.RefreshHideScriptsAsync(); }
+                if (incoming.Any(x => x.coll == "bm"))
+                    foreach (var w in App.Windows) { w.RefreshBookmarksBar(); foreach (var t in w.Tabs) if (t.Page is SettingsPage sp && sp.Top == "bookmarks") sp.Refresh(); }
+                if (incoming.Any(x => x.coll is "pw" or "s.pw"))
+                    foreach (var w in App.Windows) foreach (var t in w.Tabs) if (t.Page is SettingsPage sp && sp.Top == "passwords") sp.Refresh();
+
+                // citu ierīču cilnes
+                foreach (var (dev, v) in tabs)
+                {
+                    OtherTabs.RemoveAll(x => x.Device == dev);
+                    var list = (v["tabs"] as JsonArray ?? new()).Select(x => ((string?)x!["u"] ?? "", (string?)x["t"] ?? "")).Where(x => x.Item1.StartsWith("http")).ToList();
+                    OtherTabs.Add((dev, (string?)v["name"] ?? "?", (string?)v["platform"] ?? "", (long?)v["time"] ?? 0, list));
+                }
+
+                // sūtījumi šai ierīcei
+                foreach (var (key, v) in inbox)
+                {
+                    var to = (string?)v["to"] ?? "";
+                    if ((string?)v["fromDevice"] == s.Device || (to != Platform && to != s.Device && to != "any")) continue;
+                    if (Deliver(v)) pushes.Add(MakeRec(k, "inbox", key, new JsonObject { ["c"] = "inbox", ["k"] = key, ["t"] = NowMs(), ["d"] = 1 }));
+                }
+
+                // 3) Augšup: kas mainījies kopš pēdējās reizes
+                var now = NowMs();
+                foreach (var c in colls.Values)
+                {
+                    Dictionary<string, JsonObject> snap;
+                    try { snap = c.Snapshot(); } catch (Exception ex) { App.Log(ex); continue; }
+                    foreach (var (key, local) in snap)
+                    {
+                        var sk = c.Name + "\n" + key;
+                        s.Items.TryGetValue(sk, out var prev);
+                        var v = Merge(local, prev?.V);
+                        var h = Hash(v);
+                        if (prev != null && !prev.D && prev.H == h) continue;
+                        s.Items[sk] = new Item { T = now, H = h, V = v };
+                        pushes.Add(MakeRec(k, c.Name, key, new JsonObject { ["c"] = c.Name, ["k"] = key, ["t"] = now, ["d"] = 0, ["v"] = v.DeepClone() }));
+                    }
+                    foreach (var (sk, it) in s.Items.Where(x => x.Key.StartsWith(c.Name + "\n") && !x.Value.D).ToList())
+                    {
+                        var key = sk[(c.Name.Length + 1)..];
+                        if (snap.ContainsKey(key)) continue;
+                        s.Items[sk] = new Item { T = now, D = true };
+                        pushes.Add(MakeRec(k, c.Name, key, new JsonObject { ["c"] = c.Name, ["k"] = key, ["t"] = now, ["d"] = 1 }));
+                    }
+                }
+                // manas cilnes (tikai parastais režīms, bez inkognito)
+                var mine = new JsonArray();
+                foreach (var w in App.Windows)
+                    foreach (var t in w.Tabs.Where(t => !t.Incognito && !t.Secret && !t.IsInternal && t.Url.StartsWith("http")).Take(100))
+                        mine.Add(new JsonObject { ["u"] = t.Url, ["t"] = t.Title });
+                var tv = new JsonObject { ["name"] = s.Name, ["platform"] = Platform, ["time"] = now, ["tabs"] = mine };
+                var th = Hash(new JsonObject { ["tabs"] = mine.DeepClone() });
+                if (!s.Items.TryGetValue("tabs\n" + s.Device, out var pt) || pt.H != th || now - pt.T > 3600_000)
+                {
+                    s.Items["tabs\n" + s.Device] = new Item { T = now, H = th };
+                    pushes.Add(MakeRec(k, "tabs", s.Device, new JsonObject { ["c"] = "tabs", ["k"] = s.Device, ["t"] = now, ["d"] = 0, ["v"] = tv }));
+                }
+            });
+
+            if (pushes.Count > 0 && !await PushAsync(s, k, pushes)) { Save(); return s.LastError; }
+            s.Seq = seq; s.Last = NowMs(); s.LastError = "";
+            Save();
+            Application.Current.Dispatcher.BeginInvoke(() => Changed?.Invoke());
+            return null;
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex);
+            if (st != null) { st.LastError = ex.Message; Save(); }
+            return ex.Message;
+        }
+        finally { gate.Release(); }
+    }
+
+    /// <summary>Sūtījums šai ierīcei: Note+ / AniSprite (caur inbox mapi) vai cilne. true = apstrādāts (dzēst no servera)</summary>
+    static bool Deliver(JsonObject v)
+    {
+        var app = (string?)v["app"] ?? ""; var title = (string?)v["title"] ?? ""; var text = (string?)v["text"] ?? ""; var url = (string?)v["url"] ?? "";
+        var from = (string?)v["from"] ?? "";
+        var w = App.Windows.FirstOrDefault(x => x.IsActive) ?? App.Windows.FirstOrDefault();
+        try
+        {
+            switch (app)
+            {
+                case "tab":
+                    if (w == null || !url.StartsWith("http")) return false;
+                    w.OpenTab(url, activate: false);
+                    w.Toast(L.T("No {0}: {1}", from, title.Length > 0 ? title : url));
+                    return true;
+                case Inbox.NotePlus:
+                    if (!Inbox.Has(Inbox.NotePlus)) { w?.Toast(L.T("Note+ nav šajā datorā – sūtījums gaida citā ierīcē")); return false; }
+                    Inbox.SendText(Inbox.NotePlus, title, text, url);
+                    w?.Toast(L.T("Pievienots lietotnē {0}: {1}", "Note+", Short(title.Length > 0 ? title : text)));
+                    return true;
+                case Inbox.AniSprite:
+                    if (!Inbox.Has(Inbox.AniSprite)) { w?.Toast(L.T("AniSprite nav šajā datorā – sūtījums gaida citā ierīcē")); return false; }
+                    if ((string?)v["img"] is { Length: > 0 } b64)
+                        Inbox.SaveImage(Inbox.AniSprite, Convert.FromBase64String(b64), (string?)v["ext"] ?? "png", title, url, (string?)v["pageUrl"] ?? "");
+                    else if (url.Length > 0) _ = Inbox.SendImageAsync(Inbox.AniSprite, url, (string?)v["pageUrl"] ?? "", title);
+                    w?.Toast(L.T("Pievienots lietotnē {0}: {1}", "AniSprite", Short(title.Length > 0 ? title : L.T("attēls"))));
+                    return true;
+            }
+        }
+        catch (Exception ex) { App.Log(ex); }
+        return false;
+    }
+
+    static string Short(string s) => s.Length > 60 ? s[..57] + "…" : s;
+}

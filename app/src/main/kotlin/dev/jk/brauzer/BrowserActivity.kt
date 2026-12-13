@@ -196,6 +196,7 @@ class BrowserActivity : Activity() {
         super.onPause()
         panicSensor.stop()
         root.removeCallbacks(usageTicker)
+        root.removeCallbacks(syncTicker)
         Usage.tick(this); Usage.flush(this)
         cur?.web?.onPause()
         saveAll()
@@ -215,6 +216,28 @@ class BrowserActivity : Activity() {
         Usage.resetBaseline()
         WatchJob.schedule(this)
         root.post(usageTicker)
+        Sync.kick(this)
+        root.removeCallbacks(syncTicker); root.postDelayed(syncTicker, 180_000)
+    }
+
+    private val syncTicker = object : Runnable {
+        override fun run() { if (!isFinishing) { Sync.kick(this@BrowserActivity); root.postDelayed(this, 180_000) } }
+    }
+
+    /** Teksta atlases izvēlnē (Copy, Select all, Share…) – "Note+ datorā", ja ieslēgta sinhronizācija */
+    override fun onActionModeStarted(mode: android.view.ActionMode) {
+        super.onActionModeStarted(mode)
+        val t = cur ?: return
+        val w = t.web ?: return
+        if (!w.hasFocus() || !Sync.on(this) || t.incognito || this.mode == Mode.SECRET) return
+        if (mode.menu.findItem(0x6e6f7465) != null) return
+        mode.menu.add(0, 0x6e6f7465, 50, tr("Note+ datorā")).setOnMenuItemClickListener {
+            w.evaluateJavascript("String(getSelection())") { r ->
+                val text = runCatching { org.json.JSONArray("[$r]").getString(0) }.getOrDefault("")
+                if (text.isNotBlank()) Sync.send(this, "Note+", t.title, text, t.url) { ok -> toast(if (ok) tr("Nosūtīts uz datoru – Note+") else tr("Neizdevās nosūtīt")) }
+            }
+            mode.finish(); true
+        }
     }
 
     override fun onDestroy() {

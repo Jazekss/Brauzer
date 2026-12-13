@@ -1,0 +1,13 @@
+{
+  "name": "brauzer-sync",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wr": "node scripts/wrangler.mjs",
+    "dev": "node scripts/wrangler.mjs dev",
+    "deploy": "node scripts/wrangler.mjs deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.160.1"
+  }
+}

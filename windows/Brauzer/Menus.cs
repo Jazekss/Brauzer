@@ -107,6 +107,16 @@ public partial class MainWindow
         MI(m, L.T("Atvērt aizvērto cilni"), "", ReopenClosed, CanReopen, "Ctrl+Shift+T");
         Sep(m);
         MI(m, L.T("Vēsture"), "", () => TogglePanel("history"), keys: "Ctrl+H");
+        if (Sync.On && !SecretMode && Sync.OtherTabs.Count > 0)
+        {
+            var ot = Sub(m, L.T("Cilnes citās ierīcēs"), "");
+            foreach (var d in Sync.OtherTabs.OrderByDescending(x => x.Time))
+            {
+                var ds = Sub(ot, d.Name + "  (" + d.Tabs.Count + ")", d.Platform == "android" ? "" : "");
+                foreach (var (u, ti) in d.Tabs.Take(60)) { var url = u; MI(ds, ti.Length > 0 ? (ti.Length > 60 ? ti[..57] + "…" : ti) : url, "", () => OpenTab(url)); }
+                if (d.Tabs.Count > 1) { Sep(ds); MI(ds, L.T("Atvērt visas"), "", () => { foreach (var (u, _) in d.Tabs) OpenTab(u, activate: false); }); }
+            }
+        }
         var bm = Sub(m, L.T("Grāmatzīmes"), "");
         FillBookmarksMenu(bm, 0);
         if (bm.Items.Count > 0) Sep(bm);

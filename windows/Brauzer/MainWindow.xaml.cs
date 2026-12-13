@@ -46,7 +46,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         PreviewKeyDown += OnKey;
         Closing += (_, _) => OnClosing();
         Loaded += async (_, _) => { ApplyWindowPalette(animate: false); await StartAsync(); };
-        Activated += (_, _) => App.LastActive = this;
+        Activated += (_, _) => { App.LastActive = this; Sync.Kick(); };
         ApplyTexts();
         OnStateChanged();
         RefreshBookmarksBar();

@@ -65,6 +65,7 @@ public partial class App : Application
         }
         var urls = e.Args.Where(a => a.StartsWith("http", StringComparison.OrdinalIgnoreCase) || a.StartsWith("brauzer:", StringComparison.OrdinalIgnoreCase)).ToList();
         var w = new MainWindow { Restore = true };
+        Sync.Start();
         w.StartupUrls.AddRange(urls);
         w.PlaceFromSettings();
         Windows.Add(w);

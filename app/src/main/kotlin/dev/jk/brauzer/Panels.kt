@@ -100,6 +100,8 @@ fun BrowserActivity.openMenu() {
         (getChildAt(0) as ImageView).layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(16); leftMargin = dp(3) }
         setOnClickListener { popup?.dismiss(); openTabs() }
     })
+    if (mode != Mode.SECRET && Sync.on(this) && synchronized(Sync.otherTabs) { Sync.otherTabs.isNotEmpty() })
+        box.addView(menuItem(R.drawable.ic_desktop, tr("Cilnes citās ierīcēs")).apply { setOnClickListener { popup?.dismiss(); openOtherTabs() } })
     box.addView(menuItem(R.drawable.ic_download, tr("Lejupielādes")).apply { setOnClickListener { popup?.dismiss(); openDownloads() } })
     box.addView(menuItem(R.drawable.ic_qr, tr("Skenēt QR")).apply { setOnClickListener { popup?.dismiss(); scanQr() } })
     box.addView(menuItem(R.drawable.ic_bookmark, tr("Lasīt vēlāk")).apply { setOnClickListener { popup?.dismiss(); openSaved() } })
@@ -114,6 +116,9 @@ fun BrowserActivity.openMenu() {
         if (!t.incognito) box.addView(menuItem(R.drawable.ic_bookmark, tr("Saglabāt lasīšanai vēlāk")).apply { setOnClickListener { popup?.dismiss(); saveForLater(t) } })
         box.addView(menuItem(R.drawable.ic_eye, tr("Sekot izmaiņām lapā")).apply { setOnClickListener { popup?.dismiss(); startWatchPicker(t) } })
         box.addView(menuItem(R.drawable.ic_qr, tr("Kopīgot ar QR kodu")).apply { setOnClickListener { popup?.dismiss(); shareQr(t) } })
+        if (Sync.on(this) && !t.incognito && mode != Mode.SECRET) box.addView(menuItem(R.drawable.ic_desktop, tr("Atvērt datorā")).apply {
+            setOnClickListener { popup?.dismiss(); Sync.send(this@openMenu, "tab", t.title, "", t.url) { ok -> toast(if (ok) tr("Nosūtīts uz datoru") else tr("Neizdevās nosūtīt")) } }
+        })
         box.addView(menuItem(R.drawable.ic_select, tr("Bloķēt elementu")).apply { setOnClickListener { popup?.dismiss(); startPicker(t) } })
         val host = t.pageHost
         if (host != null && prefs.adBlock) {
@@ -218,6 +223,30 @@ fun BrowserActivity.openSettings() {
     box.addView(section(tr("Paroles")))
     box.addView(switchRow(tr("Piedāvāt saglabāt paroles"), prefs.savePasswords) { prefs.savePasswords = it })
     box.addView(buttonRow(tr("Saglabātās paroles")) { popup?.dismiss(); openPasswords() })
+
+    box.addView(section(tr("Sinhronizācija")))
+    if (!Sync.on(this)) {
+        box.addView(label(tr("Grāmatzīmes, paroles, paslēptie elementi un atvērtās cilnes kopā ar datoru. Viss tiek šifrēts telefonā."), pal.dim, 12.5f, lines = 3))
+        box.addView(buttonRow(tr("Skenēt QR no datora")) { popup?.dismiss(); scanQr() })
+        box.addView(buttonRow(tr("Ielīmēt kodu")) { popup?.dismiss(); pasteSyncCode() })
+        box.addView(buttonRow(tr("Ieslēgt (pirmā ierīce)")) { popup?.dismiss(); Sync.enable(this, null)?.let { toast(it) }; Sync.now(this) { openSettings() } })
+    } else {
+        val last = Sync.lastSync(this).takeIf { it > 0 }?.let { java.text.SimpleDateFormat("dd.MM. HH:mm", java.util.Locale.ROOT).format(java.util.Date(it)) } ?: "—"
+        box.addView(label(tr("Ieslēgta · pēdējo reizi {0}", last) + Sync.lastError(this).takeIf { it.isNotEmpty() }?.let { "\n⚠ $it" }.orEmpty(), pal.dim, 12.5f, lines = 3))
+        box.addView(buttonRow(tr("Sinhronizēt tagad")) {
+            Sync.now(this) { e -> toast(if (e == null) tr("Sinhronizēts") else tr("Neizdevās: {0}", e)); if (popup?.isShowing == true) openSettings() }
+        })
+        box.addView(buttonRow(tr("Kopēt kodu citai ierīcei")) {
+            getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("sync", Sync.pairCode(this)))
+            toast(tr("Kods nokopēts – nerādi to citiem"))
+        })
+        box.addView(buttonRow(tr("Izslēgt šajā telefonā")) { confirm(tr("Izslēgt sinhronizāciju šajā telefonā? Dati paliek.")) { Sync.disable(this); popup?.dismiss(); openSettings() } })
+        box.addView(buttonRow(tr("Dzēst visu no servera")) {
+            confirm(tr("Dzēst visus sinhronizētos datus no servera? Sinhronizācija izslēgsies visās ierīcēs.")) {
+                Sync.wipeServer(this) { e -> toast(if (e == null) tr("Dati no servera izdzēsti") else tr("Neizdevās: {0}", e)) }
+            }
+        })
+    }
 
     box.addView(section(tr("Ātri paslēpt inkognito")))
     box.addView(label(tr("Uzreiz atgriežas pie parastajām cilnēm. Darbojas arī, ilgi turot ciļņu pogu."), pal.dim, 12.5f, lines = 2))
@@ -695,4 +724,47 @@ fun BrowserActivity.openPasswords() {
     body.addView(lv, lp(h = 0, weight = 1f))
     refresh()
     openPanel("passwords", tr("Paroles"), null, body)
+}
+
+// ======================================================================
+//  Sinhronizācija
+// ======================================================================
+
+fun BrowserActivity.joinSync(code: String) {
+    AlertDialog.Builder(this, dialogTheme())
+        .setTitle(tr("Sinhronizācija"))
+        .setMessage(tr("Pievienot šo telefonu sinhronizācijai? Grāmatzīmes, paroles un paslēptie elementi tiks apvienoti ar pārējām ierīcēm."))
+        .setPositiveButton(tr("Pievienot")) { _, _ ->
+            val err = Sync.enable(this, code)
+            if (err != null) { toast(err); return@setPositiveButton }
+            toast(tr("Sinhronizē…"))
+            Sync.now(this) { e -> toast(if (e == null) tr("Sinhronizēts") else tr("Neizdevās: {0}", e)) }
+        }
+        .setNegativeButton(tr("Atcelt"), null)
+        .show()
+}
+
+fun BrowserActivity.pasteSyncCode() {
+    val clip = runCatching { getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString() }.getOrNull().orEmpty()
+    val input = EditText(this).apply { setText(if (Sync.isPairCode(clip)) clip else ""); hint = "BZSYNC1|…"; setSingleLine() }
+    AlertDialog.Builder(this, dialogTheme())
+        .setTitle(tr("Sinhronizācijas kods"))
+        .setView(input)
+        .setPositiveButton("OK") { _, _ -> val c = input.text.toString(); if (Sync.isPairCode(c)) joinSync(c) else toast(tr("Nederīgs sinhronizācijas kods")) }
+        .setNegativeButton(tr("Atcelt"), null)
+        .show()
+}
+
+fun BrowserActivity.openOtherTabs() {
+    val devs = synchronized(Sync.otherTabs) { Sync.otherTabs.sortedByDescending { it.time }.toList() }
+    val rows = ArrayList<Pair<String, String?>>()
+    for (d in devs) {
+        rows += ("— " + d.name + " (" + d.tabs.size + ")") to null
+        d.tabs.take(80).forEach { (u, ti) -> rows += ("   " + ti.ifBlank { u }) to u }
+    }
+    AlertDialog.Builder(this, dialogTheme())
+        .setTitle(tr("Cilnes citās ierīcēs"))
+        .setItems(rows.map { it.first }.toTypedArray()) { _, i -> rows[i].second?.let { newTab(it, false) } }
+        .setNegativeButton(tr("Aizvērt"), null)
+        .show()
 }

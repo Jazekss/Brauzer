@@ -117,6 +117,14 @@ private fun BrowserActivity.linkMenu(t: Tab, link: String?, img: String?, fx: Fl
         item(R.drawable.ic_globe, tr("Atvērt attēlu")) { load(t, img) }
         item(R.drawable.ic_download, tr("Lejupielādēt attēlu")) { startDownload(t, img, null, null, null) }
     }
+    if (Sync.on(this) && !t.incognito && mode != Mode.SECRET) {
+        if (link != null && link.startsWith("http")) item(R.drawable.ic_desktop, tr("Atvērt datorā")) {
+            Sync.send(this, "tab", Uri.parse(link).host ?: link, "", link) { ok -> toast(if (ok) tr("Nosūtīts uz datoru") else tr("Neizdevās nosūtīt")) }
+        }
+        if (img != null && img.startsWith("http")) item(R.drawable.ic_download, tr("AniSprite datorā")) {
+            Sync.send(this, "AniSprite", t.title, "", img, t.url) { ok -> toast(if (ok) tr("Nosūtīts uz datoru – AniSprite") else tr("Neizdevās nosūtīt")) }
+        }
+    }
     item(R.drawable.ic_shield, tr("Bloķēt elementu")) { startPicker(t, fx, fy) }
     val here = t.pageHost?.let { h -> hostChain(h).toSet() }.orEmpty()
     val hidden = if (here.isEmpty()) emptyList() else store(t.base).allRules().filter { it.host in here && it.selector != UNLOCK_SCROLL }
