@@ -112,9 +112,10 @@ public partial class MainWindow
         if (bm.Items.Count > 0) Sep(bm);
         MI(bm, L.T("Pievienot grāmatzīmēm"), "", ToggleBookmark, hasPage && !Store.IsBookmarked(t!.Url), "Ctrl+D");
         MI(bm, L.T("Pārvaldīt grāmatzīmes"), "", () => OpenSettings("bookmarks"), keys: "Ctrl+Shift+O");
-        MI(m, L.T("Saglabātās paroles"), "", () => TogglePanel("passwords"));
+        MI(m, L.T("Saglabātās paroles"), "", () => OpenSettings("passwords"));
         MI(m, L.T("Lejupielādes"), "", ShowDownloads, keys: "Ctrl+J");
         MI(m, L.T("Paplašinājumi"), "", () => OpenSettings("extensions"));
+        MI(m, L.T("Izstrādātāja rīki"), "\uEC7A", () => _ = ToggleDevBoxAsync(t), keys: "Ctrl+Shift+D");
         Sep(m);
         var zoom = Sub(m, L.T("Tālummaiņa") + (hasPage ? $"  {Math.Round(t!.Web.ZoomFactor * 100)} %" : ""), "");
         MI(zoom, L.T("Tuvināt"), "", () => t!.Web.ZoomFactor = Math.Min(5, t.Web.ZoomFactor + 0.1), hasPage, "Ctrl++");

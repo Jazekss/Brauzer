@@ -1,0 +1,22 @@
+// Brauzer: video reklāmas – bez skaņas, uzreiz uz beigām, "Izlaist" tiek nospiests pats. Galvenais video netiek aiztikts.
+(function(){if(window.__bzAdSkip||!/^https?:/.test(location.href))return;window.__bzAdSkip=1;
+var AD=/(^|[\s_-])(ad|ads|advert|preroll|pre-roll|midroll|vast|vpaid|ima-ad|adunit|commercial)([\s_-]|$)|ad-?(showing|playing|container|player|video|slot|overlay)|fluid_(ad|nonLinear)|jw-flag-ads|vjs-ad-(playing|loading)|fp-ad|ima-ad-container|videoAdUi|kt_?ad|rmp-ad|preroll/i;
+var SKIP=/^\s*(skip|skip ad|skip ads|izlaist|izlaist reklāmu|пропустить|überspringen|passer|saltar|pomiń|praleisti|jäta vahele|hoppa över|hopp over|close ad)(?![a-zа-яāčēģīķļņšūž])/i;
+var PLAYER=/(^|[\s_-])(video|player|jw|vjs|fluid|plyr|kt_player|fp-|html5)/i;
+function cls(e){var c=e.className;return(typeof c==='string'?c:(c&&c.baseVal)||'')+' '+(e.id||'')}
+function isAdVideo(v){if(v.closest('[data-bz-ad]'))return true;var e=v,n=0;
+ while(e&&e!==document.body&&n<6){var c=cls(e);if(AD.test(c)&&!/(^|\s)(head|load|read|pad|shadow|grad|add)/i.test(c))return true;e=e.parentElement;n++}
+ // atskaņotājs ar reklāmas karogu (video.js, JW, Fluid, KVS u.c.)
+ var p=v.closest('[class*=player],[class*=video],[id*=player]');if(p&&/ad-?(playing|showing|mode|active)|ads-?(playing|active)|jw-flag-ads|vjs-ad-playing|is-ad|playing-ad/i.test(cls(p)))return true;
+ var src=v.currentSrc||v.src||'';return/\/(vast|ads?|preroll|creative)s?\/|doubleclick|googlesyndication|imasdk|adserver|exoclick|trafficjunky|juicyads|tsyndicate|magsrv|adxpremium|\/\/(ads?\d*|adserver|vast)\./i.test(src)}
+function tick(){
+ document.querySelectorAll('video').forEach(function(v){if(!isAdVideo(v))return;v.muted=true;v.volume=0;try{v.playbackRate=16}catch(e){}
+  if(isFinite(v.duration)&&v.duration>0&&v.currentTime<v.duration-0.3){try{v.currentTime=v.duration-0.1}catch(e){}}
+  if(v.paused&&v.readyState>1){var p=v.play();p&&p.catch&&p.catch(function(){})}});
+ var bs=document.querySelectorAll('[class*=skip i],[id*=skip i],[aria-label*=skip i],[class*=Skip],button,[role=button],div[class*=close i]');
+ for(var i=0;i<bs.length&&i<400;i++){var b=bs[i];if(b.dataset.bzSk)continue;var t=(b.innerText||b.getAttribute('aria-label')||'').trim();if(!t||t.length>30||!SKIP.test(t))continue;
+  if(!b.closest('[class*=ad i],[id*=ad i],[class*=vast i],[class*=preroll i],[class*=player i],[class*=video i]'))continue;
+  var r=b.getBoundingClientRect();if(r.width<4||r.height<4)continue;if(/\d/.test(t)&&!/skip|izlaist/i.test(t.replace(/\d+/g,'')))continue;
+  b.dataset.bzSk=1;try{b.click()}catch(e){}}}
+setInterval(tick,400);document.addEventListener('play',tick,true);document.addEventListener('loadedmetadata',tick,true);
+})();

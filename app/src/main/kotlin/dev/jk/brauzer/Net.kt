@@ -33,7 +33,7 @@ object Blocker {
         val host = url.host ?: return null
         if (level >= 2) return empty()
         val path = url.encodedPath ?: ""
-        if (adBlock && Filters.shouldBlock(host, path, pageHost)) return empty()
+        if (adBlock && Filters.shouldBlock(host, path, pageHost)) return surrogate(host, path, req) ?: empty()
         if (level == 1) {
             val p = path.lowercase(Locale.ROOT)
             if (fontHosts.any { host.endsWith(it) } || fontExt.any { p.endsWith(it) }) return empty()
@@ -48,6 +48,33 @@ object Blocker {
     }
 
     fun empty() = WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+
+    /**
+     * Bloķēta reklāmu SDK vietā – aizstājējs, kas saka "reklāmu nav" (citādi video atskaņotāji gaida bezgalīgi),
+     * VAST pieprasījumam – tukšs VAST. Kopīgs ar Windows (AdSurrogates.cs).
+     */
+    private fun surrogate(host: String, path: String, req: WebResourceRequest): WebResourceResponse? {
+        val p = path.lowercase(Locale.ROOT)
+        val name = when {
+            p.endsWith("/ima3.js") || p.endsWith("/ima3_debug.js") || p.endsWith("/ima3_dai.js") -> "ima3.js"
+            p.endsWith("/gpt.js") || p.contains("/pubads_impl") -> "gpt.js"
+            p.endsWith("/adsbygoogle.js") || p.endsWith("/show_ads.js") -> "adsbygoogle.js"
+            else -> null
+        }
+        if (name != null) {
+            val b = Scripts.SURROGATES[name] ?: return null
+            return WebResourceResponse("application/javascript", "utf-8", ByteArrayInputStream(b))
+        }
+        val accept = req.requestHeaders["Accept"] ?: ""
+        if (!accept.startsWith("text/html") && VAST_URL.containsMatchIn(p + "?" + (req.url.query ?: "")))
+            return WebResourceResponse("application/xml", "utf-8", ByteArrayInputStream(EMPTY_VAST)).apply {
+                responseHeaders = mapOf("Access-Control-Allow-Origin" to (req.requestHeaders["Origin"] ?: "*"), "Access-Control-Allow-Credentials" to "true")
+            }
+        return null
+    }
+
+    private val VAST_URL = Regex("vast|vmap|adtag|preroll|/ads\\?|vpaid", RegexOption.IGNORE_CASE)
+    private val EMPTY_VAST = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><VAST version=\"3.0\"></VAST>".toByteArray()
 }
 
 /** Seko tīkla stāvoklim: lēns / bez interneta. */

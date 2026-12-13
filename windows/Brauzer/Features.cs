@@ -58,6 +58,7 @@ public partial class MainWindow
         await Add(MediaScript, "media");
         if ((eyeScript ??= ReadScript("pweye.js")) is { } eye) await cw.AddScriptToExecuteOnDocumentCreatedAsync(eye);
         if ((fixScript ??= ReadScript("sitefix.js")) is { } fix) await cw.AddScriptToExecuteOnDocumentCreatedAsync(fix);
+        await Add(adSkipScript ??= ReadScript("adskip.js"), "adblock");
         if (S.VideoBuffer && (videoScript ??= ReadScript("videobuf.js")) is { } vb) await cw.AddScriptToExecuteOnDocumentCreatedAsync(vb);
         cw.WebMessageReceived += (_, e) => OnPageMessage(t, e);
     }
@@ -81,6 +82,7 @@ public partial class MainWindow
         catch { }
     }
 
+    static string? adSkipScript;
     readonly HashSet<string> cookieToastHosts = new();
 
     void OnPageMessage(BrowserTab t, CoreWebView2WebMessageReceivedEventArgs e)
@@ -93,6 +95,7 @@ public partial class MainWindow
             var kind = r.TryGetProperty("t", out var k) ? k.GetString() : null;
             if (kind is "pick" or "pickx") { OnPickMessage(t, r, kind); return; }
             if (kind == "unhide") { OnUnhideMessage(t, r); return; }
+            if (kind == "dev") { DevOnMessage(t, r); return; }
             if (kind == "media" && r.TryGetProperty("d", out var d))
             {
                 var url = d.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "";
@@ -317,6 +320,7 @@ public partial class MainWindow
     void TogglePanel(string kind)
     {
         if (panelKind == kind) { ClosePanel(); return; }
+        if (panelKind != null) ClosePanel();
         panelKind = kind;
         var root = new DockPanel();
         // Virsraksts
@@ -387,6 +391,7 @@ public partial class MainWindow
 
     void ClosePanel()
     {
+        if (panelKind == "dev") DevClosed();
         panelKind = null;
         SidePanel.Visibility = Visibility.Collapsed;
         SidePanel.Child = null;

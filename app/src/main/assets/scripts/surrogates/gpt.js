@@ -1,0 +1,11 @@
+// Brauzer: Google Publisher Tag aizstājējs – vietne turpina darboties, reklāmas netiek ielādētas
+(function(){var W=window;var g=W.googletag=W.googletag||{};if(g.__bz)return;var q=g.cmd||[];function noop(){}function self(){return this}
+function Slot(p,d){this.p=p;this.d=d}['addService','clearCategoryExclusions','clearTargeting','defineSizeMapping','setCategoryExclusion','setClickUrl','setCollapseEmptyDiv','setTargeting','setForceSafeFrame','setSafeFrameConfig','setConfig','updateTargetingFromMap'].forEach(function(n){Slot.prototype[n]=self});
+Slot.prototype.getAdUnitPath=function(){return this.p};Slot.prototype.getSlotElementId=function(){return this.d};Slot.prototype.getTargeting=function(){return[]};Slot.prototype.getTargetingKeys=function(){return[]};Slot.prototype.getResponseInformation=function(){return null};Slot.prototype.getSizes=function(){return[]};
+var pub={};['addEventListener','removeEventListener','clear','clearTargeting','collapseEmptyDivs','definePassback','disableInitialLoad','display','enableAsyncRendering','enableLazyLoad','enableSingleRequest','enableSyncRendering','enableVideoAds','refresh','set','setCategoryExclusion','setCentering','setCookieOptions','setForceSafeFrame','setLocation','setPrivacySettings','setPublisherProvidedId','setRequestNonPersonalizedAds','setSafeFrameConfig','setTagForChildDirectedTreatment','setTargeting','setVideoContent','updateCorrelator','setConfig'].forEach(function(n){pub[n]=function(){return pub}});
+pub.getSlots=function(){return[]};pub.getTargeting=function(){return[]};pub.getTargetingKeys=function(){return[]};pub.isInitialLoadDisabled=function(){return false};
+g.__bz=1;g.apiReady=true;g.pubadsReady=true;g.pubads=function(){return pub};g.companionAds=function(){return pub};g.content=function(){return pub};
+g.defineSlot=function(p,s,d){return new Slot(p,d)};g.defineOutOfPageSlot=function(p,d){return new Slot(p,d)};g.destroySlots=function(){return true};g.display=noop;g.enableServices=noop;g.disablePublisherConsole=noop;g.openConsole=noop;g.setAdIframeTitle=noop;g.getVersion=function(){return'bz'};
+g.sizeMapping=function(){var m={addSize:function(){return m},build:function(){return[]}};return m};g.setConfig=noop;
+g.cmd={push:function(f){try{f()}catch(e){}return 1}};q.forEach&&q.forEach(function(f){try{f()}catch(e){}});
+})();

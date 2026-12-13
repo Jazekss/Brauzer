@@ -157,17 +157,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.ContextMenuRequested += (_, e) =>
         {
             if (t.IsInternal) return;
-            try
-            {
-                var item = cw.Environment.CreateContextMenuItem(L.T("Bloķēt elementu"), null, CoreWebView2ContextMenuItemKind.Command);
-                item.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => { if (cur == t) StartPicker(); });
-                e.MenuItems.Add(cw.Environment.CreateContextMenuItem("", null, CoreWebView2ContextMenuItemKind.Separator));
-                e.MenuItems.Add(item);
-                var qr = cw.Environment.CreateContextMenuItem(L.T("Kopīgot ar QR kodu"), null, CoreWebView2ContextMenuItemKind.Command);
-                qr.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => { if (cur == t) ShareQr(t); });
-                e.MenuItems.Add(qr);
-            }
-            catch { }
+            try { BuildPageMenu(t, cw, e); } catch (Exception ex) { App.Log(ex); }
         };
         try { await Extensions.SyncProfileAsync(cw.Profile, t.Incognito, o.ProfileName); } catch { }
 
@@ -191,6 +181,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             t.Loading = false;
             if (e.IsSuccess) RecordVisit(t);
             if (e.IsSuccess && pendingHideEdit.Remove(t)) _ = RunHideEditorAsync(t);
+            if (t == cur && panelKind == "dev") { devPick = null; DevRefresh(); }
             if (t.Icon == null) _ = t.LoadFaviconAsync(); // FaviconChanged ne vienmēr pienāk – vēlreiz pēc ielādes
             if (t == cur) { EndProgress(); UpdateNav(); UpdateAddress(); }
         };
@@ -215,7 +206,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             if (!S.ExtOn("adblock", t.Incognito) || e.ResourceContext == CoreWebView2WebResourceContext.Document) return;
             if (!AdBlock.ShouldBlock(e.Request.Uri, t.Host)) return;
-            e.Response = env.CreateWebResourceResponse(null, 403, "Blocked", "");
+            e.Response = AdSurrogates.For(env, e) ?? env.CreateWebResourceResponse(null, 403, "Blocked", "");
             t.Blocked++;
             if (t == cur) UpdateBlocked();
         };
@@ -283,6 +274,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         LayoutPages();
         if (!t.IsInternal && t.Web.CoreWebView2 == null) _ = InitTabAsync(t);
         UpdateAddress(); UpdateNav(); UpdateBlocked(); UpdateMedia();
+        DevRefresh();
         if (t.Loading) StartProgress(); else EndProgress(instant: true);
         if (!focus) return;
         if (IsBlank(t.Url) && !t.IsInternal) FocusAddress();
@@ -687,6 +679,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (i < Tabs.Count) Activate(Tabs[i]);
         });
         else if (ctrl && k == Key.H) H(() => TogglePanel("history"));
+        else if (ctrl && shift && k == Key.D) H(() => _ = ToggleDevBoxAsync(cur));
         else if (ctrl && shift && k == Key.O) H(() => OpenSettings("bookmarks"));
         else if (ctrl && shift && k == Key.B) H(() => { S.BookmarksBar = !S.BookmarksBar; SettingsChanged(); });
         else if (ctrl && k == Key.D) H(ToggleBookmark);

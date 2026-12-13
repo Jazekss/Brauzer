@@ -96,5 +96,11 @@ window.__bzPick={
     /** Vietņu labojumi (assets/scripts/sitefix.js, kopīgs ar Windows versiju). */
     @Volatile var SITEFIX: String = ""
 
+    /** Video reklāmu izlaišana (assets/scripts/adskip.js, kopīgs ar Windows versiju). */
+    @Volatile var ADSKIP: String = ""
+
+    /** Reklāmu SDK aizstājēji (assets/scripts/surrogates) – bloķēta SDK vietā, lai atskaņotājs negaida bezgalīgi. */
+    @Volatile var SURROGATES: Map<String, ByteArray> = emptyMap()
+
     const val DESKTOP = "(function(){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');})()"
 }
