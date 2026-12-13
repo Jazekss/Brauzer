@@ -118,7 +118,33 @@ private fun BrowserActivity.linkMenu(t: Tab, link: String?, img: String?, fx: Fl
         item(R.drawable.ic_download, tr("Lejupielādēt attēlu")) { startDownload(t, img, null, null, null) }
     }
     item(R.drawable.ic_shield, tr("Bloķēt elementu")) { startPicker(t, fx, fy) }
+    val here = t.pageHost?.let { h -> hostChain(h).toSet() }.orEmpty()
+    val hidden = if (here.isEmpty()) emptyList() else store(t.base).allRules().filter { it.host in here && it.selector != UNLOCK_SCROLL }
+    if (hidden.isNotEmpty()) item(R.drawable.ic_select, tr("Paslēptie elementi šeit ({0})", hidden.size)) { showHiddenHere(t, hidden) }
     showUpPopup(box, dp(300).coerceAtMost(resources.displayMetrics.widthPixels - dp(16)))
+}
+
+/** Šīs lapas paslēptie elementi: pieskaries, lai atkal rādītu (noteikums tiek dzēsts, lapa pārlādējas). */
+fun BrowserActivity.showHiddenHere(t: Tab, rules: List<UserRule>) {
+    val st = store(t.base)
+    AlertDialog.Builder(this, dialogTheme())
+        .setTitle(tr("Paslēptie elementi šeit ({0})", rules.size))
+        .setItems(rules.map { it.selector }.toTypedArray()) { _, i ->
+            val r = rules[i]
+            st.deleteRule(r.uuid)
+            if (st.allRules().none { it.host == r.host && it.selector != UNLOCK_SCROLL })
+                st.allRules().filter { it.host == r.host }.forEach { st.deleteRule(it.uuid) }
+            t.web?.reload()
+            toast(tr("Elements atkal redzams"))
+        }
+        .setPositiveButton(tr("Rādīt visus")) { _, _ ->
+            rules.forEach { st.deleteRule(it.uuid) }
+            rules.map { it.host }.distinct().forEach { h -> st.allRules().filter { it.host == h }.forEach { st.deleteRule(it.uuid) } }
+            t.web?.reload()
+            toast(tr("Elements atkal redzams"))
+        }
+        .setNegativeButton(tr("Aizvērt"), null)
+        .show()
 }
 
 fun BrowserActivity.copy(text: String) {

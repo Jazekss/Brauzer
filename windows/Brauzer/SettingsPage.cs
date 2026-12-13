@@ -213,9 +213,11 @@ public class SettingsPage : Grid, IDisposable
                 : L.T("Vietnes ar paslēptiem elementiem: {0}", S.HideRules.Count), null);
         foreach (var (host, rules) in S.HideRules.OrderBy(k => k.Key).ToList())
         {
-            var shown = rules.Where(r => r != MainWindow.UnlockScroll).ToList();
-            Add(pr, "   " + host, string.Join("   ", shown.Take(3)) + (shown.Count > 3 ? "  +" + (shown.Count - 3) : ""),
-                UI.Button(L.T("Dzēst"), async () => { S.HideRules.Remove(host); S.Save(); await MainWindow.RefreshHideScriptsAsync(); Refresh(); }));
+            Add(pr, "   " + host, L.T("Paslēpti: {0}", rules.Count(r => r != MainWindow.UnlockScroll)),
+                UI.Button(L.T("Dzēst visus"), async () => { await MainWindow.UnhideAsync(host, null, null); Refresh(); }));
+            foreach (var sel in rules.Where(r => r != MainWindow.UnlockScroll).ToList())
+                Add(pr, "        " + (sel.Length > 70 ? sel[..70] + "…" : sel), "",
+                    UI.Button(L.T("Rādīt"), async () => { await MainWindow.UnhideAsync(host, sel, null); Refresh(); }));
         }
 
         // --- Paroles ---

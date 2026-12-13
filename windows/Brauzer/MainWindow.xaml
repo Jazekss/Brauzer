@@ -193,7 +193,8 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Height="36">
                     <Button x:Name="LogoBtn" Style="{StaticResource IconBtn}" Width="36" Height="32" Margin="6,2,2,0"
-                            WindowChrome.IsHitTestVisibleInChrome="True" Click="LogoMenu_Click">
+                            WindowChrome.IsHitTestVisibleInChrome="True" Click="LogoMenu_Click"
+                            PreviewMouseLeftButtonDown="Logo_Down" PreviewMouseMove="Logo_Move">
                         <Image Source="{StaticResource Logo}" Width="20" Height="20"/>
                     </Button>
                     <!-- Slepenais režīms: zīme ar pogu, kas to aizver -->
@@ -321,7 +322,7 @@
             <Border Grid.Row="3" Background="{DynamicResource Divider}" Height="1" VerticalAlignment="Bottom" Panel.ZIndex="-1"/>
 
             <!-- Lapas -->
-            <Grid Grid.Row="4">
+            <Grid x:Name="ContentArea" Grid.Row="4" Margin="4,0,4,4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>

@@ -28,7 +28,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Enter'&&filled.lengt
 document.addEventListener('input',function(e){if(e.isTrusted)filled=filled.filter(function(f){return f[0]!==e.target})},true);
 window.__bzFill=function(u,p){var pf=find();if(!pf)return;var uf=userFor(pf);filled=[];
 if(uf&&u&&(!uf.value||uf.value===u)){set(uf,u);filled.push([uf,u,false])}
-if(!pf.value||pf.value===p){set(pf,p);filled.push([pf,p,true])}
+var bad=pf.value&&(pf.value===location.hostname||pf.value===location.host); // sistēmas aizpilde ielikusi adresi
+if(!pf.value||pf.value===p||bad){set(pf,p);filled.push([pf,p,true])}
 [300,1000,2500,5000].forEach(function(ms){setTimeout(poke,ms)})};
 var asked=false,mo=null;function check(){if(!asked&&document.querySelector('input[type=password]')){asked=true;if(mo)mo.disconnect();BzPw.postMessage(JSON.stringify({t:'need'}))}}
 function go(){check();if(!asked){mo=new MutationObserver(check);mo.observe(document.documentElement||document,{childList:true,subtree:true})}}

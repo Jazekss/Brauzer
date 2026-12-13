@@ -346,5 +346,12 @@
 "{0}: importētas paroles – {1}": "{0}: importuota slaptažodžių – {1}",
 "Labot": "Redaguoti",
 "Parole vietnei {0}": "Slaptažodis svetainei {0}",
-"Rādīt vai labot paroli": "Rodyti arba redaguoti slaptažodį"
+"Rādīt vai labot paroli": "Rodyti arba redaguoti slaptažodį",
+"Saglabāt paroli vietnei {0}?": "Išsaugoti slaptažodį svetainei {0}?",
+"Paslēptie elementi šeit ({0})": "Paslėpti elementai čia ({0})",
+"Elements atkal redzams": "Elementas vėl matomas",
+"Rādīt visus": "Rodyti visus",
+"Paslēpti: {0}": "Paslėpta: {0}",
+"Dzēst visus": "Ištrinti visus",
+"Rādīt": "Rodyti"
 }

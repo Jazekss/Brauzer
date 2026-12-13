@@ -118,6 +118,53 @@ public static class Store
         Exec("INSERT OR REPLACE INTO secret_history(k, enc, last) VALUES($k, $e, $l)", ("$k", HashKey(v.Url)), ("$e", Enc(JsonSerializer.Serialize(v))), ("$l", v.Last));
     }
 
+    // ---------- Vietņu ikonu kešs (lai atjaunotās un vēl neielādētās cilnes rāda ikonu) ----------
+    // Parastajā režīmā pēc vietnes; slepenajā – atslēga ir jaucējkods un ikona šifrēta (nekas neatklāj vietni)
+    static readonly Dictionary<string, byte[]?> iconCache = new();
+    static bool iconTables;
+    static void IconTables()
+    {
+        if (iconTables) return; iconTables = true;
+        Exec("CREATE TABLE IF NOT EXISTS icons(host TEXT PRIMARY KEY, png BLOB, ts INTEGER)");
+        Exec("CREATE TABLE IF NOT EXISTS secret_icons(k TEXT PRIMARY KEY, enc BLOB, ts INTEGER)");
+        Exec("DELETE FROM icons WHERE ts < $t", ("$t", Now() - 90 * 86400_000L));
+        Exec("DELETE FROM secret_icons WHERE ts < $t", ("$t", Now() - 90 * 86400_000L));
+    }
+    public static void SaveIcon(string host, byte[] png, bool secret = false)
+    {
+        if (host.Length == 0 || png.Length == 0 || png.Length > 200_000) return;
+        var key = (secret ? "s:" : "n:") + host;
+        lock (Lock) { if (iconCache.TryGetValue(key, out var old) && old != null && old.AsSpan().SequenceEqual(png)) return; iconCache[key] = png; }
+        try
+        {
+            IconTables();
+            if (secret) Exec("INSERT OR REPLACE INTO secret_icons(k, enc, ts) VALUES($k, $e, $n)", ("$k", HashKey("icon:" + host)), ("$e", Enc(Convert.ToBase64String(png))), ("$n", Now()));
+            else Exec("INSERT OR REPLACE INTO icons(host, png, ts) VALUES($h, $p, $n)", ("$h", host), ("$p", png), ("$n", Now()));
+        }
+        catch { }
+    }
+    public static byte[]? IconFor(string host, bool secret = false)
+    {
+        if (host.Length == 0) return null;
+        var key = (secret ? "s:" : "n:") + host;
+        lock (Lock) if (iconCache.TryGetValue(key, out var c)) return c;
+        byte[]? png = null;
+        try
+        {
+            IconTables();
+            if (secret)
+            {
+                var e = Query("SELECT enc FROM secret_icons WHERE k = $k", r => (byte[])r[0], ("$k", HashKey("icon:" + host))).FirstOrDefault();
+                if (e != null) png = Convert.FromBase64String(Dec(e));
+            }
+            else png = Query("SELECT png FROM icons WHERE host = $h", r => (byte[])r[0], ("$h", host)).FirstOrDefault();
+            if (png == null && !secret) png = Query("SELECT icon FROM bookmarks WHERE icon IS NOT NULL AND url LIKE $u LIMIT 1", r => (byte[])r[0], ("$u", "%://" + host + "/%")).FirstOrDefault();
+        }
+        catch { }
+        lock (Lock) iconCache[key] = png;
+        return png;
+    }
+
     static List<SecretVisit> SecretList() { lock (Lock) return SecretHist.Values.ToList(); }
 
     public static void AddVisit(string url, string title, bool secret = false)

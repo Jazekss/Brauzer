@@ -155,20 +155,30 @@ public class BrowserTab : INotifyPropertyChanged
     public string Url => page != null ? InternalUrl : ReaderUrl.Length > 0 ? ReaderUrl : Web.CoreWebView2?.Source ?? PendingUrl;
     public string Host => Uri.TryCreate(Url, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https") ? u.Host : "";
 
+    /// <summary>Ikona no keša (vietnes pēdējā zināmā), ja lapa vēl nav ielādēta vai savu nav devusi</summary>
+    public void CachedIcon()
+    {
+        if (Incognito || page != null) return;
+        var png = Store.IconFor(Host, Secret);
+        if (png != null) { IconPng = png; Icon = ToImage(png); }
+        else { Icon = null; IconPng = null; }
+    }
+
     public async Task LoadFaviconAsync()
     {
         try
         {
             var cw = Web.CoreWebView2;
-            if (cw == null || string.IsNullOrEmpty(cw.FaviconUri)) { Icon = null; IconPng = null; return; }
+            if (cw == null || string.IsNullOrEmpty(cw.FaviconUri)) { CachedIcon(); return; }
             using var s = await cw.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png);
-            if (s == null || s.Length == 0) { Icon = null; IconPng = null; return; }
+            if (s == null || s.Length == 0) { CachedIcon(); return; }
             var ms = new MemoryStream();
             await s.CopyToAsync(ms);
             IconPng = ms.ToArray();
             Icon = ToImage(IconPng);
+            if (!Incognito && Icon != null) Store.SaveIcon(Host, IconPng, Secret);
         }
-        catch { Icon = null; IconPng = null; }
+        catch { CachedIcon(); }
     }
 
     public static BitmapImage? ToImage(byte[]? png)

@@ -346,5 +346,12 @@
 "{0}: importētas paroles – {1}": "{0}: zaimportowano haseł – {1}",
 "Labot": "Edytuj",
 "Parole vietnei {0}": "Hasło do {0}",
-"Rādīt vai labot paroli": "Pokaż lub edytuj hasło"
+"Rādīt vai labot paroli": "Pokaż lub edytuj hasło",
+"Saglabāt paroli vietnei {0}?": "Zapisać hasło do {0}?",
+"Paslēptie elementi šeit ({0})": "Ukryte elementy tutaj ({0})",
+"Elements atkal redzams": "Element znów widoczny",
+"Rādīt visus": "Pokaż wszystkie",
+"Paslēpti: {0}": "Ukryte: {0}",
+"Dzēst visus": "Usuń wszystkie",
+"Rādīt": "Pokaż"
 }

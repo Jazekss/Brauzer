@@ -346,5 +346,12 @@
 "{0}: importētas paroles – {1}": "{0}: imporditud paroole – {1}",
 "Labot": "Muuda",
 "Parole vietnei {0}": "Parool saidile {0}",
-"Rādīt vai labot paroli": "Näita või muuda parooli"
+"Rādīt vai labot paroli": "Näita või muuda parooli",
+"Saglabāt paroli vietnei {0}?": "Salvestada parool saidile {0}?",
+"Paslēptie elementi šeit ({0})": "Peidetud elemendid siin ({0})",
+"Elements atkal redzams": "Element on jälle nähtav",
+"Rādīt visus": "Näita kõiki",
+"Paslēpti: {0}": "Peidetud: {0}",
+"Dzēst visus": "Kustuta kõik",
+"Rādīt": "Näita"
 }

@@ -124,6 +124,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (index < 0 || index > Tabs.Count) index = Tabs.Count;
         index = Math.Max(index, firstFree);
         t.Group = group;
+        if (!InternalPages.IsInternal(url)) t.CachedIcon();
         Tabs.Insert(index, t);
         HookTab(t);
         if (activate) Activate(t);
@@ -189,6 +190,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             t.Loading = false;
             if (e.IsSuccess) RecordVisit(t);
+            if (t.Icon == null) _ = t.LoadFaviconAsync(); // FaviconChanged ne vienmēr pienāk – vēlreiz pēc ielādes
             if (t == cur) { EndProgress(); UpdateNav(); UpdateAddress(); }
         };
         cw.DocumentTitleChanged += (_, _) => { if (t.ReaderUrl.Length == 0) t.Title = cw.DocumentTitle; RecordTitle(t); if (t == cur) UpdateAddress(); };
@@ -718,7 +720,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         TopBar.Visibility = NavBar.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
         BookmarksBarBox.Visibility = on || !S.BookmarksBar ? Visibility.Collapsed : Visibility.Visible;
         var g = (Grid)RootBorder.Child;
-        g.RowDefinitions[0].MinHeight = on ? 0 : 40;
+        g.RowDefinitions[0].MinHeight = on ? 0 : 36;
         g.RowDefinitions[3].Height = new GridLength(on ? 0 : 2);
         if (on)
         {
@@ -726,6 +728,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (WindowState == WindowState.Maximized) WindowState = WindowState.Normal; // lai pārklātu uzdevumjoslu
             WindowState = WindowState.Maximized;
             RootBorder.Padding = new Thickness(0);
+            ContentArea.Margin = new Thickness(0);
             ResizeMode = ResizeMode.NoResize;
         }
         else
@@ -740,7 +743,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     void OnStateChanged()
     {
         var max = WindowState == WindowState.Maximized;
+        // Logā bez maksimizēšanas – 4 px mala ap lapu: WebView2 logs citādi aizsedz izmēru maiņas malu
         if (!fullScreen) RootBorder.Padding = max ? new Thickness(7) : new Thickness(0);
+        ContentArea.Margin = max || fullScreen ? new Thickness(0) : new Thickness(4, 0, 4, 4);
         MaxBtn.Content = max ? "" : "";
         MaxBtn.ToolTip = max ? L.T("Atjaunot") : L.T("Maksimizēt");
         System.Windows.Automation.AutomationProperties.SetName(MaxBtn, (string)MaxBtn.ToolTip);

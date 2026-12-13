@@ -346,5 +346,12 @@
 "{0}: importētas paroles – {1}": "{0}: импортировано паролей – {1}",
 "Labot": "Изменить",
 "Parole vietnei {0}": "Пароль для {0}",
-"Rādīt vai labot paroli": "Показать или изменить пароль"
+"Rādīt vai labot paroli": "Показать или изменить пароль",
+"Saglabāt paroli vietnei {0}?": "Сохранить пароль для {0}?",
+"Paslēptie elementi šeit ({0})": "Скрытые элементы здесь ({0})",
+"Elements atkal redzams": "Элемент снова виден",
+"Rādīt visus": "Показать все",
+"Paslēpti: {0}": "Скрыто: {0}",
+"Dzēst visus": "Удалить все",
+"Rādīt": "Показать"
 }

@@ -106,6 +106,29 @@ public partial class MainWindow
         catch (Exception ex) { App.Log(ex); }
     }
 
+    /// <summary>Šīs lapas paslēptie elementi (vietne un tās "vecāki")</summary>
+    internal List<(string Host, string Sel)> HiddenHere(BrowserTab t)
+    {
+        var h = t.Host; var res = new List<(string, string)>();
+        if (h.Length == 0) return res;
+        foreach (var (k, list) in S.HideRules)
+            if (h == k || h.EndsWith("." + k))
+                res.AddRange(list.Where(x => x != UnlockScroll).Select(x => (k, x)));
+        return res;
+    }
+
+    /// <summary>Noņem noteikumu (ja vietnei vairs nav neviena, arī ritināšanas atbloķēšanu) un pārlādē lapu</summary>
+    internal static async Task UnhideAsync(string host, string? sel, BrowserTab? reload)
+    {
+        var S = App.S;
+        if (!S.HideRules.TryGetValue(host, out var list)) return;
+        if (sel != null) list.Remove(sel);
+        if (sel == null || list.All(x => x == UnlockScroll)) S.HideRules.Remove(host);
+        S.Save();
+        await RefreshHideScriptsAsync();
+        reload?.Web.CoreWebView2?.Reload();
+    }
+
     static string HideScript()
     {
         var json = JsonSerializer.Serialize(App.S.HideRules);

@@ -293,7 +293,7 @@ public partial class MainWindow
     }
 
     void ShowSavePrompt(string host, string user, string pass, bool sec) =>
-        ShowBar("\uE8D7", L.T("Saglabāt paroli?"), (user.Length > 0 ? user + " · " : "") + host,
+        ShowBar("\uE8D7", L.T("Saglabāt paroli vietnei {0}?", host), (user.Length > 0 ? user : L.T("(bez lietotājvārda)")) + " · " + new string('•', Math.Clamp(pass.Length, 1, 12)),
             (L.T("Nē"), false, () => { }),
             (L.T("Saglabāt"), true, () => { Store.SavePassword(host, user, pass, sec); Toast(L.T("Parole saglabāta")); if (panelKind == "passwords") RefreshPanel(); }));
 

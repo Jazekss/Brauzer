@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Brauzer;
 
@@ -10,8 +12,29 @@ namespace Brauzer;
 /// </summary>
 public partial class MainWindow
 {
+    // Logo: klikšķis atver izvēlni, bet nospiest un vilkt – pārvieto logu
+    Point? logoDown; bool logoDragged;
+    void Logo_Down(object sender, MouseButtonEventArgs e) { logoDown = e.GetPosition(this); logoDragged = false; }
+    void Logo_Move(object sender, MouseEventArgs e)
+    {
+        if (logoDown is not Point p0 || e.LeftButton != MouseButtonState.Pressed) { logoDown = null; return; }
+        var p = e.GetPosition(this);
+        if (Math.Abs(p.X - p0.X) < 5 && Math.Abs(p.Y - p0.Y) < 5) return;
+        logoDown = null; logoDragged = true;
+        LogoBtn.ReleaseMouseCapture();
+        if (WindowState == WindowState.Maximized)
+        {
+            // No maksimizēta loga: atjauno un novieto tā, lai logo paliek zem peles
+            var scr = PointToScreen(p); var dpi = VisualTreeHelper.GetDpi(this);
+            WindowState = WindowState.Normal;
+            Left = scr.X / dpi.DpiScaleX - p0.X; Top = scr.Y / dpi.DpiScaleY - p0.Y;
+        }
+        try { DragMove(); } catch (InvalidOperationException) { }
+    }
+
     void LogoMenu_Click(object sender, RoutedEventArgs e)
     {
+        if (logoDragged) { logoDragged = false; return; }
         var m = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = PlacementMode.Bottom };
         var t = cur;
         var page = t != null && !t.IsInternal && !IsBlank(t.Url);
@@ -19,6 +42,15 @@ public partial class MainWindow
         MI(m, L.T("Lasi man priekšā"), "", () => ReadAloud(t!), page);
         MI(m, t?.ReaderUrl.Length > 0 ? L.T("Aizvērt lasīšanas režīmu") : L.T("Lasīšanas režīms"), "", () => ToggleReader(t!), page);
         MI(m, L.T("Bloķēt elementu"), "\uEA18", StartPicker, page);
+        var hidden = page ? HiddenHere(t!) : new();
+        if (hidden.Count > 0)
+        {
+            var hs = Sub(m, L.T("Paslēptie elementi šeit ({0})", hidden.Count), "\uE7B3");
+            foreach (var (h, sel) in hidden)
+                MI(hs, Short(sel, 60), "\uE7B3", () => { _ = UnhideAsync(h, sel, t); Toast(L.T("Elements atkal redzams")); });
+            Sep(hs);
+            MI(hs, L.T("Rādīt visus"), "", () => { foreach (var h in hidden.Select(x => x.Host).Distinct()) _ = UnhideAsync(h, null, t); Toast(L.T("Elements atkal redzams")); });
+        }
         MI(m, L.T("Uzdevumu pārvaldnieks"), "", OpenTaskManager, keys: "Shift+Esc");
 
         var watched = page && Store.IsWatched(t!.Url);

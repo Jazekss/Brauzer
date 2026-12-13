@@ -1015,8 +1015,9 @@ class BrowserActivity : Activity() {
         r.addView(ImageView(this).apply { setImageResource(R.drawable.ic_key); imageTintList = ColorStateList.valueOf(pal.accent) },
             LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(12) })
         val col = column()
-        col.addView(label(tr("Saglabāt paroli?"), pal.text, 14f, bold = true))
-        col.addView(label(if (user.isNotEmpty()) "$user · $host" else host, pal.dim, 12f))
+        col.addView(label(tr("Saglabāt paroli vietnei {0}?", host), pal.text, 14f, bold = true))
+        // Lietotājs un paroles garums (punktos) – lai nevar sajaukt adresi ar paroli
+        col.addView(label(user.ifEmpty { tr("(bez lietotājvārda)") } + " · " + "•".repeat(pass.length.coerceIn(1, 12)), pal.dim, 12f))
         r.addView(col, lp(0, -2, 1f))
         val no = label(tr("Nē"), pal.dim, 14f).apply {
             setPadding(dp(12), dp(8), dp(12), dp(8)); background = ripple(0, withAlpha(pal.text, 0x22), dp(8).toFloat())
@@ -1035,7 +1036,7 @@ class BrowserActivity : Activity() {
         promptBox.addView(r)
         promptBox.visibility = View.VISIBLE
         val stamp = System.nanoTime().also { promptBox.tag = it }
-        promptBox.postDelayed({ if (promptBox.tag == stamp) promptBox.visibility = View.GONE }, 20_000)
+        promptBox.postDelayed({ if (promptBox.tag == stamp) promptBox.visibility = View.GONE }, 60_000)
     }
 
     // ================= Palīgi =================

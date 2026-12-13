@@ -346,5 +346,12 @@
 "{0}: importētas paroles – {1}": "{0}: lösenord importerade – {1}",
 "Labot": "Redigera",
 "Parole vietnei {0}": "Lösenord för {0}",
-"Rādīt vai labot paroli": "Visa eller redigera lösenord"
+"Rādīt vai labot paroli": "Visa eller redigera lösenord",
+"Saglabāt paroli vietnei {0}?": "Spara lösenord för {0}?",
+"Paslēptie elementi šeit ({0})": "Dolda element här ({0})",
+"Elements atkal redzams": "Elementet syns igen",
+"Rādīt visus": "Visa alla",
+"Paslēpti: {0}": "Dolda: {0}",
+"Dzēst visus": "Radera alla",
+"Rādīt": "Visa"
 }
