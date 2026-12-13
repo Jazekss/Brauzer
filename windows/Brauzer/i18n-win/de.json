@@ -604,5 +604,7 @@
   "Sūtīt saiti uz telefonu": "Link an Telefon senden",
   "Skenēt QR no datora": "QR vom PC scannen",
   "Pievienot šo telefonu sinhronizācijai? Grāmatzīmes, paroles un paslēptie elementi tiks apvienoti ar pārējām ierīcēm.": "Dieses Telefon zur Synchronisierung hinzufügen? Lesezeichen, Passwörter und ausgeblendete Elemente werden mit den anderen Geräten zusammengeführt.",
-  "Telefonā: Brauzer izvēlne → Iestatījumi → Sinhronizācija → Skenēt QR. Kods dod pilnu piekļuvi tavām parolēm – nerādi to citiem.": "Auf dem Telefon: Brauzer-Menü → Einstellungen → Synchronisierung → QR scannen. Der Code gibt vollen Zugriff auf deine Passwörter – zeige ihn niemandem."
+  "Telefonā: Brauzer izvēlne → Iestatījumi → Sinhronizācija → Skenēt QR. Kods dod pilnu piekļuvi tavām parolēm – nerādi to citiem.": "Auf dem Telefon: Brauzer-Menü → Einstellungen → Synchronisierung → QR scannen. Der Code gibt vollen Zugriff auf deine Passwörter – zeige ihn niemandem.",
+  "Nosūtīt attēlu uz Note+": "Bild an Note+ senden",
+  "Sūta uz Note+…": "Sende an Note+…"
 }
