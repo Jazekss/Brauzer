@@ -9,5 +9,14 @@
 "Nav atrasts Microsoft Edge WebView2 Runtime. Uzstādi to no microsoft.com un palaid Brauzer vēlreiz.": "Microsoft Edge WebView2 Runtime was not found. Install it from microsoft.com and start Brauzer again.",
 "Par Brauzer": "About Brauzer",
 "Pilnekrāns": "Full screen",
-"Šajā lapā bloķēti: {0}": "Blocked on this page: {0}"
+"Šajā lapā bloķēti: {0}": "Blocked on this page: {0}",
+"Atvērt vietni": "Open site",
+"Grāmatzīmes": "Bookmarks",
+"Grāmatzīmju vēl nav. Spied ☆ adreses joslā vai Ctrl+D.": "No bookmarks yet. Click ☆ in the address bar or press Ctrl+D.",
+"Kopēt lietotājvārdu": "Copy username",
+"Meklēt": "Search",
+"Noņemt no grāmatzīmēm": "Remove from bookmarks",
+"Parole nokopēta": "Password copied",
+"Vakar": "Yesterday",
+"Šodien": "Today"
 }

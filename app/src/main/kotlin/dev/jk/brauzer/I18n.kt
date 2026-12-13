@@ -45,5 +45,6 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         L.init(this)
+        Scripts.PASSWORDS = assets.open("scripts/passwords.js").bufferedReader().readText()
     }
 }

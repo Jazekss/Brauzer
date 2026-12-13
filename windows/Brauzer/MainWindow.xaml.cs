@@ -100,22 +100,27 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (cw == null) return;
 
         cw.Settings.IsStatusBarEnabled = true;
-        cw.Settings.IsPasswordAutosaveEnabled = !t.Incognito;
+        cw.Settings.IsPasswordAutosaveEnabled = false; // paroles glabā pats Brauzer (sinhronizācijai ar telefonu)
         cw.Settings.IsGeneralAutofillEnabled = !t.Incognito;
 
-        cw.SourceChanged += (_, _) => { if (t == cur) UpdateAddress(); };
+        cw.SourceChanged += (_, e) =>
+        {
+            if (!e.IsNewDocument) RecordVisit(t); // lapas iekšēja pāreja (history.pushState)
+            if (t == cur) UpdateAddress();
+        };
         cw.NavigationStarting += (_, e) =>
         {
             t.Loading = true;
             if (e.IsUserInitiated || !e.IsRedirected) { t.Blocked = 0; }
             if (t == cur) { StartProgress(); UpdateBlocked(); }
         };
-        cw.NavigationCompleted += (_, _) =>
+        cw.NavigationCompleted += (_, e) =>
         {
             t.Loading = false;
+            if (e.IsSuccess) RecordVisit(t);
             if (t == cur) { EndProgress(); UpdateNav(); UpdateAddress(); }
         };
-        cw.DocumentTitleChanged += (_, _) => t.Title = cw.DocumentTitle;
+        cw.DocumentTitleChanged += (_, _) => { t.Title = cw.DocumentTitle; RecordTitle(t); if (t == cur) UpdateAddress(); };
         cw.FaviconChanged += async (_, _) => await t.LoadFaviconAsync();
         cw.HistoryChanged += (_, _) => { if (t == cur) UpdateNav(); };
         cw.NewWindowRequested += (_, e) =>
@@ -138,9 +143,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (t == cur) UpdateBlocked();
         };
 
-        // Iebūvētie skripti (tie paši, ko Android versijā)
-        if (CookieScript != null) await cw.AddScriptToExecuteOnDocumentCreatedAsync(CookieScript);
-        cw.WebMessageReceived += (_, e) => OnPageMessage(t, e);
+        // Iebūvētie skripti (sīkdatnes un paroles – tie paši, ko Android versijā)
+        await AddScriptsAsync(t, cw);
 
         var url = t.PendingUrl;
         if (string.IsNullOrWhiteSpace(url)) cw.Navigate("about:blank");
@@ -160,20 +164,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                "var brauzer={id:'" + id + "',send:function(t,d){try{window.chrome.webview.postMessage(JSON.stringify({ext:this.id,t:t,d:d}))}catch(e){}}};" +
                "function __run(){try{" + js + "\n}catch(err){console.error('[" + id + "]',err)}}" +
                "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',__run);else __run();})();";
-    }
-
-    readonly HashSet<string> cookieToastHosts = new();
-
-    void OnPageMessage(BrowserTab t, CoreWebView2WebMessageReceivedEventArgs e)
-    {
-        try
-        {
-            using var doc = System.Text.Json.JsonDocument.Parse(e.TryGetWebMessageAsString());
-            var r = doc.RootElement;
-            if (r.GetProperty("t").GetString() == "cookie" && t == cur && cookieToastHosts.Add(t.Host))
-                Toast(L.T("Sīkdatnes noraidītas"));
-        }
-        catch { }
     }
 
     void Toast(string text)
@@ -300,6 +290,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             u.StartsWith("https:") ? ("", (Brush)FindResource("Dim")) :
             ("", (Brush)FindResource("Dim"));
         Title = IsBlank(u) ? "Brauzer" : t.Title + " – Brauzer";
+        UpdateStar();
     }
 
     void UpdateNav()
@@ -340,7 +331,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     void Address_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter) { Go(Address.Text); e.Handled = true; }
+        if (e.Key == Key.Enter) { Suggest.IsOpen = false; Go(Address.Text); e.Handled = true; }
         else if (e.Key == Key.Escape) { Address.Text = IsBlank(cur?.Url ?? "") ? "" : cur!.Url; Address.SelectAll(); e.Handled = true; }
     }
 
@@ -414,6 +405,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Item(L.T("Jauna inkognito cilne"), "", "Ctrl+Shift+N", () => OpenTab("", incognito: true));
         Item(L.T("Atvērt aizvērto cilni"), "", "Ctrl+Shift+T", ReopenClosed, closed.Count > 0);
         m.Items.Add(new Separator());
+        Item(L.T("Vēsture"), "\uE81C", "Ctrl+H", () => TogglePanel("history"));
+        Item(L.T("Grāmatzīmes"), "\uE728", "Ctrl+Shift+O", () => TogglePanel("bookmarks"));
+        Item(L.T("Saglabātās paroles"), "\uE8D7", "", () => TogglePanel("passwords"));
+        Item(Store.IsBookmarked(cur?.Url ?? "") ? L.T("Noņemt no grāmatzīmēm") : L.T("Pievienot grāmatzīmēm"), "\uE734", "Ctrl+D", ToggleBookmark, hasPage);
+        m.Items.Add(new Separator());
         Item(L.T("Lejupielādes"), "", "Ctrl+J", () => cur?.Web.CoreWebView2?.OpenDefaultDownloadDialog(), cur?.Web.CoreWebView2 != null);
         Item(L.T("Drukāt…"), "", "Ctrl+P", () => cur?.Web.CoreWebView2?.ShowPrintUI(), hasPage);
         Item(L.T("Pilnekrāns"), "", "F11", () => SetFullScreen(!fullScreen));
@@ -449,6 +445,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         MinBtn.ToolTip = L.T("Minimizēt");
         CloseBtn.ToolTip = L.T("Aizvērt");
         OnStateChanged();
+        // Ikonu pogām nosaukums ekrāna lasītājiem un UI Automation = paskaidre
+        foreach (var b in new[] { BackBtn, FwdBtn, ReloadBtn, NewTabBtn, DownloadsBtn, MenuBtn, LogoBtn, MinBtn, MaxBtn, CloseBtn })
+            System.Windows.Automation.AutomationProperties.SetName(b, (b.ToolTip as string ?? "").Split(" (")[0]);
     }
 
     // ================================================================
@@ -476,6 +475,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             var i = k == Key.D9 ? Tabs.Count - 1 : k - Key.D1;
             if (i < Tabs.Count) Activate(Tabs[i]);
         });
+        else if (ctrl && k == Key.H) H(() => TogglePanel("history"));
+        else if (ctrl && shift && k == Key.O) H(() => TogglePanel("bookmarks"));
+        else if (ctrl && k == Key.D) H(ToggleBookmark);
         else if (ctrl && k == Key.J) H(() => cur?.Web.CoreWebView2?.OpenDefaultDownloadDialog());
         else if (k == Key.F11) H(() => SetFullScreen(!fullScreen));
         else if (k == Key.Escape && fullScreen && cur?.Web.CoreWebView2?.ContainsFullScreenElement != true) H(() => SetFullScreen(false));
@@ -528,6 +530,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (!fullScreen) RootBorder.Padding = max ? new Thickness(7) : new Thickness(0);
         MaxBtn.Content = max ? "" : "";
         MaxBtn.ToolTip = max ? L.T("Atjaunot") : L.T("Maksimizēt");
+        System.Windows.Automation.AutomationProperties.SetName(MaxBtn, (string)MaxBtn.ToolTip);
     }
 
     void Min_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

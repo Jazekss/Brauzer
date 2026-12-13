@@ -15,13 +15,17 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 
   <!-- Tulkojumi: tie paši faili, ko izmanto Android versija -->
   <ItemGroup>
     <Content Include="..\..\app\src\main\assets\i18n\*.json" Link="i18n\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\extensions\cookies\content.js" Link="scripts\cookies.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\app\src\main\assets\scripts\passwords.js" Link="scripts\passwords.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="scripts\overlays.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="i18n-win\*.json" Link="i18n-win\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -65,6 +65,7 @@ public class SettingsWindow : Window
 
         Section(L.T("Bloķētājs"));
         Check(L.T("Reklāmu un izsekotāju bloķētājs"), S.AdBlock, v => S.AdBlock = v);
+        Check(L.T("Aizvērt uznirstošos logus automātiski"), S.ClosePopups, v => S.ClosePopups = v);
         var info = new TextBlock { FontSize = 12, Margin = new Thickness(0, 2, 0, 6), TextWrapping = TextWrapping.Wrap };
         info.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
         void Info() => info.Text = L.T("Noteikumi: {0} · atjaunināts: ", AdBlock.RuleCount.ToString("N0")) +
@@ -80,6 +81,9 @@ public class SettingsWindow : Window
             upd.IsEnabled = true;
         };
         p.Children.Add(upd);
+
+        Section(L.T("Paroles"));
+        Check(L.T("Piedāvāt saglabāt paroles"), S.SavePasswords, v => S.SavePasswords = v);
 
         var close = new Button { Content = L.T("Aizvērt"), HorizontalAlignment = HorizontalAlignment.Right, Padding = new Thickness(18, 5, 18, 5), Margin = new Thickness(0, 22, 0, 0), IsDefault = true, IsCancel = true };
         close.Click += (_, _) => Close();

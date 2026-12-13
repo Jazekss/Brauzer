@@ -16,6 +16,8 @@ public class Settings
     /// <summary>0 = Google, 1 = DuckDuckGo, 2 = Bing</summary>
     public int Engine { get; set; }
     public bool AdBlock { get; set; } = true;
+    public bool ClosePopups { get; set; } = true;
+    public bool SavePasswords { get; set; } = true;
     public bool UpdateCheck { get; set; } = true;
     public List<SavedTab> Tabs { get; set; } = new();
     public int CurrentTab { get; set; }
