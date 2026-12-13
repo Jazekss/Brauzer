@@ -162,7 +162,7 @@ public class SetupWizard : Window
                 sp.Children.Add(new Border { Height = 10 });
                 sp.Children.Add(UI.Card(
                     UI.Row(L.T("Grāmatzīmju josla"), L.T("Josla zem adreses joslas"), UI.Switch(S.BookmarksBar, v => S.BookmarksBar = v)),
-                    UI.Row(L.T("Otrā ciļņu rinda"), L.T("Kad ciļņu ir daudz, tās sakārtojas divās rindās"), UI.Switch(S.TwoRows, v => S.TwoRows = v)),
+                    UI.Row(L.T("Ciļņu rindas"), L.T("Kad ciļņu ir daudz, tās sakārtojas vairākās rindās"), UI.Combo(new[] { L.T("Viena rinda"), L.T("Līdz 2 rindām"), L.T("Līdz 3 rindām"), L.T("Līdz 4 rindām") }, Math.Clamp(S.TabRows, 1, 4) - 1, i => S.TabRows = i + 1, 160)),
                     UI.Row(L.T("Rādīt CPU un RAM"), L.T("Ciļņu joslā rāda Brauzer noslodzi"), UI.Switch(S.ShowPerf, v => S.ShowPerf = v))));
                 break;
             }

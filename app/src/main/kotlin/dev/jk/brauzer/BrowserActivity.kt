@@ -708,6 +708,7 @@ class BrowserActivity : Activity() {
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.CORE, setOf("*"))
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.PASSWORDS, setOf("*"))
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.PWEYE, setOf("*"))
+                WebViewCompat.addDocumentStartJavaScript(w, Scripts.SITEFIX, setOf("*"))
                 installExtScripts(w, t)
             }
         }
@@ -964,6 +965,7 @@ class BrowserActivity : Activity() {
         if (!prefs.javascript) return
         if (msgListener) view.evaluateJavascript(Scripts.PASSWORDS, null)
         view.evaluateJavascript(Scripts.PWEYE, null)
+        view.evaluateJavascript(Scripts.SITEFIX, null)
     }
 
     private fun onPwMessage(t: Tab, view: WebView, data: String, origin: Uri) {

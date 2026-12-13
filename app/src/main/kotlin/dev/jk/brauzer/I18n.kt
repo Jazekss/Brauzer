@@ -47,5 +47,6 @@ class App : Application() {
         L.init(this)
         Scripts.PASSWORDS = assets.open("scripts/passwords.js").bufferedReader().readText()
         Scripts.PWEYE = assets.open("scripts/pweye.js").bufferedReader().readText()
+        Scripts.SITEFIX = assets.open("scripts/sitefix.js").bufferedReader().readText()
     }
 }

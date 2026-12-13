@@ -23,6 +23,9 @@ public class ExtInfo : INotifyPropertyChanged
     public string Version { get; init; } = "";
     public bool BuiltIn { get; init; }
     public bool Removable => !BuiltIn;
+    /// <summary>Lietotāja paplašinājumu var piespraust rīkjoslā</summary>
+    public bool Pinned => App.S.PinnedExts.Contains(Id);
+    public string PinGlyph => Pinned ? "\uE841" : "\uE718";
     /// <summary>Kurš režīms rādīts (sarakstā pie pogas – tās cilnes režīms)</summary>
     public bool ForIncognito { get; init; }
     /// <summary>Inkognito režīmā nav pieejams (paroles)</summary>
@@ -85,9 +88,9 @@ public static class Extensions
     static readonly Dictionary<string, (CoreWebView2Profile P, bool Inc)> Profiles = new();
     static readonly HashSet<string> Synced = new();
 
-    public static async Task SyncProfileAsync(CoreWebView2Profile p, bool incognito)
+    public static async Task SyncProfileAsync(CoreWebView2Profile p, bool incognito, string? profileName = null)
     {
-        var key = incognito ? "Incognito" : "Default";
+        var key = profileName ?? (incognito ? "Incognito" : "Default");
         Profiles[key] = (p, incognito);
         if (!Synced.Add(key)) return;
         await SyncAsync(p, incognito);
@@ -172,6 +175,7 @@ public static class Extensions
             catch { }
         }
         S.Exts.Remove(id);
+        S.PinnedExts.Remove(id);
         S.Save();
         if (e.Path.StartsWith(Dir, StringComparison.OrdinalIgnoreCase))
         {
@@ -209,7 +213,7 @@ public static class Extensions
         return (Msg(P("name")), P("version"), Msg(P("description")));
     }
 
-    static ImageSource? LoadIcon(string dir)
+    internal static ImageSource? LoadIcon(string dir)
     {
         try
         {
@@ -244,6 +248,14 @@ public static class Extensions
                 if (x.NoIncognito && incognito()) { c.IsChecked = false; return; }
                 Set(x.Id, incognito(), c.IsChecked == true);
                 x.Changed();
+            }
+            else if (e.OriginalSource is Button pb && pb.DataContext is ExtInfo px && pb.Tag as string == "pin")
+            {
+                e.Handled = true;
+                if (!S.PinnedExts.Remove(px.Id)) S.PinnedExts.Add(px.Id);
+                S.Save();
+                px.Changed();
+                foreach (var w in App.Windows) w.RefreshPinnedExts();
             }
             else if (e.OriginalSource is Button b && b.DataContext is ExtInfo y && b.Tag as string == "remove")
             {
@@ -283,9 +295,62 @@ public partial class MainWindow
     {
         UpdateBlocked();
         foreach (var t in Tabs) _ = UpdateOffScriptAsync(t);
+        RefreshPinnedExts();
         if (!structural) return;
         if (extPopup?.IsOpen == true) { extPopup.IsOpen = false; }
         foreach (var t in Tabs) if (t.Page is SettingsPage sp && sp.Top == "extensions") sp.Refresh();
+    }
+
+    /// <summary>Piespraustie paplašinājumi – ikonas pirms paplašinājumu pogas</summary>
+    internal void RefreshPinnedExts()
+    {
+        PinnedExtsBar.Children.Clear();
+        foreach (var id in S.PinnedExts)
+        {
+            if (!S.Exts.TryGetValue(id, out var e) || e.Path.Length == 0 || !S.ExtOn(id, cur?.Incognito == true)) continue;
+            var img = Extensions.LoadIcon(e.Path);
+            var b = new Button { ToolTip = e.Name, Content = img != null ? new Image { Source = img, Width = 18, Height = 18 } : "\uEA86" };
+            b.SetResourceReference(StyleProperty, "IconBtn");
+            System.Windows.Automation.AutomationProperties.SetName(b, e.Name);
+            var key = id;
+            b.Click += (_, _) => OpenExtensionPopup(key, b);
+            PinnedExtsBar.Children.Add(b);
+        }
+    }
+
+    /// <summary>Atver paplašinājuma uznirstošo lapu (manifest action.default_popup) vai iestatījumus mazā logā zem ikonas</summary>
+    async void OpenExtensionPopup(string id, FrameworkElement anchor)
+    {
+        if (!S.Exts.TryGetValue(id, out var e) || e.WvId.Length == 0) { Toast(L.T("Paplašinājums vēl nav ielādēts")); return; }
+        string page = "";
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(e.Path, "manifest.json")));
+            var r = doc.RootElement;
+            foreach (var k in new[] { "action", "browser_action", "page_action" })
+                if (r.TryGetProperty(k, out var a) && a.TryGetProperty("default_popup", out var p) && p.GetString() is { Length: > 0 } pp) { page = pp; break; }
+            if (page.Length == 0 && r.TryGetProperty("options_ui", out var ou) && ou.TryGetProperty("page", out var op)) page = op.GetString() ?? "";
+            if (page.Length == 0 && r.TryGetProperty("options_page", out var o2)) page = o2.GetString() ?? "";
+        }
+        catch { }
+        if (page.Length == 0) { Toast(L.T("Šim paplašinājumam nav sava loga")); return; }
+        var env = await App.EnvAsync();
+        var web = new Microsoft.Web.WebView2.Wpf.WebView2();
+        var win = new Window
+        {
+            Width = 380, Height = 540, WindowStyle = WindowStyle.ToolWindow, ShowInTaskbar = false, Title = e.Name, Content = web, Owner = this,
+            WindowStartupLocation = WindowStartupLocation.Manual,
+        };
+        var pt = anchor.PointToScreen(new Point(anchor.ActualWidth, anchor.ActualHeight));
+        var dpi = VisualTreeHelper.GetDpi(this);
+        win.Left = pt.X / dpi.DpiScaleX - win.Width; win.Top = pt.Y / dpi.DpiScaleY + 4;
+        win.SetResourceReference(BackgroundProperty, "Popup");
+        win.Deactivated += (_, _) => { try { win.Close(); } catch { } };
+        win.Show();
+        var o = env.CreateCoreWebView2ControllerOptions();
+        o.ProfileName = "Default";
+        await web.EnsureCoreWebView2Async(env, o);
+        web.CoreWebView2.Navigate($"chrome-extension://{e.WvId}/{page.TrimStart('/')}");
     }
 
     void Extensions_Click(object sender, RoutedEventArgs e)

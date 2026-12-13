@@ -2,7 +2,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
-using Microsoft.Win32;
 
 namespace Brauzer;
 
@@ -17,7 +16,12 @@ public partial class App : Application
     /// <summary>Viena WebView2 vide visiem logiem (paplašinājumi ieslēgti)</summary>
     public static Task<CoreWebView2Environment> EnvAsync() =>
         env ??= CoreWebView2Environment.CreateAsync(null, Path.Combine(Settings.Root, "web"),
-            new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = true });
+            new CoreWebView2EnvironmentOptions
+            {
+                AreBrowserExtensionsEnabled = true,
+                // Testēšana (brauzer://debug): vāja vai nekāda video karte
+                AdditionalBrowserArguments = S.HwGpu switch { 2 => "--disable-gpu", 1 => "--disable-gpu-rasterization --disable-accelerated-video-decode", _ => "" },
+            });
 
     /// <summary>Kļūdu žurnāls: &lt;datu mape&gt;\\errors.log (pēdējie ~200 KB)</summary>
     public static void Log(Exception ex)
@@ -41,6 +45,9 @@ public partial class App : Application
             a.Handled = true;
             try { (LastActive ?? Windows.LastOrDefault())?.Toast(L.T("Kļūda: {0}", a.Exception.Message)); } catch { }
         };
+        // Izvēlnes nav loga vizuālajā kokā – lai tās būtu slepenā režīma / inkognito loga krāsās, piešķir loga krāsas
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.ContextMenu), System.Windows.Controls.ContextMenu.OpenedEvent,
+            new RoutedEventHandler((s, _) => Brauzer.MainWindow.ShareWindowPalette((FrameworkElement)s)));
         TaskScheduler.UnobservedTaskException += (_, a) => { Log(a.Exception); a.SetObserved(); };
         S = Settings.Load();
         L.Init(S.Lang);
@@ -78,39 +85,5 @@ public partial class App : Application
         Windows.Add(w);
         w.Show();
         return w;
-    }
-}
-
-public static class Theme
-{
-    public static bool IsDark { get; private set; } = true;
-
-    public static bool SystemDark()
-    {
-        try
-        {
-            using var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
-            return k?.GetValue("AppsUseLightTheme") is int v && v == 0;
-        }
-        catch { return true; }
-    }
-
-    public static void Apply(int mode)
-    {
-        IsDark = mode switch { 1 => false, 2 => true, _ => SystemDark() };
-        var r = Application.Current.Resources;
-        void Set(string k, string c) => r[k] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c));
-        if (IsDark)
-        {
-            Set("Bg", "#1C1C20"); Set("Bar", "#232328"); Set("TabActive", "#303037"); Set("Hover", "#2E2E35");
-            Set("Field", "#2B2B31"); Set("Text", "#E8E8EE"); Set("Dim", "#9A9AA6"); Set("Divider", "#36363E");
-            Set("Accent", "#1A8CFF"); Set("Popup", "#26262C"); Set("Selected", "#331A8CFF"); Set("ScrollThumb", "#50FFFFFF");
-        }
-        else
-        {
-            Set("Bg", "#F3F3F6"); Set("Bar", "#E6E6EC"); Set("TabActive", "#FFFFFF"); Set("Hover", "#D8D8E0");
-            Set("Field", "#FFFFFF"); Set("Text", "#1D1D22"); Set("Dim", "#61616E"); Set("Divider", "#D2D2DA");
-            Set("Accent", "#0C64F0"); Set("Popup", "#F7F7FA"); Set("Selected", "#260C64F0"); Set("ScrollThumb", "#40000000");
-        }
     }
 }

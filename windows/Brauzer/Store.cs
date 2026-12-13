@@ -222,6 +222,51 @@ public static class Store
         Exec("UPDATE folders SET parent = $p, pos = 1e9 WHERE id = $i", ("$p", parent), ("$i", id));
     }
 
+    // ---------- Imports no citiem pārlūkiem ----------
+
+    public static bool FolderExists(long id) => Query("SELECT 1 FROM folders WHERE id = $i", r => 1, ("$i", id)).Count > 0;
+
+    /// <summary>Mape un visas tās apakšmapes</summary>
+    public static List<long> FolderTree(long id)
+    {
+        var all = new List<long> { id };
+        for (int i = 0; i < all.Count; i++) all.AddRange(Query("SELECT id FROM folders WHERE parent = $p", r => r.GetInt64(0), ("$p", all[i])));
+        return all;
+    }
+
+    /// <summary>Iztukšo mapi (grāmatzīmes un apakšmapes), pašu mapi atstāj</summary>
+    public static void ClearFolder(long id)
+    {
+        foreach (var f in FolderTree(id))
+        {
+            Exec("DELETE FROM bookmarks WHERE folder = $f", ("$f", f));
+            if (f != id) Exec("DELETE FROM folders WHERE id = $f", ("$f", f));
+        }
+    }
+
+    /// <summary>Kurā mapē ir grāmatzīme (null – nav)</summary>
+    public static long? BookmarkFolder(string url) =>
+        Query("SELECT folder FROM bookmarks WHERE url = $u", r => r.GetInt64(0), ("$u", url)).Cast<long?>().FirstOrDefault();
+
+    public static void ImportVisit(string url, string title, int visits, long last)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https")) return;
+        Exec(@"INSERT INTO history(url, title, host, visits, last) VALUES($u, $t, $h, $v, $n)
+               ON CONFLICT(url) DO UPDATE SET visits = MAX(visits, $v), last = MAX(last, $n), title = CASE WHEN title IS NULL OR title = '' THEN $t ELSE title END",
+            ("$u", url), ("$t", title ?? ""), ("$h", u.Host), ("$v", Math.Max(1, visits)), ("$n", last));
+    }
+
+    /// <summary>Daudz ierakstu vienā transakcijā (ātrāk)</summary>
+    public static void Batch(Action a)
+    {
+        lock (Lock)
+        {
+            Exec("BEGIN");
+            try { a(); Exec("COMMIT"); }
+            catch { Exec("ROLLBACK"); throw; }
+        }
+    }
+
     // ---------- Lejupielādes ----------
 
     public static long AddDownload(string url, string path, long size)

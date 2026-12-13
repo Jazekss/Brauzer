@@ -42,8 +42,27 @@ function click(btn) {
   var inner = btn.shadowRoot && btn.shadowRoot.querySelector('button');
   (inner || btn).click(); brauzer.send('cookie', { host: location.hostname }); }
 
+// Google Funding Choices (piem. oho.lv): ja nav pogas "Nepiekrītu", atver "Pārvaldības iespējas" un apstiprina izvēles
+// (visi nolūki izslēgti). Lēmums saglabājas, tāpēc logs vairs neparādās katrā pārlādē. Logs var būt jau paslēpts – tas netraucē.
+function fundingChoices(root) {
+  var fc = root.querySelector && root.querySelector('.fc-consent-root');
+  if (!fc || !fc.querySelector('.fc-cta-manage-options, .fc-cta-do-not-consent')) return false;
+  done = true;
+  var no = fc.querySelector('.fc-cta-do-not-consent');
+  if (no) { no.click(); brauzer.send('cookie', { host: location.hostname }); return true; }
+  fc.querySelector('.fc-cta-manage-options').click();
+  var n = 0;
+  (function confirm() {
+    var c = fc.querySelector('.fc-confirm-choices');
+    if (c) { c.click(); brauzer.send('cookie', { host: location.hostname }); return; }
+    if (++n < 24) setTimeout(confirm, 250);
+  })();
+  return true;
+}
+
 function tryReject(root) {
   if (done) return;
+  if (fundingChoices(root)) return;
   for (var i = 0; i < KNOWN.length; i++) {
     var k = root.querySelector(KNOWN[i]);
     if (k && visible(k) && ok(k)) return click(k);

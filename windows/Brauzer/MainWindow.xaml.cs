@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.CompilerServices;
@@ -35,7 +35,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public MainWindow()
     {
         InitializeComponent();
-        HoldForIncognito(NewTabBtn);
+        HoldForSecret(NewTabBtn);
         TabStrip.ItemsSource = Tabs;
         Icon = RenderLogo(64);
         StateChanged += (_, _) => OnStateChanged();
@@ -43,13 +43,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Tabs.CollectionChanged += (_, _) => { UpdateGroups(); UpdateTabWidth(); };
         PreviewKeyDown += OnKey;
         Closing += (_, _) => OnClosing();
-        Loaded += async (_, _) => await StartAsync();
+        Loaded += async (_, _) => { ApplyWindowPalette(animate: false); await StartAsync(); };
         Activated += (_, _) => App.LastActive = this;
         ApplyTexts();
-        ApplyTabRows();
         OnStateChanged();
         RefreshBookmarksBar();
+        RefreshPinnedExts();
         PerfBox.Visibility = S.ShowPerf ? Visibility.Visible : Visibility.Collapsed;
+        CaptionBtns.SizeChanged += (_, _) => UpdateTabWidth();
     }
 
     public void PlaceFromSettings()
@@ -99,6 +100,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (Tabs.Count == 0) OpenTab("", IncognitoWindow);
         else if (cur == null) Activate(Tabs[^1]);
         if (Restore) _ = Task.Run(async () => await AdBlock.UpdateAsync(S, force: false));
+        if (Restore && S.ImportAutoSync && S.Imports.Count > 0)
+            _ = Task.Run(() => { try { Importer.SyncAll(); } catch (Exception ex) { App.Log(ex); } })
+                .ContinueWith(_ => Dispatcher.BeginInvoke(() => { foreach (var w in App.Windows) w.RefreshBookmarksBar(); }));
         StartMonitors();
     }
 
@@ -108,7 +112,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public BrowserTab OpenTab(string url, bool incognito = false, bool activate = true, string title = "", int index = -1, TabGroup? group = null)
     {
-        var t = new BrowserTab(incognito, url, title);
+        var t = new BrowserTab(incognito, url, title) { Secret = secret };
         t.Frame.Visibility = Visibility.Collapsed;
         Grid.SetColumnSpan(t.Frame, 3);
         Pages.Children.Add(t.Frame);
@@ -135,7 +139,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (env == null || t.Web.CoreWebView2 != null || t.IsInternal || !initializing.Add(t)) return;
         var o = env.CreateCoreWebView2ControllerOptions();
-        o.ProfileName = t.Incognito ? "Incognito" : "Default";
+        o.ProfileName = t.Incognito ? "Incognito" : t.Secret ? "Secret" : "Default";
         o.IsInPrivateModeEnabled = t.Incognito;
         try { await t.Web.EnsureCoreWebView2Async(env, o); }
         catch { initializing.Remove(t); return; }
@@ -145,8 +149,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         cw.Settings.IsStatusBarEnabled = true;
         cw.Settings.IsPasswordAutosaveEnabled = false; // paroles glabā pats Brauzer (sinhronizācijai ar telefonu)
-        cw.Settings.IsGeneralAutofillEnabled = !t.Incognito;
-        try { await Extensions.SyncProfileAsync(cw.Profile, t.Incognito); } catch { }
+        cw.Settings.IsGeneralAutofillEnabled = !t.Private;
+        try { await Extensions.SyncProfileAsync(cw.Profile, t.Incognito, o.ProfileName); } catch { }
 
         cw.SourceChanged += (_, e) =>
         {
@@ -310,7 +314,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var i = Tabs.IndexOf(t);
         if (i < 0) return;
-        if (!t.Incognito && !IsBlank(t.Url))
+        if (!t.Private && !IsBlank(t.Url))
             closed.Push(new SavedTab { Url = t.Url, Title = t.Title });
         var partner = t.SplitWith;
         if (partner != null) { partner.SplitWith = null; t.SplitWith = null; }
@@ -321,6 +325,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (Tabs.Count == 0)
         {
             cur = null;
+            // Aizverot pēdējo slepeno cilni – atgriežas parastajā režīmā
+            if (secret) { SetSecret(false, animate: true); return; }
             if (App.Windows.Count > 1) { Close(); return; }
             OpenTab("", IncognitoWindow); return;
         }
@@ -349,43 +355,73 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             var t = Tabs[i];
             t.GroupStart = t.Group != null && (i == 0 || Tabs[i - 1].Group != t.Group);
+            t.GroupEnd = t.Group != null && (i == Tabs.Count - 1 || Tabs[i + 1].Group != t.Group);
         }
     }
 
-    internal void UpdateTabWidth()
-    {
-        if (TabArea.ActualWidth == 0) return;
-        var avail = TabArea.ActualWidth - NewTabBtns.ActualWidth - 12;
-        var visible = Tabs.Count(t => !t.Pinned && !t.Hidden);
-        var pinnedW = Tabs.Count(t => t.Pinned) * 44.0;
-        var chips = Tabs.Count(t => t.GroupStart) * 46.0;
-        if (visible == 0) return;
-        var one = (avail - pinnedW - chips) / visible - 2;
-        if (S.TwoRows && one < 110)
-        {
-            // Otrā rinda: cilnes sadala divās rindās (WrapPanel), lai tās nekļūst šauras
-            TabStrip.MaxWidth = Math.Max(100, avail);
-            var perRow = Math.Ceiling(visible / 2.0);
-            TabWidth = Math.Clamp((avail - (pinnedW + chips) / 2) / perRow - 4, 70, 230);
-        }
-        else
-        {
-            TabStrip.MaxWidth = double.PositiveInfinity;
-            TabWidth = Math.Clamp(one, 40, 230);
-        }
-    }
+    TabRowsPanel? tabPanel;
 
-    internal void ApplyTabRows()
+    void TabPanel_Loaded(object sender, RoutedEventArgs e)
     {
-        var f = new FrameworkElementFactory(S.TwoRows ? typeof(WrapPanel) : typeof(StackPanel));
-        f.SetValue(S.TwoRows ? WrapPanel.OrientationProperty : StackPanel.OrientationProperty, Orientation.Horizontal);
-        TabStrip.ItemsPanel = new ItemsPanelTemplate(f);
+        tabPanel = (TabRowsPanel)sender;
+        tabPanel.Arranged += PlaceNewTabButton;
         UpdateTabWidth();
     }
 
+    void PlaceNewTabButton()
+    {
+        if (tabPanel == null) return;
+        Canvas.SetLeft(NewTabBtn, tabPanel.End.X + 4);
+        Canvas.SetTop(NewTabBtn, tabPanel.End.Y + (tabPanel.RowHeight - NewTabBtn.Height) / 2 + 3);
+    }
+
+    /// <summary>Grupas nosaukuma "čipa" platums (lai aprēķinātu ciļņu platumu)</summary>
+    double ChipWidth(TabGroup g)
+    {
+        var ft = new FormattedText(g.Label, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+            new Typeface(FontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), 11.5, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        return Math.Max(22, Math.Min(120, ft.Width) + 16) + 9;
+    }
+
+    const double TabMax = 230, TabMin = TabMax * 0.65, TabFloor = 40;
+
+    /// <summary>
+    /// Ciļņu platums: vispirms cilnes saspiežas no 100 % līdz 65 % platuma, tikai tad parādās nākamā rinda (līdz S.TabRows).
+    /// Ja visas atļautās rindas pilnas – cilnes saspiežas vēl vairāk.
+    /// </summary>
+    internal void UpdateTabWidth()
+    {
+        var width = TabArea.ActualWidth;
+        if (width <= 0 || Tabs.Count == 0) return;
+        var reserve = CaptionBtns.ActualWidth + 8;
+        if (tabPanel != null) { tabPanel.FirstRowReserve = reserve; tabPanel.Trailing = NewTabBtn.Width + 10; }
+        var items = Tabs.Select(t =>
+        {
+            var extra = (t.GroupStart ? ChipWidth(t.Group!) + 1.5 : 0) + (t.GroupEnd ? 1.5 : 0);
+            return (Fixed: t.Pinned ? 44.0 : t.Hidden ? 0.0 : -1.0, Extra: extra);
+        }).ToList();
+        int Rows(double tw) => TabRowsPanel.CountRows(items.Select(i => (i.Fixed >= 0 ? i.Fixed : tw + 2) + i.Extra), width, reserve, NewTabBtn.Width + 10);
+        // Lielākais platums starp lo..hi, ar kuru pietiek ar r rindām (rindu skaits samazinās, samazinot platumu)
+        double Largest(double lo, double hi, int r)
+        {
+            if (Rows(hi) <= r) return hi;
+            if (Rows(lo) > r) return -1;
+            while (hi - lo > 1) { var mid = Math.Floor((lo + hi) / 2); if (Rows(mid) <= r) lo = mid; else hi = mid; }
+            return lo;
+        }
+        var maxRows = Math.Clamp(S.TabRows, 1, 4);
+        double best = -1;
+        for (int r = 1; r <= maxRows && best < 0; r++) best = Largest(TabMin, TabMax, r);
+        if (best < 0) best = Largest(TabFloor, TabMin, maxRows);
+        TabWidth = Math.Floor(best < 0 ? TabFloor : best);
+        tabPanel?.InvalidateMeasure();
+    }
+
+    internal void ApplyTabRows() => UpdateTabWidth();
+
     // ---------- Ciļņu pārvilkšana (gluda pārvietošana, kā Opera) ----------
 
-    BrowserTab? pressTab; Point pressAt; double grabX; bool dragging;
+    BrowserTab? pressTab; Point pressAt; Point grab; bool dragging;
 
     FrameworkElement? Container(BrowserTab t) => TabStrip.ItemContainerGenerator.ContainerFromItem(t) as FrameworkElement;
 
@@ -397,7 +433,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (e.ChangedButton != MouseButton.Left) return;
         pressTab = t; pressAt = e.GetPosition(TabStrip); dragging = false;
         var c = Container(t);
-        grabX = c != null ? e.GetPosition(c).X : 0;
+        grab = c != null ? e.GetPosition(c) : new Point();
         Activate(t);
         ((UIElement)sender).CaptureMouse();
         e.Handled = true;
@@ -429,28 +465,36 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
         if (target != from) MoveAnimated(from, target);
         var mp = me.TranslatePoint(new Point(0, 0), TabStrip);
-        var cur0 = me.RenderTransform is TranslateTransform t0 ? t0.X : 0;
-        me.RenderTransform = new TranslateTransform(p.X - grabX - (mp.X - cur0), 0);
+        var (cx0, cy0) = me.RenderTransform is TranslateTransform t0 ? (t0.X, t0.Y) : (0, 0);
+        // vairākās rindās cilne seko kursoram arī vertikāli
+        var dy = (tabPanel?.Rows ?? 1) > 1 ? p.Y - grab.Y - (mp.Y - cy0) : 0;
+        me.RenderTransform = new TranslateTransform(p.X - grab.X - (mp.X - cx0), dy);
     }
 
     void MoveAnimated(int from, int to)
     {
-        var before = new Dictionary<BrowserTab, double>();
+        static Point Pos(FrameworkElement c, UIElement rel)
+        {
+            var p = c.TranslatePoint(new Point(0, 0), rel);
+            if (c.RenderTransform is TranslateTransform ct) { p.X -= ct.X; p.Y -= ct.Y; }
+            return p;
+        }
+        var before = new Dictionary<BrowserTab, Point>();
         foreach (var o in Tabs)
-            if (o != pressTab && Container(o) is { } c)
-                before[o] = c.TranslatePoint(new Point(0, 0), TabStrip).X - (c.RenderTransform is TranslateTransform ct ? ct.X : 0);
+            if (o != pressTab && Container(o) is { } c) before[o] = Pos(c, TabStrip);
         Tabs.Move(from, to);
         TabStrip.UpdateLayout();
-        foreach (var (o, oldX) in before)
+        var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        foreach (var (o, old) in before)
         {
             if (Container(o) is not { } c) continue;
-            var cx = c.RenderTransform is TranslateTransform ct ? ct.X : 0;
-            var nowX = c.TranslatePoint(new Point(0, 0), TabStrip).X - cx;
-            var dx = oldX - nowX + cx;
-            if (Math.Abs(oldX - nowX) < 1) continue;
-            var tt = new TranslateTransform(dx, 0);
+            var (cx, cy) = c.RenderTransform is TranslateTransform ct ? (ct.X, ct.Y) : (0, 0);
+            var now = Pos(c, TabStrip);
+            if (Math.Abs(old.X - now.X) < 1 && Math.Abs(old.Y - now.Y) < 1) continue;
+            var tt = new TranslateTransform(old.X - now.X + cx, old.Y - now.Y + cy);
             c.RenderTransform = tt;
-            tt.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(170)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } });
+            tt.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(170)) { EasingFunction = ease });
+            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(170)) { EasingFunction = ease });
         }
     }
 
@@ -464,10 +508,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (Container(t) is { } me)
         {
             Panel.SetZIndex(me, 0);
-            var x = me.RenderTransform is TranslateTransform tt ? tt.X : 0;
-            var nt = new TranslateTransform(x, 0);
+            var (x, y) = me.RenderTransform is TranslateTransform tt ? (tt.X, tt.Y) : (0, 0);
+            var nt = new TranslateTransform(x, y);
             me.RenderTransform = nt;
-            nt.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(x, 0, TimeSpan.FromMilliseconds(150)) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } });
+            var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+            nt.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(x, 0, TimeSpan.FromMilliseconds(150)) { EasingFunction = ease });
+            nt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(y, 0, TimeSpan.FromMilliseconds(150)) { EasingFunction = ease });
         }
         // Grupas: ievilkta starp vienas grupas cilnēm – pievienojas; izvilkta ārā – atstāj grupu
         var i = Tabs.IndexOf(t);
@@ -478,9 +524,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         UpdateGroups();
         UpdateTabWidth();
         LayoutPages();
-        // Izvilkta ārpus loga – atver jaunā logā
+        // Ievilkta cita loga ciļņu joslā – pārvieto uz to logu; izvilkta ārpus loga – atver jaunā logā
         var pt = e.GetPosition(this);
-        if (Tabs.Count > 1 && (pt.Y > ActualHeight + 30 || pt.Y < -60 || pt.X < -60 || pt.X > ActualWidth + 60))
+        if (DropOnOtherWindow(t, PointToScreen(pt))) return;
+        if (Tabs.Count > 1 && !t.Secret && (pt.Y > ActualHeight + 30 || pt.Y < -60 || pt.X < -60 || pt.X > ActualWidth + 60))
         {
             var s = PointToScreen(pt);
             var dpi = VisualTreeHelper.GetDpi(this);
@@ -499,7 +546,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     }
 
     void NewTab_Click(object sender, RoutedEventArgs e) => OpenTab("", IncognitoWindow);
-    void NewIncognito_Click(object sender, RoutedEventArgs e) => OpenTab("", incognito: true);
 
     // ================================================================
     //  Adreses josla un navigācija
@@ -521,7 +567,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             u.StartsWith("https:") ? ("", (Brush)FindResource("Dim")) :
             ("", (Brush)FindResource("Dim"));
         IncognitoChip.Visibility = t.Incognito ? Visibility.Visible : Visibility.Collapsed;
-        Title = IsBlank(u) ? "Brauzer" : t.Title + " – Brauzer";
+        IncTint.Visibility = t.Incognito && !IncognitoWindow ? Visibility.Visible : Visibility.Collapsed;
+        // Slepenā režīma lapas nosaukums neparādās uzdevumjoslā / Alt+Tab
+        Title = IsBlank(u) || t.Secret ? "Brauzer" : t.Title + " – Brauzer";
         ReaderBtn.Visibility = !t.IsInternal && (t.ReaderUrl.Length > 0 || u.StartsWith("http")) ? Visibility.Visible : Visibility.Collapsed;
         ReaderBtn.Foreground = (Brush)FindResource(t.ReaderUrl.Length > 0 ? "Accent" : "Text");
         UpdateStar();
@@ -663,8 +711,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         foreach (var w in App.Windows.ToList())
         {
             if (language) { w.ApplyTexts(); foreach (var t in w.Tabs) t.Title = t.Title; }
-            w.ApplyTabRows();
+            w.UpdateTabWidth();
             w.RefreshBookmarksBar();
+            w.RefreshPinnedExts();
             w.UpdateBlocked();
             w.UpdateAddress();
             w.PerfBox.Visibility = App.S.ShowPerf ? Visibility.Visible : Visibility.Collapsed;
@@ -677,8 +726,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         BackBtn.ToolTip = L.T("Atpakaļ") + " (Alt+←)";
         FwdBtn.ToolTip = L.T("Uz priekšu") + " (Alt+→)";
         ReloadBtn.ToolTip = L.T("Pārlādēt") + " (F5)";
-        NewTabBtn.ToolTip = L.T("Jauna cilne") + " (Ctrl+T)";
-        IncognitoBtn.ToolTip = L.T("Jauna inkognito cilne") + " (Ctrl+Shift+N)";
+        NewTabBtn.ToolTip = L.T("Jauna cilne") + " (Ctrl+T)\n" + L.T("Turi 3 sekundes – slepenais režīms");
+        SecretChipText.Text = L.T("Slepenais");
+        SecretExitBtn.ToolTip = L.T("Iziet no slepenā režīma");
         IncognitoChipText.Text = L.T("Inkognito");
         DownloadsBtn.ToolTip = L.T("Lejupielādes") + " (Ctrl+J)";
         ExtensionsBtn.ToolTip = L.T("Paplašinājumi");
@@ -687,11 +737,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ReaderBtn.ToolTip = L.T("Lasīšanas režīms");
         MediaBtn.ToolTip = L.T("Lapā atrastie mediji");
         PerfBox.ToolTip = L.T("Brauzer procesora un atmiņas noslodze. Klikšķis – uzdevumu pārvaldnieks");
+        SecretChip.ToolTip = L.T("Slepenais režīms: atsevišķas sīkdatnes un sesijas, nekas netiek rakstīts parastajā vēsturē. Ātri iziet – nospied vienlaikus 4 vai vairāk taustiņus.");
         MinBtn.ToolTip = L.T("Minimizēt");
         CloseBtn.ToolTip = L.T("Aizvērt");
         OnStateChanged();
         // Ikonu pogām nosaukums ekrāna lasītājiem un UI Automation = paskaidre
-        foreach (var b in new[] { BackBtn, FwdBtn, ReloadBtn, NewTabBtn, IncognitoBtn, DownloadsBtn, ExtensionsBtn, MenuBtn, LogoBtn, MinBtn, MaxBtn, CloseBtn, ReaderBtn, MediaBtn })
+        foreach (var b in new[] { BackBtn, FwdBtn, ReloadBtn, NewTabBtn, SecretExitBtn, DownloadsBtn, ExtensionsBtn, MenuBtn, LogoBtn, MinBtn, MaxBtn, CloseBtn, ReaderBtn, MediaBtn })
             System.Windows.Automation.AutomationProperties.SetName(b, (b.ToolTip as string ?? "").Split(" (")[0]);
     }
 
@@ -792,6 +843,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         // Sesiju saglabā pēdējais aizvērtais parastais logs (citu logu cilnes pazūd, kā Chrome)
         if (!IncognitoWindow && !App.Windows.Any(w => w != this && !w.IncognitoWindow)) SaveSession();
+        SaveSecretOnClose();
         StopMonitors();
         App.Windows.Remove(this);
         foreach (var t in Tabs) (t.Page as IDisposable)?.Dispose();
@@ -799,11 +851,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     void SaveSession()
     {
-        var normal = Tabs.Where(t => !t.Incognito && !IsBlank(t.Url)).ToList();
+        var normal = NormalTabs.Where(t => !t.Incognito && !IsBlank(t.Url)).ToList();
         var groups = normal.Select(t => t.Group).Where(g => g != null).Distinct().ToList();
         S.Groups = groups.Select(g => new SavedGroup { Name = g!.Name, Color = g.Color, Collapsed = g.Collapsed }).ToList();
         S.Tabs = normal.Select(t => new SavedTab { Url = t.Url, Title = t.Title, Pinned = t.Pinned, Group = t.Group == null ? -1 : groups.IndexOf(t.Group) }).ToList();
-        S.CurrentTab = cur != null && normal.Contains(cur) ? normal.IndexOf(cur) : 0;
+        var nc = secret ? otherCur : cur;
+        S.CurrentTab = nc != null && normal.Contains(nc) ? normal.IndexOf(nc) : 0;
         S.Maximized = WindowState == WindowState.Maximized;
         var b = RestoreBounds;
         if (!b.IsEmpty) { S.Left = b.Left; S.Top = b.Top; S.Width = b.Width; S.Height = b.Height; }

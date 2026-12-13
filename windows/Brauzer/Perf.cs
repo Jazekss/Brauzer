@@ -23,9 +23,19 @@ public static class PerfMonitor
     public static void Release() { users = Math.Max(0, users - 1); if (users == 0) { timer?.Stop(); timer = null; } }
 
     static bool busy;
+    /// <summary>Vai mērīt vispār (kaut kas no tā tiek rādīts)</summary>
+    public static bool Needed => App.S.ShowPerf || App.S.HeavyWarn || App.S.TabStats || App.S.Saver > 0 || App.S.DebugHeavyAll || TaskManagerWindow.IsOpen;
+
+    /// <summary>Cik "smaga" ir cilne 0..1 (ņem vērā aizstātos datora parametrus no brauzer://debug)</summary>
+    public static double HeavyLevel(ProcSample s)
+    {
+        var cpu = s.Cpu * Hw.CpuScale;
+        var ram = Hw.RamBytes;
+        return Math.Clamp(Math.Max((cpu - 15) / 45, (s.Mem - 0.05 * ram) / (0.15 * ram)), 0, 1);
+    }
     public static async Task SampleAsync()
     {
-        if (busy || !App.S.ShowPerf && !App.S.HeavyWarn && TaskManagerPage.Open == 0) return;
+        if (busy || !Needed) return;
         busy = true;
         try
         {
@@ -93,11 +103,13 @@ public partial class MainWindow
         Downloads.Changed += OnDownloadsChanged;
         Watcher.Start();
         ApplySaver();
+        StartPanicWatch();
     }
 
     void StopMonitors()
     {
         saverTimer?.Stop();
+        panicTimer?.Stop();
         PerfMonitor.Sampled -= OnPerf;
         if (perfUsed) PerfMonitor.Release();
         perfUsed = false;
@@ -110,31 +122,59 @@ public partial class MainWindow
     {
         if (S.ShowPerf)
         {
-            PerfCpu.Text = $"{PerfMonitor.TotalCpu:0} %";
-            PerfRam.Text = Fmt.Size(PerfMonitor.TotalMem);
+            var cpu = Math.Min(100, PerfMonitor.TotalCpu * Hw.CpuScale);
+            var ram = PerfMonitor.TotalMem / Hw.RamBytes * 100;
+            PerfCpu.Text = $"{cpu:0}%";
+            PerfRam.Text = $"{ram:0}%";
+            PerfCpu.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, cpu > 70 ? "Danger" : "Text");
+            PerfRam.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, ram > 50 ? "Danger" : "Text");
+            PerfBox.ToolTip = L.T("Brauzer: CPU {0} % · RAM {1} ({2} % no {3})", cpu.ToString("0"), Fmt.Size(PerfMonitor.TotalMem), ram.ToString("0.0"),
+                Fmt.Size((long)Hw.RamBytes)) + "\n" + L.T("Klikšķis – uzdevumu pārvaldnieks");
+        }
+        // Smagās cilnes – sārts gradients cilnē (taupības režīmā vai, ja rāda CPU un RAM)
+        var showHeavy = S.ShowPerf || S.Saver > 0 || S.DebugHeavyAll;
+        foreach (var t in Tabs)
+        {
+            var smp = PerfMonitor.ForTab(t);
+            t.Heavy = !showHeavy ? 0 : S.DebugHeavyAll ? 1 : smp == null ? 0 : PerfMonitor.HeavyLevel(smp);
         }
         if (!S.HeavyWarn) return;
         foreach (var t in Tabs.ToList())
         {
             var s = PerfMonitor.ForTab(t);
-            var heavy = s != null && (s.Cpu > 55 || s.Mem > 1_500_000_000L);
+            var heavy = s != null && (s.Cpu * Hw.CpuScale > 55 || s.Mem > 0.12 * Hw.RamBytes);
             heavyCount[t] = heavy ? heavyCount.GetValueOrDefault(t) + 1 : 0;
             // ~8 sekundes pēc kārtas liela slodze – brīdina vienreiz par šo cilni
             if (heavyCount[t] >= 4 && heavyWarned.Add(t))
-                ShowBar("", L.T("Cilne stipri noslogo datoru"), $"{Short(t.Title, 50)} · CPU {s!.Cpu:0} % · RAM {Fmt.Size(s.Mem)}",
+                ShowBar("\uE7BA", L.T("Cilne stipri noslogo datoru"), $"{Short(t.Title, 50)} · CPU {s!.Cpu * Hw.CpuScale:0} % · RAM {Fmt.Size(s.Mem)}",
                     (L.T("Iemidzināt"), false, () => { if (t == cur) { var o = Tabs.FirstOrDefault(x => x != t); if (o != null) Activate(o); } SleepTab(t); }),
                     (L.T("Aizvērt cilni"), true, () => CloseTab(t)));
         }
     }
 
-    void Perf_Click(object sender, System.Windows.Input.MouseButtonEventArgs e) => OpenTaskManager();
-
-    internal void OpenTaskManager()
+    /// <summary>Cilnes paskaidre: nosaukums, vietne un (ja ieslēgts) cilnes CPU un RAM</summary>
+    void Tab_ToolTipOpening(object sender, System.Windows.Controls.ToolTipEventArgs e)
     {
-        var existing = App.Windows.SelectMany(w => w.Tabs.Select(t => (w, t))).FirstOrDefault(x => x.t.InternalUrl == "brauzer://tasks");
-        if (existing.t != null) { existing.w.Activate(); existing.w.Activate(existing.t); return; }
-        OpenTab("brauzer://tasks", index: cur != null ? Tabs.IndexOf(cur) + 1 : -1);
+        if (sender is not FrameworkElement fe || fe.DataContext is not BrowserTab t) return;
+        var sp = new System.Windows.Controls.StackPanel { MaxWidth = 380 };
+        sp.Children.Add(new System.Windows.Controls.TextBlock { Text = t.Title, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeights.SemiBold });
+        if (t.Host.Length > 0) sp.Children.Add(UI.Text(t.Host, 12, "Dim"));
+        if (S.TabStats && !t.IsInternal)
+        {
+            var smp = PerfMonitor.ForTab(t);
+            var line = t.Sleeping ? L.T("Iemidzināta – neizmanto procesoru")
+                : smp == null ? L.T("Noslodze vēl nav zināma")
+                : $"CPU {smp.Cpu * Hw.CpuScale:0.0} %   ·   RAM {Fmt.Size(smp.Mem)}";
+            var tb = UI.Text(line, 12, smp != null && PerfMonitor.HeavyLevel(smp) > 0.5 ? "Danger" : "Dim");
+            tb.Margin = new Thickness(0, 4, 0, 0);
+            sp.Children.Add(tb);
+        }
+        fe.ToolTip = sp;
     }
+
+    void Perf_Click(object sender, RoutedEventArgs e) => OpenTaskManager();
+
+    internal void OpenTaskManager() => TaskManagerWindow.ShowFor(this);
 
     // ---------- Taupības režīms ----------
 

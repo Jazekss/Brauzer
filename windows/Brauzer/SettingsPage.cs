@@ -122,6 +122,27 @@ public class SettingsPage : Grid, IDisposable
     //  Iestatījumi
     // ================================================================
 
+    async void RunImport(Importer.Source? src, bool history)
+    {
+        win.Toast(L.T("Importē…"));
+        try
+        {
+            if (src == null)
+            {
+                var n = await Task.Run(Importer.SyncAll);
+                win.Toast(L.T("Sinhronizēti pārlūki: {0}", n));
+            }
+            else
+            {
+                var (b, h) = await Task.Run(() => Importer.Run(src, history));
+                win.Toast(L.T("Importētas grāmatzīmes: {0}, vēstures ieraksti: {1}", b, h));
+            }
+        }
+        catch (Exception ex) { App.Log(ex); win.Toast(L.T("Neizdevās importēt: {0}", ex.Message)); }
+        foreach (var w in App.Windows) w.RefreshBookmarksBar();
+        Refresh();
+    }
+
     record Section(string Id, string Title, string Glyph, List<(string Title, string Desc, UIElement Row)> Rows);
 
     UIElement BuildSettings(string sub)
@@ -134,10 +155,14 @@ public class SettingsPage : Grid, IDisposable
         var a = Sec("appearance", L.T("Izskats"), "");
         Add(a, L.T("Tēma"), L.T("Sistēmas tēma seko Windows iestatījumiem"),
             UI.Chips(new[] { L.T("Sistēma"), L.T("Gaišā"), L.T("Tumšā") }, S.Theme, i => { S.Theme = i; Theme.Apply(i); MainWindow.SettingsChanged(); }));
-        Add(a, L.T("Otrā ciļņu rinda"), L.T("Kad ciļņu ir daudz, tās sakārtojas divās rindās un nekļūst šauras"), UI.Switch(S.TwoRows, v => { S.TwoRows = v; MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Ciļņu rindas"), L.T("Kad ciļņu ir daudz, tās vispirms saspiežas līdz 65 % platuma, tad sāk jaunu rindu (pirmā rinda – parastā, pārējās – papildu)"),
+            UI.Combo(new[] { L.T("Viena rinda"), L.T("Līdz 2 rindām"), L.T("Līdz 3 rindām"), L.T("Līdz 4 rindām") }, Math.Clamp(S.TabRows, 1, 4) - 1,
+                i => { S.TabRows = i + 1; MainWindow.SettingsChanged(); }, 180));
+        Add(a, L.T("Cilnes noslodze, uzbraucot ar peli"), L.T("Cilnes paskaidrē zem nosaukuma rāda, cik tā noslogo procesoru un atmiņu"),
+            UI.Switch(S.TabStats, v => { S.TabStats = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Grāmatzīmju josla"), L.T("Josla zem adreses joslas (Ctrl+Shift+B)"), UI.Switch(S.BookmarksBar, v => { S.BookmarksBar = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Grāmatzīmju joslā tikai ikonas"), L.T("Kompakti: nosaukums redzams, uzbraucot ar peli"), UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }));
-        Add(a, L.T("Rādīt CPU un RAM"), L.T("Ciļņu joslā rāda, cik Brauzer noslogo procesoru un atmiņu"), UI.Switch(S.ShowPerf, v => { S.ShowPerf = v; MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Rādīt CPU un RAM"), L.T("Blakus paplašinājumu pogai rāda, cik procentu procesora un atmiņas izmanto Brauzer; smagās cilnes iekrāsojas sārtas"), UI.Switch(S.ShowPerf, v => { S.ShowPerf = v; MainWindow.SettingsChanged(); }));
 
         // --- Valoda ---
         var lang = Sec("language", L.T("Valoda"), "");
@@ -161,6 +186,28 @@ public class SettingsPage : Grid, IDisposable
             UI.Switch(S.RestoreTabs, v => { S.RestoreTabs = v; S.Save(); }));
         Add(st, L.T("Iestatīšanas ceļvedis"), L.T("Vēlreiz iziet sākuma iestatīšanu: valoda, tēma, lejupielāžu mape, aizsardzība"),
             UI.Button(L.T("Palaist"), () => { new SetupWizard { Owner = win }.ShowDialog(); MainWindow.SettingsChanged(language: true); Theme.Apply(S.Theme); Refresh(); }));
+
+        // --- Imports ---
+        var im = Sec("import", L.T("Imports no citiem pārlūkiem"), "\uE8B5");
+        var sources = Importer.Find();
+        if (sources.Count == 0) Add(im, L.T("Citi pārlūki nav atrasti"), L.T("Atbalstīti: Opera GX, Opera, Chrome, Edge, Brave, Vivaldi, Yandex, Firefox"), null);
+        foreach (var src in sources)
+        {
+            var done = S.Imports.FirstOrDefault(i => i.Profile.Equals(src.Profile, StringComparison.OrdinalIgnoreCase));
+            var hist = UI.Switch(done?.History ?? true, _ => { });
+            var desc = done == null ? L.T("Grāmatzīmes nonāks mapē «{0}»", src.Name)
+                : L.T("Importēts {0}. Sinhronizējot mape «{1}» tiek atjaunota no šī pārlūka.", done.Last.ToString("g"), src.Name);
+            Add(im, src.Name, desc, UI.HStack(10, hist, UI.Text(L.T("ar vēsturi"), 12.5, "Text"),
+                UI.Button(done == null ? L.T("Importēt") : L.T("Sinhronizēt"), () => RunImport(src, hist.IsChecked == true), done == null ? "AccentBtn" : "Btn")));
+        }
+        if (S.Imports.Count > 0)
+        {
+            Add(im, L.T("Sinhronizēt automātiski"), L.T("Palaižot Brauzer, atjauno importētās grāmatzīmes no citiem pārlūkiem"),
+                UI.Switch(S.ImportAutoSync, v => { S.ImportAutoSync = v; S.Save(); }));
+            Add(im, L.T("Sinhronizēt visu tagad"), L.T("Izmaiņas citos pārlūkos (jaunas, pārdēvētas, dzēstas grāmatzīmes) parādās šeit"),
+                UI.Button(L.T("Sinhronizēt"), () => RunImport(null, false)));
+        }
+        Add(im, L.T("Google un citu vietņu sesijas"), L.T("Pieslēdzoties vietnei (arī Google), sesija saglabājas un nākamreiz nav jāpieslēdzas. Paroles no citiem pārlūkiem pagaidām netiek importētas."), null);
 
         // --- Privātums ---
         var pr = Sec("privacy", L.T("Privātums un drošība"), "");

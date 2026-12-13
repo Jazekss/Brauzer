@@ -32,7 +32,7 @@ public partial class MainWindow
         return File.Exists(f) ? File.ReadAllText(f) : null;
     }
 
-    static string? eyeScript;
+    static string? eyeScript, fixScript;
     static string? OverlayScript => overlayScript ??= ReadScript("overlays.js");
 
     /// <summary>Android paroļu skripts ar BzPw aizstājēju, kas sūta caur chrome.webview.</summary>
@@ -53,9 +53,10 @@ public partial class MainWindow
         await UpdateOffScriptAsync(t);
         await Add(CookieScript, "cookies");
         await Add(OverlayScript, "popups");
-        if (!t.Incognito) await Add(PasswordScript, "passwords");
+        if (!t.Private) await Add(PasswordScript, "passwords");
         await Add(MediaScript, "media");
         if ((eyeScript ??= ReadScript("pweye.js")) is { } eye) await cw.AddScriptToExecuteOnDocumentCreatedAsync(eye);
+        if ((fixScript ??= ReadScript("sitefix.js")) is { } fix) await cw.AddScriptToExecuteOnDocumentCreatedAsync(fix);
         cw.WebMessageReceived += (_, e) => OnPageMessage(t, e);
     }
 
@@ -108,7 +109,7 @@ public partial class MainWindow
 
     void RecordVisit(BrowserTab t)
     {
-        if (t.Incognito) return;
+        if (t.Private) return;
         var url = t.Url; var title = t.Web.CoreWebView2?.DocumentTitle ?? "";
         if (IsBlank(url)) return;
         Task.Run(() => { try { Store.AddVisit(url, title); } catch { } });
@@ -116,7 +117,7 @@ public partial class MainWindow
 
     void RecordTitle(BrowserTab t)
     {
-        if (t.Incognito) return;
+        if (t.Private) return;
         var url = t.Url; var title = t.Web.CoreWebView2?.DocumentTitle ?? "";
         Task.Run(() => { try { Store.SetTitle(url, title); } catch { } });
     }
@@ -165,7 +166,7 @@ public partial class MainWindow
         if (q.Trim().Length > 0)
         {
             items.Add(new PanelItem { Glyph = "", Title = q.Trim(), Sub = LooksLikeUrl(q) ? L.T("Atvērt") : L.T("Meklēt: {0}", EngineName), Url = "" });
-            if (cur?.Incognito != true)
+            if (cur?.Private != true)
                 foreach (var (url, title, bm) in Store.Suggest(q, 7))
                     items.Add(new PanelItem { Glyph = bm ? "" : "", Title = string.IsNullOrWhiteSpace(title) ? url : title, Sub = url, Url = url });
         }
@@ -213,7 +214,7 @@ public partial class MainWindow
 
     void OnPasswordMessage(BrowserTab t, string source, string data)
     {
-        if (t.Incognito || !Uri.TryCreate(source, UriKind.Absolute, out var origin)) return;
+        if (t.Private || !Uri.TryCreate(source, UriKind.Absolute, out var origin)) return;
         if (origin.Scheme != "https" && origin.Host != "localhost") return;
         var host = origin.Host;
         using var doc = JsonDocument.Parse(data);

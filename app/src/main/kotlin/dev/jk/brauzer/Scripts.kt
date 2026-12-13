@@ -93,5 +93,8 @@ window.__bzPick={
     /** Acs poga paroles laukiem (assets/scripts/pweye.js, kopīgs ar Windows versiju). */
     @Volatile var PWEYE: String = ""
 
+    /** Vietņu labojumi (assets/scripts/sitefix.js, kopīgs ar Windows versiju). */
+    @Volatile var SITEFIX: String = ""
+
     const val DESKTOP = "(function(){var m=document.querySelector('meta[name=viewport]');if(m)m.setAttribute('content','width=1100');})()"
 }

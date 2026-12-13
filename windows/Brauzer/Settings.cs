@@ -23,8 +23,31 @@ public class Settings
     public bool RestoreTabs { get; set; } = true;
 
     // Izskats un cilnes
+    /// <summary>Vecais iestatījums (pirms TabRows) – tikai nolasīšanai no vecāka settings.json</summary>
     public bool TwoRows { get; set; }
+    /// <summary>Ciļņu rindu skaits: 1 = viena rinda, 2–4 = vairākas (jauna rinda parādās, kad cilnes saspiestas līdz 65 %)</summary>
+    public int TabRows { get; set; }
+    /// <summary>Uzbraucot ar peli uz cilnes, rāda arī tās CPU un RAM</summary>
+    public bool TabStats { get; set; } = true;
     public bool ShowPerf { get; set; }
+    /// <summary>Piespraustie paplašinājumi (ikonas blakus paplašinājumu pogai)</summary>
+    public List<string> PinnedExts { get; set; } = new();
+    /// <summary>Imports no citiem pārlūkiem (sinhronizēšanai)</summary>
+    public List<BrowserImport> Imports { get; set; } = new();
+    public bool ImportAutoSync { get; set; }
+
+    // Krāsas (brauzer://debug): 0 = standarta, citas – gatavas shēmas; CustomColors pārraksta atsevišķas krāsas
+    public int ColorPreset { get; set; }
+    public Dictionary<string, string> CustomColors { get; set; } = new();
+    /// <summary>Krāsaina līnija loga augšmalā (0 = nav), pikseļos</summary>
+    public double AccentLine { get; set; }
+
+    // Testēšana (brauzer://debug): datora parametru aizstāšana (0 = īstie)
+    public double HwRamGb { get; set; }
+    public int HwCores { get; set; }
+    /// <summary>0 = īstā, 1 = vāja video karte (taupīgāka grafika), 2 = bez video kartes paātrinājuma (pēc restarta)</summary>
+    public int HwGpu { get; set; }
+    public bool DebugHeavyAll { get; set; }
     public bool BookmarksBar { get; set; } = true;
     public bool BookmarksIconsOnly { get; set; }
     public List<string> MutedSites { get; set; } = new();
@@ -69,10 +92,15 @@ public class Settings
     {
         try
         {
-            if (File.Exists(FilePath)) return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), Json) ?? new();
+            if (File.Exists(FilePath))
+            {
+                var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), Json) ?? new();
+                if (s.TabRows == 0) s.TabRows = s.TwoRows ? 2 : 1;
+                return s;
+            }
         }
         catch { }
-        return new();
+        return new() { TabRows = 1 };
     }
 
     public void Save()
@@ -123,4 +151,16 @@ public class SavedGroup
     public string Name { get; set; } = "";
     public string Color { get; set; } = "";
     public bool Collapsed { get; set; }
+}
+
+public class BrowserImport
+{
+    /// <summary>Pārlūka nosaukums (Opera GX, Chrome...)</summary>
+    public string Browser { get; set; } = "";
+    /// <summary>Profila mape</summary>
+    public string Profile { get; set; } = "";
+    /// <summary>Grāmatzīmju mape Brauzer (tajā ieimportē; sinhronizējot to pārbūvē)</summary>
+    public long Folder { get; set; }
+    public bool History { get; set; }
+    public DateTime Last { get; set; }
 }

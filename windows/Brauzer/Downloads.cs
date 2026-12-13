@@ -431,9 +431,12 @@ public partial class MainWindow
             PopupAnimation = PopupAnimation.Fade, HorizontalOffset = -(content is FrameworkElement fe ? fe.Width : 380) + 36,
         };
         p.Opened += (_, _) => openFlyout = p;
+        foreach (var (k, br) in winBrushes) b.Resources[k] = new SolidColorBrush(br.Color); // slepenā režīma / inkognito loga krāsas
         return p;
     }
     Popup? openFlyout;
+
+    internal void CloseFlyouts() { if (openFlyout?.IsOpen == true) openFlyout.IsOpen = false; Suggest.IsOpen = false; }
 
     void UpdateDownloadButton()
     {

@@ -21,7 +21,7 @@ public partial class MainWindow
         MI(m, L.T("Uzdevumu pārvaldnieks"), "", OpenTaskManager, keys: "Shift+Esc");
 
         var watched = page && Store.IsWatched(t!.Url);
-        MI(m, watched ? L.T("Pārtraukt sekot šai lapai") : L.T("Sekot lapas izmaiņām"), "", () => ToggleWatch(t!), page && !t!.Incognito);
+        MI(m, watched ? L.T("Pārtraukt sekot šai lapai") : L.T("Sekot lapas izmaiņām"), "", () => ToggleWatch(t!), page && !t!.Private);
         var ws = Store.Watches();
         var changed = ws.Count(w => w.Changed);
         var sub = Sub(m, changed > 0 ? L.T("Sekotās lapas ({0} mainījušās)", changed) : L.T("Sekotās lapas"), "");
@@ -40,7 +40,14 @@ public partial class MainWindow
             MI(saver, modes[i], "", () => { S.Saver = k; SettingsChanged(); ApplySaver(); }, check: S.Saver == i);
         }
         Sep(m);
-        MI(m, L.T("Otrā ciļņu rinda"), "", () => { S.TwoRows = !S.TwoRows; SettingsChanged(); }, check: S.TwoRows);
+        var rowsMenu = Sub(m, L.T("Ciļņu rindas"), "\uE8A9");
+        string[] rowNames = { L.T("Viena rinda"), L.T("Līdz 2 rindām"), L.T("Līdz 3 rindām"), L.T("Līdz 4 rindām") };
+        for (int r = 1; r <= 4; r++)
+        {
+            var k = r;
+            MI(rowsMenu, rowNames[r - 1], "", () => { S.TabRows = k; SettingsChanged(); }, check: Math.Clamp(S.TabRows, 1, 4) == r);
+        }
+        MI(m, L.T("Cilnes noslodze, uzbraucot ar peli"), "", () => { S.TabStats = !S.TabStats; SettingsChanged(); }, check: S.TabStats);
         MI(m, L.T("Rādīt CPU un RAM"), "", () => { S.ShowPerf = !S.ShowPerf; SettingsChanged(); }, check: S.ShowPerf);
         MI(m, L.T("Brīdināt par lielu slodzi"), "", () => { S.HeavyWarn = !S.HeavyWarn; SettingsChanged(); }, check: S.HeavyWarn);
         MI(m, L.T("Grāmatzīmju josla"), "", () => { S.BookmarksBar = !S.BookmarksBar; SettingsChanged(); }, keys: "Ctrl+Shift+B", check: S.BookmarksBar);
@@ -56,11 +63,13 @@ public partial class MainWindow
         var t = cur;
         var hasPage = t?.Web.CoreWebView2 != null && !t.IsInternal && !IsBlank(t.Url);
 
-        HoldForIncognito(MI(m, L.T("Jauna cilne"), "", () => OpenTab("", IncognitoWindow), keys: "Ctrl+T"));
+        HoldForSecret(MI(m, L.T("Jauna cilne"), "", () => OpenTab("", IncognitoWindow), keys: "Ctrl+T"));
+        if (!IncognitoWindow)
+            MI(m, secret ? L.T("Iziet no slepenā režīma") : L.T("Slepenais režīms"), "\uE72E", () => SetSecret(!secret, animate: true), keys: L.T("turēt +"));
         MI(m, L.T("Jauna inkognito cilne"), "", () => OpenTab("", incognito: true), keys: "Ctrl+Shift+N");
         MI(m, L.T("Jauns logs"), "", () => App.NewWindow(), keys: "Ctrl+N");
         MI(m, L.T("Jauns inkognito logs"), "", () => App.NewWindow(incognito: true));
-        MI(m, L.T("Atvērt šo cilni jaunā logā"), "", () => MoveToNewWindow(t!), t != null && Tabs.Count > 1);
+        MI(m, L.T("Atvērt šo cilni jaunā logā"), "", () => MoveToNewWindow(t!), t != null && Tabs.Count > 1 && !t.Secret);
         MI(m, L.T("Atvērt aizvērto cilni"), "", ReopenClosed, CanReopen, "Ctrl+Shift+T");
         Sep(m);
         MI(m, L.T("Vēsture"), "", () => TogglePanel("history"), keys: "Ctrl+H");

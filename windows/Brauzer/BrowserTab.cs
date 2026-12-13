@@ -20,8 +20,10 @@ public class TabGroup : INotifyPropertyChanged
     public string Label => string.IsNullOrWhiteSpace(name) ? "•" : name;
 
     string color = Colors[0];
-    public string Color { get => color; set { color = value; On(); On(nameof(Brush)); } }
+    public string Color { get => color; set { color = value; On(); On(nameof(Brush)); On(nameof(Tint)); } }
     public Brush Brush => new SolidColorBrush((System.Windows.Media.Color)ColorConverter.ConvertFromString(color));
+    /// <summary>Viegls grupas krāsas fons grupas rāmī</summary>
+    public Brush Tint { get { var c = (System.Windows.Media.Color)ColorConverter.ConvertFromString(color); c.A = 0x24; return new SolidColorBrush(c); } }
 
     bool collapsed;
     public bool Collapsed { get => collapsed; set { collapsed = value; On(); } }
@@ -37,6 +39,10 @@ public class BrowserTab : INotifyPropertyChanged
     /// <summary>Rāmis ap lapu: sadalītajā ekrānā aktīvajai lapai tas ir izcelts.</summary>
     public Border Frame { get; } = new() { BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(0) };
     public bool Incognito { get; }
+    /// <summary>Slepenā režīma cilne: savs WebView2 profils "Secret", nekas netiek rakstīts parastajā vēsturē</summary>
+    public bool Secret { get; init; }
+    /// <summary>Neraksta vēsturē, parolēs u.c. (inkognito vai slepenā režīma cilne)</summary>
+    public bool Private => Incognito || Secret;
     /// <summary>Adrese, kas jāatver, kad WebView2 ir gatavs</summary>
     public string PendingUrl { get; set; }
 
@@ -123,6 +129,15 @@ public class BrowserTab : INotifyPropertyChanged
     bool groupStart;
     /// <summary>Pirmā grupas cilne – pirms tās rāda grupas nosaukumu</summary>
     public bool GroupStart { get => groupStart; set { if (groupStart == value) return; groupStart = value; On(); On(nameof(Hidden)); } }
+    bool groupEnd;
+    /// <summary>Pēdējā grupas cilne – grupas rāmja labā mala</summary>
+    public bool GroupEnd { get => groupEnd; set { if (groupEnd == value) return; groupEnd = value; On(); } }
+
+    double heavy;
+    /// <summary>Cik smaga ir cilne (0..1) – no tā atkarīgs sārtais gradients cilnē</summary>
+    public double Heavy { get => heavy; set { value = Math.Round(Math.Clamp(value, 0, 1), 2); if (heavy == value) return; heavy = value; On(); On(nameof(HasHeavy)); } }
+    public bool HasHeavy => heavy > 0.05;
+
     /// <summary>Sakļautas grupas cilne (izņemot aktīvo) – joslā neredzama</summary>
     public bool Hidden => group?.Collapsed == true && !active;
 

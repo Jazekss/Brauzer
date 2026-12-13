@@ -29,7 +29,7 @@ public partial class MainWindow
         var m = new ContextMenu();
         var i = Tabs.IndexOf(t);
 
-        HoldForIncognito(MI(m, L.T("Jauna cilne"), "", () => OpenTab("", t.Incognito, index: i + 1)));
+        HoldForSecret(MI(m, L.T("Jauna cilne"), "", () => OpenTab("", t.Incognito, index: i + 1)));
         if (t.Group != null)
             MI(m, L.T("Jauna cilne grupā"), "", () => NewTabInGroup(t.Group));
         else
@@ -72,7 +72,7 @@ public partial class MainWindow
             MI(m, L.T("Sūtīt uz parasto režīmu"), "", () => SendToMode(t, false), !IsBlank(t.Url) && !t.IsInternal);
         else
             MI(m, L.T("Atvērt inkognito cilnē"), "", () => SendToMode(t, true), !IsBlank(t.Url) && !t.IsInternal);
-        MI(m, L.T("Pārvietot uz jaunu logu"), "", () => MoveToNewWindow(t), Tabs.Count > 1);
+        MI(m, L.T("Pārvietot uz jaunu logu"), "", () => MoveToNewWindow(t), Tabs.Count > 1 && !t.Secret);
         Sep(m);
         MI(m, L.T("Aizvērt cilni"), "", () => CloseTab(t), keys: "Ctrl+W");
         MI(m, L.T("Aizvērt citas cilnes"), "", () => { foreach (var x in Tabs.Where(x => x != t && !x.Pinned).ToList()) CloseTab(x); }, Tabs.Count > 1);
