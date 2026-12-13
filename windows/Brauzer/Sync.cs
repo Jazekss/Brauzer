@@ -16,7 +16,7 @@ namespace Brauzer;
 /// </summary>
 public static class Sync
 {
-    public const string DefaultEndpoint = "https://brauzer-sync.jazeks.workers.dev";
+    public const string DefaultEndpoint = "https://brauzer-sync.urlguard-relay.workers.dev";
     public const string Platform = "windows";
 
     // ---------- Stāvoklis (DPAPI šifrēts fails) ----------

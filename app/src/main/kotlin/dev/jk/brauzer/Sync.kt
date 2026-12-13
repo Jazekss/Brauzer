@@ -28,7 +28,7 @@ import javax.crypto.spec.SecretKeySpec
  * Kolekcijas: bm (grāmatzīmes), pw / s.pw (paroles pa režīmiem), rule (paslēptie elementi), tabs (atvērtās cilnes), inbox (sūtījumi).
  */
 object Sync {
-    const val DEFAULT_ENDPOINT = "https://brauzer-sync.jazeks.workers.dev"
+    const val DEFAULT_ENDPOINT = "https://brauzer-sync.urlguard-relay.workers.dev"
     const val PLATFORM = "android"
 
     data class Device(val id: String, val name: String, val platform: String, val time: Long, val tabs: List<Pair<String, String>>)
