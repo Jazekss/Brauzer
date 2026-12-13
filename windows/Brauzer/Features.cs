@@ -92,6 +92,7 @@ public partial class MainWindow
             if (r.TryGetProperty("pw", out var pw)) { OnPasswordMessage(t, e.Source, pw.GetString() ?? ""); return; }
             var kind = r.TryGetProperty("t", out var k) ? k.GetString() : null;
             if (kind is "pick" or "pickx") { OnPickMessage(t, r, kind); return; }
+            if (kind == "unhide") { OnUnhideMessage(t, r); return; }
             if (kind == "media" && r.TryGetProperty("d", out var d))
             {
                 var url = d.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "";

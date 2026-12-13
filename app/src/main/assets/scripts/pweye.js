@@ -18,6 +18,7 @@ b.addEventListener('click',toggle,true);
 (document.body||document.documentElement).appendChild(host);items.push(it);return it}
 function place(it){var el=it.el;if(!el.isConnected){it.host.remove();return false}
 var r=el.getBoundingClientRect();var ok=r.width>40&&r.height>14&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(el).visibility!=='hidden';
+if(ok){var tp=document.elementsFromPoint(Math.min(r.right-17,innerWidth-1),r.top+r.height/2).filter(function(x){return x.nodeName!=='BZ-EYE'})[0];ok=!tp||tp===el||el.contains(tp)||tp.contains(el)} // aizsegts (izvēlne pāri) – nerāda
 if(!ok){it.host.style.display='none';return true}
 it.host.style.display='block';it.host.style.left=(r.right-34)+'px';it.host.style.top=(r.top+r.height/2-16)+'px';return true}
 function scan(){var ps=document.querySelectorAll('input[type=password]');

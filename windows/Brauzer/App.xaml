@@ -224,7 +224,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="pin" Tag="pin" Style="{StaticResource IconBtn}" Width="26" Height="26" FontSize="12" Content="{Binding PinGlyph}" Margin="0,0,6,0"
-                                    Visibility="{Binding Removable, Converter={StaticResource BoolVis}}" Opacity="0.6" ToolTip="Pin"/>
+                                    Visibility="{Binding Pinnable, Converter={StaticResource BoolVis}}" Opacity="0.6" ToolTip="Pin"/>
                             <CheckBox Tag="toggle" Style="{StaticResource Switch}" IsChecked="{Binding On, Mode=OneWay}"/>
                             <Button x:Name="del" Tag="remove" Style="{StaticResource IconBtn}" Width="26" Height="26" FontSize="11" Content="&#xE74D;" Margin="6,0,0,0"
                                     Visibility="{Binding Removable, Converter={StaticResource BoolVis}}" Opacity="0.6"/>

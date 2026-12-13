@@ -123,12 +123,34 @@ public class Settings
         catch (Exception ex) { App.Log(ex); }
     }
 
-    public string SearchUrl(string q) => Engine switch
+    /// <summary>Iebūvētie meklētāji (secība nemainās – Engine ir indekss; pēc tiem nāk lietotāja pievienotie)</summary>
+    public static readonly SearchEngine[] BuiltinEngines =
     {
-        1 => "https://duckduckgo.com/?q=" + Uri.EscapeDataString(q),
-        2 => "https://www.bing.com/search?q=" + Uri.EscapeDataString(q),
-        _ => "https://www.google.com/search?q=" + Uri.EscapeDataString(q),
+        new() { Name = "Google", Url = "https://www.google.com/search?q=%s", Keyword = "g" },
+        new() { Name = "DuckDuckGo", Url = "https://duckduckgo.com/?q=%s", Keyword = "d" },
+        new() { Name = "Bing", Url = "https://www.bing.com/search?q=%s", Keyword = "b" },
+        new() { Name = "Brave Search", Url = "https://search.brave.com/search?q=%s", Keyword = "br" },
+        new() { Name = "Ecosia", Url = "https://www.ecosia.org/search?q=%s", Keyword = "e" },
+        new() { Name = "Startpage", Url = "https://www.startpage.com/do/search?q=%s", Keyword = "sp" },
+        new() { Name = "Wikipedia", Url = "https://lv.wikipedia.org/w/index.php?search=%s", Keyword = "w" },
+        new() { Name = "YouTube", Url = "https://www.youtube.com/results?search_query=%s", Keyword = "yt" },
     };
+    public List<SearchEngine> CustomEngines { get; set; } = new();
+    [System.Text.Json.Serialization.JsonIgnore] public int BuiltinEnginesCount => BuiltinEngines.Length;
+    [System.Text.Json.Serialization.JsonIgnore] public IEnumerable<SearchEngine> AllEngines => BuiltinEngines.Concat(CustomEngines);
+    [System.Text.Json.Serialization.JsonIgnore] public SearchEngine CurrentEngine => AllEngines.ElementAtOrDefault(Engine) ?? BuiltinEngines[0];
+
+    public string SearchUrl(string q) => CurrentEngine.Make(q);
+
+    /// <summary>"w kaķis" → meklē ar meklētāju, kura saīsne ir "w"; citādi null</summary>
+    public string? KeywordSearch(string input)
+    {
+        var i = input.IndexOf(' ');
+        if (i <= 0 || i == input.Length - 1) return null;
+        var k = input[..i];
+        var e = CustomEngines.Concat(BuiltinEngines).FirstOrDefault(x => x.Keyword.Length > 0 && x.Keyword.Equals(k, StringComparison.OrdinalIgnoreCase));
+        return e?.Make(input[(i + 1)..].Trim());
+    }
 }
 
 public class ExtPref
@@ -174,4 +196,13 @@ public class BrowserImport
     /// <summary>"folder" – atsevišķā mapē; "bar" – kā oriģinālajā pārlūkā (josla + mapes)</summary>
     public string Mode { get; set; } = "folder";
     public DateTime Last { get; set; }
+}
+
+public class SearchEngine
+{
+    public string Name { get; set; } = "";
+    /// <summary>Adrese ar %s vaicājuma vietā</summary>
+    public string Url { get; set; } = "";
+    public string Keyword { get; set; } = "";
+    public string Make(string q) => Url.Contains("%s") ? Url.Replace("%s", Uri.EscapeDataString(q)) : Url + Uri.EscapeDataString(q);
 }

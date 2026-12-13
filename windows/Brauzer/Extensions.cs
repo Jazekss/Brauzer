@@ -23,6 +23,8 @@ public class ExtInfo : INotifyPropertyChanged
     public string Version { get; init; } = "";
     public bool BuiltIn { get; init; }
     public bool Removable => !BuiltIn;
+    /// <summary>Lietojamie (ar savu logu) – var piespraust; fona (bloķētājs, sīkdatnes, logi) – ne</summary>
+    public bool Pinnable => !BuiltIn || Id == "passwords";
     /// <summary>Lietotāja paplašinājumu var piespraust rīkjoslā</summary>
     public bool Pinned => App.S.PinnedExts.Contains(Id);
     public string PinGlyph => Pinned ? "\uE841" : "\uE718";
@@ -307,6 +309,16 @@ public partial class MainWindow
         PinnedExtsBar.Children.Clear();
         foreach (var id in S.PinnedExts)
         {
+            if (id == "passwords")
+            {
+                if (!S.ExtOn(id, false)) continue;
+                var pb = new Button { ToolTip = L.T("Paroles"), Content = "\uE8D7" };
+                pb.SetResourceReference(StyleProperty, "IconBtn");
+                System.Windows.Automation.AutomationProperties.SetName(pb, L.T("Paroles"));
+                pb.Click += (_, _) => OpenSettings("passwords");
+                PinnedExtsBar.Children.Add(pb);
+                continue;
+            }
             if (!S.Exts.TryGetValue(id, out var e) || e.Path.Length == 0 || !S.ExtOn(id, cur?.Incognito == true)) continue;
             var img = Extensions.LoadIcon(e.Path);
             var b = new Button { ToolTip = e.Name, Content = img != null ? new Image { Source = img, Width = 18, Height = 18 } : "\uEA86" };
@@ -373,8 +385,27 @@ public partial class MainWindow
         mode.SetResourceReference(TextBlock.ForegroundProperty, inc ? "Incognito" : "Dim");
         root.Children.Add(mode);
 
-        var list = new ItemsControl { ItemsSource = Extensions.All(inc), ItemTemplate = (DataTemplate)FindResource("ExtRow"), Margin = new Thickness(6, 0, 6, 4) };
+        var all = Extensions.All(inc);
+        var installed = all.Where(x => !x.BuiltIn).ToList();
+        var list = new ItemsControl { ItemTemplate = (DataTemplate)FindResource("ExtRow"), Margin = new Thickness(6, 0, 6, 4) };
         Extensions.WireList(list, this, () => inc);
+        // Cilnes: Instalētie (ja tādi ir – pēc noklusējuma) / Iebūvētie
+        if (installed.Count > 0)
+        {
+            var tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(12, 0, 12, 6) };
+            RadioButton Tab(string text, List<ExtInfo> items)
+            {
+                var r = new RadioButton { Content = text, GroupName = "exttabs" + GetHashCode(), Margin = new Thickness(0, 0, 6, 0) };
+                r.SetResourceReference(StyleProperty, "Chip");
+                r.Checked += (_, _) => list.ItemsSource = items;
+                tabs.Children.Add(r);
+                return r;
+            }
+            Tab(L.T("Instalētie") + " (" + installed.Count + ")", installed).IsChecked = true;
+            Tab(L.T("Iebūvētie"), all.Where(x => x.BuiltIn).ToList());
+            root.Children.Add(tabs);
+        }
+        else list.ItemsSource = all;
         root.Children.Add(list);
 
         var foot = new DockPanel { Margin = new Thickness(8, 2, 8, 8) };

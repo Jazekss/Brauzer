@@ -36,6 +36,7 @@ public static class UI
             content = sp;
         }
         var b = new Button { Content = content };
+        System.Windows.Automation.AutomationProperties.SetName(b, text);
         b.SetResourceReference(FrameworkElement.StyleProperty, style);
         b.Click += (_, _) => click();
         return b;

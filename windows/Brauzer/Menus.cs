@@ -49,6 +49,7 @@ public partial class MainWindow
             foreach (var (h, sel) in hidden)
                 MI(hs, Short(sel, 60), "\uE7B3", () => { _ = UnhideAsync(h, sel, t); Toast(L.T("Elements atkal redzams")); });
             Sep(hs);
+            MI(hs, L.T("Labot lapā…"), "\uE70F", () => _ = RunHideEditorAsync(t!));
             MI(hs, L.T("Rādīt visus"), "", () => { foreach (var h in hidden.Select(x => x.Host).Distinct()) _ = UnhideAsync(h, null, t); Toast(L.T("Elements atkal redzams")); });
         }
         MI(m, L.T("Uzdevumu pārvaldnieks"), "", OpenTaskManager, keys: "Shift+Esc");

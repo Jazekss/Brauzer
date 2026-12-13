@@ -129,6 +129,48 @@ public partial class MainWindow
         reload?.Web.CoreWebView2?.Reload();
     }
 
+    // ---------- Paslēpto elementu labošana lapā ----------
+    readonly HashSet<BrowserTab> pendingHideEdit = new();
+    static string? blockEditJs;
+
+    /// <summary>Atver vietni jaunā cilnē un, kad tā ielādēta, rāda paslēptos elementus labošanai</summary>
+    internal void EditHiddenOnSite(string host)
+    {
+        var t = OpenTab("https://" + host + "/");
+        pendingHideEdit.Add(t);
+    }
+
+    internal async Task RunHideEditorAsync(BrowserTab t)
+    {
+        var cw = t.Web.CoreWebView2;
+        if (cw == null) return;
+        var rules = HiddenHere(t);
+        blockEditJs ??= ReadScript("blockedit.js");
+        if (blockEditJs == null) return;
+        if (rules.Count == 0) { Toast(L.T("Šajā lapā nav paslēptu elementu")); return; }
+        var texts = new Dictionary<string, string>
+        {
+            ["info"] = L.T("Paslēpti: {0} · atzīmē, kurus rādīt atkal"),
+            ["none"] = L.T("Paslēptie elementi šajā lapā neparādās"),
+            ["show"] = L.T("Rādīt atzīmētos ({0})"),
+            ["close"] = L.T("Gatavs"),
+        };
+        var json = JsonSerializer.Serialize(rules.Select(r => new { h = r.Host, s = r.Sel }));
+        await cw.ExecuteScriptAsync(blockEditJs + ";window.__bzEdit&&window.__bzEdit.start(" + json + "," + JsonSerializer.Serialize(texts) + ")");
+    }
+
+    /// <summary>Ziņa no labošanas: {t:'unhide', rules:[{h,s}]}</summary>
+    async void OnUnhideMessage(BrowserTab t, JsonElement r)
+    {
+        if (!r.TryGetProperty("rules", out var arr)) return;
+        // JsonDocument tiek atbrīvots pēc pirmā await – nolasa visu uzreiz
+        var items = arr.EnumerateArray().Select(x => (H: x.GetProperty("h").GetString(), S: x.GetProperty("s").GetString()))
+            .Where(x => x.H != null && x.S != null).ToList();
+        var n = 0;
+        foreach (var (h, sel) in items) { await UnhideAsync(h!, sel!, null); n++; }
+        if (n > 0) { t.Web.CoreWebView2?.Reload(); Toast(L.T("Elements atkal redzams")); }
+    }
+
     static string HideScript()
     {
         var json = JsonSerializer.Serialize(App.S.HideRules);

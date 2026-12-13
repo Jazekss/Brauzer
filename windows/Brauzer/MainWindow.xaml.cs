@@ -190,6 +190,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             t.Loading = false;
             if (e.IsSuccess) RecordVisit(t);
+            if (e.IsSuccess && pendingHideEdit.Remove(t)) _ = RunHideEditorAsync(t);
             if (t.Icon == null) _ = t.LoadFaviconAsync(); // FaviconChanged ne vienmēr pienāk – vēlreiz pēc ielādes
             if (t == cur) { EndProgress(); UpdateNav(); UpdateAddress(); }
         };
@@ -513,7 +514,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (s.StartsWith("localhost") || Regex.IsMatch(s, @"^\d{1,3}(\.\d{1,3}){3}(:\d+)?(/.*)?$")) return "http://" + s;
         if (Scheme.IsMatch(s) && (s.Contains("://") || s.StartsWith("about:") || s.StartsWith("data:"))) return s;
         if (!s.Contains(' ') && Regex.IsMatch(s, @"^[^\s/]+\.[a-zA-Z]{2,}(:\d+)?(/.*)?$")) return "https://" + s;
-        return S.SearchUrl(s);
+        return S.KeywordSearch(s) ?? S.SearchUrl(s);
     }
 
     void Go(string input) => Navigate(ToUrl(input));

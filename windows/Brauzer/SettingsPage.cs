@@ -31,7 +31,7 @@ public static class BookmarkColors
 /// Iestatījumu lapa kā Opera GX: augšā cilnes (Iestatījumi, Grāmatzīmes, Paplašinājumi, Vēsture, Lejupielādes),
 /// iestatījumos – sānu izvēlne ar sadaļām un meklēšana. Atveras kā cilne, tāpēc logu var brīvi pārvietot.
 /// </summary>
-public class SettingsPage : Grid, IDisposable
+public partial class SettingsPage : Grid, IDisposable
 {
     readonly MainWindow win;
     Settings S => App.S;
@@ -39,14 +39,14 @@ public class SettingsPage : Grid, IDisposable
     readonly Dictionary<string, RadioButton> tops = new();
     readonly Border body = new();
 
-    static readonly string[] TopIds = { "settings", "bookmarks", "extensions", "history", "downloads" };
+    static readonly string[] TopIds = { "settings", "bookmarks", "passwords", "blocked", "extensions", "history", "downloads" };
 
     public string CurrentTitle => Top switch
     {
-        "bookmarks" => L.T("Grāmatzīmes"), "extensions" => L.T("Paplašinājumi"), "history" => L.T("Vēsture"), "downloads" => L.T("Lejupielādes"),
+        "bookmarks" => L.T("Grāmatzīmes"), "passwords" => L.T("Paroles"), "blocked" => L.T("Bloķētie elementi"), "extensions" => L.T("Paplašinājumi"), "history" => L.T("Vēsture"), "downloads" => L.T("Lejupielādes"),
         _ => L.T("Iestatījumi"),
     };
-    public string CurrentGlyph => Top switch { "bookmarks" => "", "extensions" => "", "history" => "", "downloads" => "", _ => "" };
+    public string CurrentGlyph => Top switch { "passwords" => "\uE8D7", "blocked" => "\uEA18", "bookmarks" => "", "extensions" => "", "history" => "", "downloads" => "", _ => "" };
 
     public SettingsPage(MainWindow w, string section)
     {
@@ -59,7 +59,7 @@ public class SettingsPage : Grid, IDisposable
 
         // Augšējās cilnes
         var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, 0) };
-        string[] names = { L.T("Iestatījumi"), L.T("Grāmatzīmes"), L.T("Paplašinājumi"), L.T("Vēsture"), L.T("Lejupielādes") };
+        string[] names = { L.T("Iestatījumi"), L.T("Grāmatzīmes"), L.T("Paroles"), L.T("Bloķētie elementi"), L.T("Paplašinājumi"), L.T("Vēsture"), L.T("Lejupielādes") };
         for (int i = 0; i < TopIds.Length; i++)
         {
             var id = TopIds[i];
@@ -97,6 +97,8 @@ public class SettingsPage : Grid, IDisposable
             body.Child = top switch
             {
                 "bookmarks" => BuildBookmarks(),
+                "passwords" => BuildPasswords(),
+                "blocked" => BuildBlocked(),
                 "extensions" => BuildExtensions(),
                 "history" => BuildHistory(),
                 "downloads" => BuildDownloads(),
@@ -166,7 +168,36 @@ public class SettingsPage : Grid, IDisposable
         // --- Meklētājs ---
         var se = Sec("search", L.T("Meklētājs"), "");
         Add(se, L.T("Meklētājs adreses joslā"), L.T("Ko izmantot, ja adreses joslā ieraksta nevis adresi, bet vārdus"),
-            UI.Combo(new[] { "Google", "DuckDuckGo", "Bing" }, S.Engine, i => { S.Engine = i; S.Save(); }));
+            UI.Combo(S.AllEngines.Select(e => e.Name), Math.Clamp(S.Engine, 0, S.AllEngines.Count() - 1), i => { S.Engine = i; S.Save(); }));
+        Add(se, L.T("Saīsnes"), L.T("Adreses joslā ieraksti saīsni un atstarpi, piem. «w Rīga» meklē Vikipēdijā: ") +
+            string.Join(", ", S.AllEngines.Where(e => e.Keyword.Length > 0).Select(e => e.Keyword + " – " + e.Name)), null);
+        for (int ci = 0; ci < S.CustomEngines.Count; ci++)
+        {
+            var ce = S.CustomEngines[ci];
+            Add(se, "   " + ce.Name + (ce.Keyword.Length > 0 ? "  (" + ce.Keyword + ")" : ""), ce.Url, UI.Button(L.T("Dzēst"), () =>
+            {
+                var idx = S.BuiltinEnginesCount + S.CustomEngines.IndexOf(ce);
+                if (S.Engine == idx) S.Engine = 0; else if (S.Engine > idx) S.Engine--;
+                S.CustomEngines.Remove(ce); S.Save(); Refresh();
+            }));
+        }
+        {
+            var nName = UI.Input("", 130); var nUrl = UI.Input("", 260); var nKey = UI.Input("", 50);
+            nName.ToolTip = L.T("Nosaukums"); nUrl.ToolTip = L.T("Adrese ar %s vaicājuma vietā"); nKey.ToolTip = L.T("Saīsne");
+            var addRow = new StackPanel();
+            addRow.Children.Add(UI.HStack(8, UI.Text(L.T("Nosaukums"), 12, "Dim"), nName, UI.Text(L.T("Saīsne"), 12, "Dim"), nKey));
+            var r2 = UI.HStack(8, UI.Text(L.T("Adrese"), 12, "Dim"), nUrl, UI.Button(L.T("Pievienot"), () =>
+            {
+                var url = nUrl.Text.Trim(); var name = nName.Text.Trim();
+                if (name.Length == 0 || !Uri.TryCreate(url.Replace("%s", "x"), UriKind.Absolute, out var u) || (u.Scheme != "https" && u.Scheme != "http"))
+                { MessageBox.Show(win, L.T("Ieraksti nosaukumu un adresi, piem. https://example.com/search?q=%s"), "Brauzer"); return; }
+                if (!url.Contains("%s")) url += "%s";
+                S.CustomEngines.Add(new SearchEngine { Name = name, Url = url, Keyword = nKey.Text.Trim() }); S.Save(); Refresh();
+            }, glyph: "\uE710"));
+            r2.Margin = new Thickness(0, 6, 0, 0);
+            addRow.Children.Add(r2);
+            Add(se, L.T("Pievienot meklētāju"), L.T("Atver meklētāja lapu, meklē «test» un iekopē adresi, aizstājot test ar %s"), addRow);
+        }
 
         // --- Sākums ---
         var st = Sec("startup", L.T("Palaižot"), "");
@@ -208,24 +239,16 @@ public class SettingsPage : Grid, IDisposable
         Add(pr, L.T("Uznirstošo logu aizvērējs"), L.T("Aizver logus, kas aizsedz lapu"), UI.Switch(S.ExtOn("popups", false), v => Extensions.Set("popups", false, v)));
         Add(pr, L.T("Notīrīt pārlūkošanas datus"), L.T("Dzēš sīkdatnes, kešatmiņu un vietņu datus parastajā režīmā (vēsture, grāmatzīmes un paroles paliek)"),
             UI.Button(L.T("Notīrīt…"), ClearData));
-        Add(pr, L.T("Paslēptie elementi"), S.HideRules.Count == 0
+        Add(pr, L.T("Bloķētie elementi"), S.HideRules.Count == 0
                 ? L.T("Lapā: izvēlne vai labais klikšķis → «Bloķēt elementu»")
-                : L.T("Vietnes ar paslēptiem elementiem: {0}", S.HideRules.Count), null);
-        foreach (var (host, rules) in S.HideRules.OrderBy(k => k.Key).ToList())
-        {
-            Add(pr, "   " + host, L.T("Paslēpti: {0}", rules.Count(r => r != MainWindow.UnlockScroll)),
-                UI.Button(L.T("Dzēst visus"), async () => { await MainWindow.UnhideAsync(host, null, null); Refresh(); }));
-            foreach (var sel in rules.Where(r => r != MainWindow.UnlockScroll).ToList())
-                Add(pr, "        " + (sel.Length > 70 ? sel[..70] + "…" : sel), "",
-                    UI.Button(L.T("Rādīt"), async () => { await MainWindow.UnhideAsync(host, sel, null); Refresh(); }));
-        }
+                : L.T("Vietnes ar paslēptiem elementiem: {0}", S.HideRules.Count), UI.Button(L.T("Atvērt"), () => Show("blocked")));
 
         // --- Paroles ---
         var pw = Sec("passwords", L.T("Paroles"), "");
         Add(pw, L.T("Piedāvāt saglabāt paroles"), L.T("Pēc pieteikšanās jautā, vai saglabāt paroli. Paroles šifrē Windows (DPAPI)."),
             UI.Switch(S.SavePasswords, v => { S.SavePasswords = v; S.Save(); }));
         int count = 0; try { count = Store.AllPasswords().Count; } catch { }
-        Add(pw, L.T("Saglabātās paroles"), L.T("Saglabātas: {0}", count), UI.Button(L.T("Rādīt"), () => win.ShowPanel("passwords")));
+        Add(pw, L.T("Saglabātās paroles"), L.T("Saglabātas: {0}", count), UI.Button(L.T("Atvērt"), () => Show("passwords")));
         Add(pw, L.T("Importēt paroles no CSV"), L.T("Opera, Edge un Brave paroles var importēt tieši (Importēt no citiem pārlūkiem). Chrome un Firefox – vispirms tur eksportē paroles CSV failā."),
             UI.Button(L.T("Izvēlēties failu…"), () => win.ImportPasswordsCsv(Refresh)));
 
@@ -396,10 +419,16 @@ public class SettingsPage : Grid, IDisposable
     //  Paplašinājumi
     // ================================================================
 
+    int extTab = -1;
+
     UIElement BuildExtensions()
     {
         var list = new StackPanel();
-        foreach (var x in Extensions.All(false))
+        var allExt = Extensions.All(false);
+        var nInst = allExt.Count(x => !x.BuiltIn);
+        if (extTab < 0) extTab = nInst > 0 ? 0 : 1;
+        if (nInst == 0) extTab = 1;
+        foreach (var x in allExt.Where(x => x.BuiltIn == (extTab == 1)))
         {
             var g = new Grid { Margin = new Thickness(16, 14, 16, 14) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -427,6 +456,20 @@ public class SettingsPage : Grid, IDisposable
             modes.Children.Add(inc);
             info.Children.Add(modes);
             Grid.SetColumn(info, 1); g.Children.Add(info);
+            var acts = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
+            Grid.SetColumn(acts, 2); g.Children.Add(acts);
+            if (x.Pinnable)
+            {
+                var pin = UI.Button(x.Pinned ? L.T("Atspraust") : L.T("Piespraust"), () =>
+                {
+                    if (!S.PinnedExts.Remove(x.Id)) S.PinnedExts.Add(x.Id);
+                    S.Save();
+                    foreach (var w in App.Windows) w.RefreshPinnedExts();
+                    Refresh();
+                }, glyph: x.PinGlyph);
+                pin.Margin = new Thickness(0, 0, 8, 0);
+                acts.Children.Add(pin);
+            }
             if (x.Removable)
             {
                 var rm = UI.Button(L.T("Noņemt"), async () =>
@@ -434,8 +477,7 @@ public class SettingsPage : Grid, IDisposable
                     if (MessageBox.Show(win, L.T("Noņemt paplašinājumu «{0}»?", x.Name), "Brauzer", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
                     { await Extensions.RemoveAsync(x.Id); Refresh(); }
                 }, glyph: "");
-                rm.VerticalAlignment = VerticalAlignment.Top;
-                Grid.SetColumn(rm, 2); g.Children.Add(rm);
+                acts.Children.Add(rm);
             }
             list.Children.Add(g);
             var sep = new Border { Height = 1, Margin = new Thickness(16, 0, 16, 0) };
@@ -448,6 +490,13 @@ public class SettingsPage : Grid, IDisposable
         var note = UI.Text(L.T("Var pievienot Chrome paplašinājumus (.crx, .zip vai mape ar manifest.json). Tie darbojas lapās, bet to rīkjoslas pogas un uznirstošie logi WebView2 vēl netiek atbalstīti."),
             12, "Dim", wrap: true, margin: new Thickness(4, 0, 0, 30));
         var content = new StackPanel();
+        if (nInst > 0)
+        {
+            var chips = UI.Chips(new[] { L.T("Instalētie") + " (" + nInst + ")", L.T("Iebūvētie") }, extTab, i => { extTab = i; Refresh(); });
+            chips.Margin = new Thickness(0, 0, 0, 12);
+            content.Children.Add(chips);
+        }
+        if (list.Children.Count == 0) list.Children.Add(UI.Text(L.T("Nav neviena"), 13, "Dim", margin: new Thickness(16)));
         content.Children.Add(card);
         content.Children.Add(note);
         return Page(Header(L.T("Paplašinājumi"), L.T("Ieslēdz vai izslēdz katru paplašinājumu atsevišķi parastajā un inkognito režīmā."),
