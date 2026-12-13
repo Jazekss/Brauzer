@@ -9,7 +9,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>Brauzer</AssemblyName>
     <RootNamespace>Brauzer</RootNamespace>
-    <Version>0.2.9</Version>
+    <Version>0.2.10</Version>
     <Product>Brauzer</Product>
     <Company>JKapps</Company>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

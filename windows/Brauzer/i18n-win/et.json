@@ -606,5 +606,10 @@
   "Pievienot šo telefonu sinhronizācijai? Grāmatzīmes, paroles un paslēptie elementi tiks apvienoti ar pārējām ierīcēm.": "Lisada see telefon sünkroonimisse? Järjehoidjad, paroolid ja peidetud elemendid ühendatakse teiste seadmetega.",
   "Telefonā: Brauzer izvēlne → Iestatījumi → Sinhronizācija → Skenēt QR. Kods dod pilnu piekļuvi tavām parolēm – nerādi to citiem.": "Telefonis: Brauzeri menüü → Seaded → Sünkroonimine → Skanni QR. Kood annab täieliku juurdepääsu su paroolidele – ära näita seda teistele.",
   "Nosūtīt attēlu uz Note+": "Saada pilt Note+-i",
-  "Sūta uz Note+…": "Saadan Note+-i…"
+  "Sūta uz Note+…": "Saadan Note+-i…",
+  "šī ierīce": "see seade",
+  "redzēta {0}": "nähtud {0}",
+  "cilnes: {0}": "vahelehti: {0}",
+  "Ierīces ({0})": "Seadmed ({0})",
+  "Ierīce parādās pēc pirmās sinhronizācijas": "Seade ilmub pärast esimest sünkroonimist"
 }

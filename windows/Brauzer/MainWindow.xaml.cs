@@ -391,7 +391,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     /// <summary>Grupas nosaukuma "čipa" platums (lai aprēķinātu ciļņu platumu)</summary>
     double ChipWidth(TabGroup g)
     {
-        var ft = new FormattedText(g.Label, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
+        var ft = new FormattedText(g.Label ?? "", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
             new Typeface(FontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), 11, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
         return Math.Max(18, Math.Min(120, ft.Width) + 14) + 9;
     }

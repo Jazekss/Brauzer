@@ -94,7 +94,7 @@ private fun BrowserActivity.showQr(t: Tab, base: String, frag: String, fromSel: 
 
 /** Skenē QR ar Google Play pakalpojumu skeneri (nevajag kameras atļauju – attēls Brauzer nesasniedz). */
 fun BrowserActivity.scanQr() {
-    val opts = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
+    val opts = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
     GmsBarcodeScanning.getClient(this, opts).startScan()
         .addOnSuccessListener { openScanned(it.rawValue ?: "") }
         .addOnFailureListener { toast(tr("Skeneris nav pieejams: {0}", it.message ?: "")) }

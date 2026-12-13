@@ -44,17 +44,13 @@ public partial class MainWindow
             }
             else if (imgSrc != null)
             {
-                var src = imgSrc;
+                // attēls (+ saite, ja tas ir saitē) – vienā ierakstā
+                var src = imgSrc; var link = tg.HasLinkUri ? tg.LinkUri : page;
                 send.Add(Cmd(L.T("Nosūtīt attēlu uz Note+"), async () =>
                 {
-                    try { await Inbox.SendNoteAsync(title, new[] { (true, src) }, page, page); Toast(L.T("Pievienots lietotnē {0}", "Note+")); }
+                    try { await Inbox.SendNoteAsync(title, new[] { (true, src) }, link, page, u => FromPageAsync(cw, u)); Toast(L.T("Pievienots lietotnē {0}", "Note+")); }
                     catch (Exception ex) { App.Log(ex); Toast(L.T("Neizdevās nosūtīt: {0}", ex.Message)); }
                 }));
-                if (tg.HasLinkUri)
-                {
-                    var link = tg.LinkUri; var lt = tg.HasLinkText && tg.LinkText.Trim().Length > 0 ? tg.LinkText : link;
-                    send.Add(Cmd(L.T("Nosūtīt saiti uz Note+"), () => SendNote(lt, link, link)));
-                }
             }
             else if (tg.HasLinkUri)
             {
@@ -69,7 +65,7 @@ public partial class MainWindow
             var src = imgSrc;
             send.Add(Cmd(L.T("Nosūtīt attēlu uz AniSprite"), async () =>
             {
-                try { await Inbox.SendImageAsync(Inbox.AniSprite, src, page, title); Toast(L.T("Attēls nosūtīts uz {0}", "AniSprite")); }
+                try { await Inbox.SendImageAsync(Inbox.AniSprite, src, page, title, u => FromPageAsync(cw, u)); Toast(L.T("Attēls nosūtīts uz {0}", "AniSprite")); }
                 catch (Exception ex) { App.Log(ex); Toast(L.T("Neizdevās nosūtīt: {0}", ex.Message)); }
             }));
         }
@@ -90,6 +86,25 @@ public partial class MainWindow
         items.Add(Cmd(L.T("Kopīgot ar QR kodu"), () => { if (cur == t) ShareQr(t); }));
         items.Add(Cmd(L.T("Izstrādātāja rīki"), () => { if (cur == t) _ = ToggleDevBoxAsync(t); }));
         if (inspect != null) { Sep(); items.Add(inspect); }
+    }
+
+    /// <summary>Attēls no lapas kešatmiņas (DevTools Page.getResourceContent) – arī ja vietne bloķē tiešu lejupielādi</summary>
+    static async Task<(byte[], string)?> FromPageAsync(CoreWebView2 cw, string url)
+    {
+        try
+        {
+            using var tree = System.Text.Json.JsonDocument.Parse(await cw.CallDevToolsProtocolMethodAsync("Page.getResourceTree", "{}"));
+            var frame = tree.RootElement.GetProperty("frameTree").GetProperty("frame").GetProperty("id").GetString();
+            var arg = System.Text.Json.JsonSerializer.Serialize(new { frameId = frame, url });
+            using var r = System.Text.Json.JsonDocument.Parse(await cw.CallDevToolsProtocolMethodAsync("Page.getResourceContent", arg));
+            var content = r.RootElement.GetProperty("content").GetString() ?? "";
+            var bytes = r.RootElement.GetProperty("base64Encoded").GetBoolean() ? Convert.FromBase64String(content) : System.Text.Encoding.UTF8.GetBytes(content);
+            if (bytes.Length < 16) return null;
+            string ext = bytes[0] == 0x89 && bytes[1] == 0x50 ? "png" : bytes[0] == 0xFF && bytes[1] == 0xD8 ? "jpg" : bytes[0] == 'G' && bytes[1] == 'I' ? "gif"
+                : bytes[8] == 'W' && bytes[9] == 'E' ? "webp" : content.TrimStart().StartsWith("<svg") || content.Contains("<svg") ? "svg" : "png";
+            return (bytes, ext);
+        }
+        catch (Exception ex) { App.Log(ex); return null; }
     }
 
     async void SendToPhone(string app, string title, string text, string url)
@@ -115,7 +130,7 @@ flush();return out.some(b=>b[0]===1)?out:null;})()";
             if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array) { SendNote(title, plain, page); return; }
             var blocks = doc.RootElement.EnumerateArray().Select(b => (b[0].GetInt32() == 1, b[1].GetString() ?? "")).ToList();
             Toast(L.T("Sūta uz Note+…"));
-            await Inbox.SendNoteAsync(title, blocks, page, page);
+            await Inbox.SendNoteAsync(title, blocks, page, page, u => FromPageAsync(t.Web.CoreWebView2!, u));
             Toast(L.T("Pievienots lietotnē {0}", "Note+"));
         }
         catch (Exception ex) { App.Log(ex); SendNote(title, plain, page); }

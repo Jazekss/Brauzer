@@ -77,11 +77,11 @@ return {f:''};
             try { Clipboard.SetText(Url(place)); Toast(L.T("Saite nokopēta")); } catch { }
     }
 
-    internal static BitmapSource Qr(string text)
+    internal static BitmapSource Qr(string text, bool quiet = false)
     {
         using var gen = new QRCodeGenerator();
-        using var data = gen.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);
-        var png = new PngByteQRCode(data).GetGraphic(8, new byte[] { 0, 0, 0, 255 }, new byte[] { 255, 255, 255, 255 }, drawQuietZones: false);
+        using var data = gen.CreateQrCode(text, quiet ? QRCodeGenerator.ECCLevel.L : QRCodeGenerator.ECCLevel.M);
+        var png = new PngByteQRCode(data).GetGraphic(8, new byte[] { 0, 0, 0, 255 }, new byte[] { 255, 255, 255, 255 }, drawQuietZones: quiet);
         var bi = new BitmapImage();
         bi.BeginInit(); bi.StreamSource = new System.IO.MemoryStream(png); bi.CacheOption = BitmapCacheOption.OnLoad; bi.EndInit();
         bi.Freeze();

@@ -606,5 +606,10 @@
   "Pievienot šo telefonu sinhronizācijai? Grāmatzīmes, paroles un paslēptie elementi tiks apvienoti ar pārējām ierīcēm.": "Dodać ten telefon do synchronizacji? Zakładki, hasła i ukryte elementy zostaną połączone z innymi urządzeniami.",
   "Telefonā: Brauzer izvēlne → Iestatījumi → Sinhronizācija → Skenēt QR. Kods dod pilnu piekļuvi tavām parolēm – nerādi to citiem.": "Na telefonie: menu Brauzer → Ustawienia → Synchronizacja → Skanuj QR. Kod daje pełny dostęp do Twoich haseł – nie pokazuj go innym.",
   "Nosūtīt attēlu uz Note+": "Wyślij obraz do Note+",
-  "Sūta uz Note+…": "Wysyłanie do Note+…"
+  "Sūta uz Note+…": "Wysyłanie do Note+…",
+  "šī ierīce": "to urządzenie",
+  "redzēta {0}": "widziane {0}",
+  "cilnes: {0}": "karty: {0}",
+  "Ierīces ({0})": "Urządzenia ({0})",
+  "Ierīce parādās pēc pirmās sinhronizācijas": "Urządzenie pojawia się po pierwszej synchronizacji"
 }

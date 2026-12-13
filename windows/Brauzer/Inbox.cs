@@ -61,7 +61,7 @@ public static class Inbox
     /// Piezīme ar tekstu un attēliem tādā secībā kā lapā (blocks: img=true → attēla adrese). Attēli tiek lejupielādēti un
     /// ielikti kā data: (Note+ strādā bez interneta). Lauks html ir tīrs – tikai p, br un img.
     /// </summary>
-    public static async Task SendNoteAsync(string title, IEnumerable<(bool Img, string Val)> blocks, string url, string pageUrl)
+    public static async Task SendNoteAsync(string title, IEnumerable<(bool Img, string Val)> blocks, string url, string pageUrl, Func<string, Task<(byte[], string)?>>? fromPage = null)
     {
         var html = new System.Text.StringBuilder(); var text = new System.Text.StringBuilder(); int imgs = 0;
         foreach (var (img, val) in blocks)
@@ -71,7 +71,7 @@ public static class Inbox
                 if (imgs >= 20) continue;
                 try
                 {
-                    var (b, ext) = await FetchImageAsync(val, pageUrl);
+                    var (b, ext) = await FetchOrPageAsync(val, pageUrl, fromPage);
                     if (b.Length > 8_000_000) continue;
                     html.Append("<p><img src=\"data:").Append(Mime(ext)).Append(";base64,").Append(Convert.ToBase64String(b)).Append("\"></p>");
                     imgs++;
@@ -124,10 +124,21 @@ public static class Inbox
         return (bytes, ext);
     }
 
-    /// <summary>Lejupielādē attēlu (vai ņem data: saturu) un noliek inbox mapē</summary>
-    public static async Task SendImageAsync(string app, string imageUrl, string pageUrl, string title)
+    /// <summary>Lejupielāde; ja vietne to neļauj (403, sīkdatnes), – no lapas, kur attēls jau ir ielādēts</summary>
+    static async Task<(byte[], string)> FetchOrPageAsync(string imageUrl, string pageUrl, Func<string, Task<(byte[], string)?>>? fromPage)
     {
-        var (bytes, ext) = await FetchImageAsync(imageUrl, pageUrl);
+        try { return await FetchImageAsync(imageUrl, pageUrl); }
+        catch when (fromPage != null)
+        {
+            if (await fromPage(imageUrl) is { } r) return r;
+            throw;
+        }
+    }
+
+    /// <summary>Lejupielādē attēlu (vai ņem data: saturu) un noliek inbox mapē</summary>
+    public static async Task SendImageAsync(string app, string imageUrl, string pageUrl, string title, Func<string, Task<(byte[], string)?>>? fromPage = null)
+    {
+        var (bytes, ext) = await FetchOrPageAsync(imageUrl, pageUrl, fromPage);
         var id = NewId();
         var dir = Path.Combine(AppDir(app), "inbox");
         Directory.CreateDirectory(dir);

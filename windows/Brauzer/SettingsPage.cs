@@ -120,7 +120,27 @@ public partial class SettingsPage : Grid, IDisposable
         }
     }
 
-    public void Refresh() => Show(Top);
+    /// <summary>Pārzīmē lapu, bet paliek tajā pašā ritinājuma vietā (piem., pēc "Sinhronizēt tagad")</summary>
+    public void Refresh()
+    {
+        var offs = Scrolls(body).Select(x => x.VerticalOffset).ToList();
+        Show(Top);
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, () =>
+        {
+            var now = Scrolls(body).ToList();
+            for (int i = 0; i < Math.Min(now.Count, offs.Count); i++) now[i].ScrollToVerticalOffset(offs[i]);
+        });
+    }
+
+    static IEnumerable<ScrollViewer> Scrolls(DependencyObject d)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++)
+        {
+            var c = VisualTreeHelper.GetChild(d, i);
+            if (c is ScrollViewer sv) yield return sv;
+            foreach (var x in Scrolls(c)) yield return x;
+        }
+    }
 
     public void Dispose() { }
 
@@ -263,7 +283,25 @@ public partial class SettingsPage : Grid, IDisposable
             var last = Sync.LastSync > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(Sync.LastSync).LocalDateTime.ToString("dd.MM. HH:mm") : "—";
             Add(sy, L.T("Sinhronizācija ieslēgta"), L.T("Pēdējo reizi: {0}", last) + (Sync.LastError.Length > 0 ? "  ·  ⚠ " + Sync.LastError : "") + "\n" + Sync.Endpoint,
                 UI.Button(L.T("Sinhronizēt tagad"), async () => { var e = await Sync.NowAsync(); win.Toast(e == null ? L.T("Sinhronizēts") : L.T("Neizdevās: {0}", e)); Refresh(); }, glyph: "\uE895"));
-            var qr = new Image { Width = 180, Height = 180, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0) };
+            // ierīces: šī + tās, kas sūtījušas savas cilnes (katra ierīce to dara vismaz reizi stundā)
+            var devs = new StackPanel();
+            void Dev(string glyph, string text)
+            {
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) };
+                var g = UI.Text(glyph, 14, "Text", margin: new Thickness(0, 1, 8, 0));
+                g.FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"); g.VerticalAlignment = VerticalAlignment.Center;
+                row.Children.Add(g);
+                row.Children.Add(UI.Text(text, 13, "Text"));
+                devs.Children.Add(row);
+            }
+            Dev("\uE7F8", Sync.DeviceName + "  ·  " + L.T("šī ierīce"));
+            foreach (var d in Sync.OtherTabs.OrderByDescending(x => x.Time))
+            {
+                var when = d.Time > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(d.Time).LocalDateTime.ToString("dd.MM. HH:mm") : "—";
+                Dev(d.Platform == "android" ? "\uE8EA" : "\uE7F8", d.Name + "  ·  " + L.T("redzēta {0}", when) + "  ·  " + L.T("cilnes: {0}", d.Tabs.Count));
+            }
+            Add(sy, L.T("Ierīces ({0})", Sync.OtherTabs.Count + 1), L.T("Ierīce parādās pēc pirmās sinhronizācijas"), devs);
+            var qr = new Image { Width = 280, Height = 280, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0) };
             RenderOptions.SetBitmapScalingMode(qr, BitmapScalingMode.NearestNeighbor);
             var pair = new StackPanel();
             pair.Children.Add(UI.HStack(8,
@@ -271,7 +309,7 @@ public partial class SettingsPage : Grid, IDisposable
                 {
                     if (qr.Visibility == Visibility.Visible) { qr.Visibility = Visibility.Collapsed; return; }
                     if (!await Verify.UserAsync(win, L.T("Apstiprini, ka tas esi tu, lai pievienotu jaunu ierīci"))) return;
-                    qr.Source = MainWindow.Qr(Sync.PairCode()); qr.Visibility = Visibility.Visible;
+                    qr.Source = MainWindow.Qr(Sync.PairCode(), quiet: true); qr.Visibility = Visibility.Visible;
                 }, glyph: "\uED14"),
                 UI.Button(L.T("Kopēt kodu"), async () =>
                 {
