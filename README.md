@@ -16,6 +16,10 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Windows 0.2.20**
+- **Downloaded extensions**: when you download a `.zip`/`.crx` extension, Brauzer offers to add it (and the downloads list has «Add as extension»). Extensions from other sites get a clear warning; an existing one is replaced, not duplicated.
+- New install panel in Brauzer's own style, opening at the extensions button: icon, name, version, description and source – also for the extension store.
+
 **Windows 0.2.19**
 - **Extension store**: [jkdizains.lv/apps/brauzer/extensions](https://jkdizains.lv/apps/brauzer/extensions/) – install with one click (Brauzer always asks first and checks the file's SHA-256). First tools: JSON Viewer, Color Picker, Font Inspector, Page Storage (cookies/localStorage), Form Filler. They work only on your computer.
 - **YouTube download button** next to Like/Dislike (built-in extension, can be switched off): it lights up and pulses when the video can be downloaded; if YouTube blocks it, a download service opens instead. **MP3** option for music (with artist/title tag).

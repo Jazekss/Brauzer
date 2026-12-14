@@ -11,6 +11,10 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 
 ## Jaunumi
 
+**Windows 0.2.20**
+- **Lejupielādēti paplašinājumi**: lejupielādējot `.zip`/`.crx` paplašinājumu, Brauzer piedāvā to pievienot (lejupielāžu sarakstā ir «Pievienot kā paplašinājumu»). Paplašinājumiem no citām vietnēm – skaidrs brīdinājums; esošais tiek aizstāts, nevis dublēts.
+- Jauns pievienošanas panelis Brauzer stilā pie paplašinājumu pogas: ikona, nosaukums, versija, apraksts un avots – arī paplašinājumu veikalam.
+
 **Windows 0.2.19**
 - **Paplašinājumu veikals**: [jkdizains.lv/apps/brauzer/extensions](https://jkdizains.lv/apps/brauzer/extensions/) – uzstādīšana ar vienu klikšķi (Brauzer vienmēr vispirms pajautā un pārbauda faila SHA-256). Pirmie rīki: JSON skatītājs, krāsu pipete, fontu noteicējs, lapas krātuve (sīkdatnes/localStorage), formu aizpildītājs. Darbojas tikai tavā datorā.
 - **YouTube lejupielādes poga** pie Patīk/Nepatīk (iebūvēts paplašinājums, var izslēgt): iekrāsojas un pulsē, kad video var lejupielādēt; ja YouTube bloķē, atveras lejupielādes serviss. **MP3** mūzikai (ar izpildītāja/nosaukuma tagu).
