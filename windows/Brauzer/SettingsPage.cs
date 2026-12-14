@@ -1033,7 +1033,7 @@ public partial class SettingsPage : Grid, IDisposable
         else
         {
             var b = (Bookmark)e;
-            icon = BrowserTab.ToImage(b.Icon) is { } img ? new Image { Source = img, Width = 18, Height = 18 } : UI.Icon("", 16, "Dim");
+            icon = win.BookmarkIcon(b, 20);
             name = b.Name;
             sub = b.Title.Length == 0 && b.Orig.Length > 0 ? L.T("Joslā tikai ikona") + " · " + b.Url : b.Url;
         }
@@ -1157,6 +1157,7 @@ public partial class SettingsPage : Grid, IDisposable
         if (!win.SecretMode) MainWindow.MI(m, L.T("Atvērt inkognito cilnē"), "", () => win.OpenTab(b.Url, incognito: true));
         MainWindow.MI(m, L.T("Kopēt saiti"), "", () => { try { Clipboard.SetText(b.Url); } catch { } });
         MainWindow.Sep(m);
+        MainWindow.BookmarkIconItems(m, win, b, reload);
         MainWindow.MI(m, L.T("Pārdēvēt"), "", () => { var n = win.Prompt(L.T("Nosaukums"), b.Title, L.T("Atstāj tukšu – joslā būs tikai ikona, sākotnējais nosaukums saglabāsies")); if (n != null) { Store.RenameBookmark(b.Url, n); reload(); MainWindow.SettingsChanged(); } });
         var mv = MainWindow.Sub(m, L.T("Pārvietot uz"), "");
         MainWindow.MI(mv, L.T("Visas grāmatzīmes"), "", () => { Store.MoveBookmark(b.Url, 0); reload(); MainWindow.SettingsChanged(); }, b.Folder != 0);

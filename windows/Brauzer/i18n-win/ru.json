@@ -702,5 +702,8 @@
   "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "В этой Windows нет кодировщика MP3 – выберите «Только аудио (M4A)»",
   "Ikonas (iekšējās lapas, ķeksīši izvēlnēs)": "Значки (внутренние страницы, галочки в меню)",
   "Grāmatzīmes atvērt jaunā cilnē": "Открывать закладки в новой вкладке",
-  "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Щелчок по закладке открывает её в новой вкладке, а не в текущей. Щелчок колёсиком всегда открывает в новой фоновой вкладке."
+  "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Щелчок по закладке открывает её в новой вкладке, а не в текущей. Щелчок колёсиком всегда открывает в новой фоновой вкладке.",
+  "Ikona…": "Значок…",
+  "Vietnes ikona": "Значок сайта",
+  "Grāmatzīmes ikona": "Значок закладки"
 }

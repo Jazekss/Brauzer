@@ -10,11 +10,11 @@ namespace Brauzer;
 public static class IconPicker
 {
     /// <summary>Atgriež "svg:&lt;id&gt;" vai null (atcelts)</summary>
-    public static string? Show(Window owner, string current)
+    public static string? Show(Window owner, string current, string? title = null)
     {
         var w = new Window
         {
-            Title = L.T("Mapes ikona"), Width = 560, Height = 600, Owner = owner, ResizeMode = ResizeMode.NoResize,
+            Title = title ?? L.T("Mapes ikona"), Width = 560, Height = 600, Owner = owner, ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, WindowStyle = WindowStyle.None,
             AllowsTransparency = true, Background = Brushes.Transparent, FontFamily = owner.FontFamily, FontSize = 13,
         };
@@ -30,7 +30,7 @@ public static class IconPicker
         var mine = new WrapPanel();
         Action FillMine = () => { };
         var head = new StackPanel();
-        head.Children.Add(UI.Text(L.T("Mapes ikona"), 15, "Text", FontWeights.SemiBold, margin: new Thickness(0, 0, 0, 10)));
+        head.Children.Add(UI.Text(title ?? L.T("Mapes ikona"), 15, "Text", FontWeights.SemiBold, margin: new Thickness(0, 0, 0, 10)));
         var status = UI.Text("", 12, "Dim", wrap: true, margin: new Thickness(0, 6, 0, 0));
         DockPanel.SetDock(head, Dock.Top);
         root.Children.Add(head);

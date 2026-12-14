@@ -7,7 +7,7 @@ using Microsoft.Data.Sqlite;
 namespace Brauzer;
 
 public record HistoryItem(string Url, string Title, long Last, int Visits);
-public record Bookmark(string Url, string Title, long Ts, long Folder = 0, double Pos = 0, byte[]? Icon = null, string Orig = "")
+public record Bookmark(string Url, string Title, long Ts, long Folder = 0, double Pos = 0, byte[]? Icon = null, string Orig = "", string Glyph = "")
 {
     /// <summary>Rādāmais nosaukums: pārdēvētais, ja tukšs – sākotnējais (piem. importētais), citādi adrese</summary>
     public string Name => Title.Length > 0 ? Title : Orig.Length > 0 ? Orig : Url;
@@ -55,6 +55,7 @@ public static class Store
             if (!cols.Contains("pos")) Exec("ALTER TABLE bookmarks ADD COLUMN pos REAL DEFAULT 0");
             if (!cols.Contains("icon")) Exec("ALTER TABLE bookmarks ADD COLUMN icon BLOB");
             if (!cols.Contains("orig")) Exec("ALTER TABLE bookmarks ADD COLUMN orig TEXT DEFAULT ''");
+            if (!cols.Contains("glyph")) Exec("ALTER TABLE bookmarks ADD COLUMN glyph TEXT DEFAULT ''"); // sava ikona (svg:<id>), tukšs – vietnes ikona
             if (!Query("PRAGMA table_info(folders)", r => r.GetString(1)).Contains("orig")) Exec("ALTER TABLE folders ADD COLUMN orig TEXT DEFAULT ''");
             Exec("CREATE TABLE IF NOT EXISTS import_map(imp TEXT, guid TEXT, kind TEXT, local TEXT, title TEXT, PRIMARY KEY(imp, guid))");
             Exec("DELETE FROM history WHERE last < $t", ("$t", Now() - HistoryDays * 86400_000L));
@@ -261,8 +262,8 @@ public static class Store
         Query("SELECT 1 FROM bookmarks WHERE url = $u", r => 1, ("$u", url)).Count > 0;
 
     static Bookmark MapBm(SqliteDataReader r) => new(r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt64(2),
-        r.IsDBNull(3) ? 0 : r.GetInt64(3), r.IsDBNull(4) ? 0 : r.GetDouble(4), r.IsDBNull(5) ? null : (byte[])r[5], r.IsDBNull(6) ? "" : r.GetString(6));
-    const string BmCols = "url, title, ts, folder, pos, icon, orig";
+        r.IsDBNull(3) ? 0 : r.GetInt64(3), r.IsDBNull(4) ? 0 : r.GetDouble(4), r.IsDBNull(5) ? null : (byte[])r[5], r.IsDBNull(6) ? "" : r.GetString(6), r.IsDBNull(7) ? "" : r.GetString(7));
+    const string BmCols = "url, title, ts, folder, pos, icon, orig, glyph";
 
     public static void AddBookmark(string url, string title, byte[]? icon = null, long folder = 0)
     {
@@ -270,6 +271,9 @@ public static class Store
         Exec("INSERT OR REPLACE INTO bookmarks(url, title, ts, folder, pos, icon, orig) VALUES($u, $t, $n, $f, $p, $i, $t)",
             ("$u", url), ("$t", title), ("$n", Now()), ("$f", folder), ("$p", pos), ("$i", icon));
     }
+
+    /// <summary>Sava ikona grāmatzīmei ("svg:&lt;id&gt;"); tukšs – atkal vietnes ikona</summary>
+    public static void SetBookmarkGlyph(string url, string glyph) => Exec("UPDATE bookmarks SET glyph = $g WHERE url = $u", ("$u", url), ("$g", glyph));
 
     public static void SetBookmarkIcon(string url, byte[] icon) => Exec("UPDATE bookmarks SET icon = $i WHERE url = $u", ("$u", url), ("$i", icon));
 

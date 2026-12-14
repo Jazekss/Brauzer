@@ -702,5 +702,8 @@
   "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "This Windows has no MP3 encoder – choose «Audio only (M4A)»",
   "Ikonas (iekšējās lapas, ķeksīši izvēlnēs)": "Icons (internal pages, menu ticks)",
   "Grāmatzīmes atvērt jaunā cilnē": "Open bookmarks in a new tab",
-  "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Clicking a bookmark opens it in a new tab instead of the current one. A middle-click always opens it in a new background tab."
+  "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Clicking a bookmark opens it in a new tab instead of the current one. A middle-click always opens it in a new background tab.",
+  "Ikona…": "Icon…",
+  "Vietnes ikona": "Site icon",
+  "Grāmatzīmes ikona": "Bookmark icon"
 }

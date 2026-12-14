@@ -44,9 +44,7 @@ public partial class MainWindow
         else
         {
             var b = (Bookmark)e;
-            sp.Children.Add(BrowserTab.ToImage(b.Icon ?? BmFavicons.Cached(b.Url)) is { } img
-                ? BmImage(img, 18)
-                : UI.Icon("", 16, "Text"));
+            sp.Children.Add(BookmarkIcon(b, 18));
             name = b.Title.Length > 0 ? b.Title : b.Orig.Length > 0 ? "" : b.Url; // nosaukums izdzēsts – tikai ikona
             tip = b.Name + "\n" + b.Url;
         }
@@ -90,6 +88,7 @@ public partial class MainWindow
                 {
                     MI(m, L.T("Atvērt jaunā cilnē"), "", () => OpenTab(bm.Url));
                     if (!SecretMode) MI(m, L.T("Atvērt inkognito cilnē"), "", () => OpenTab(bm.Url, incognito: true));
+                    BookmarkIconItems(m, this, bm);
                     MI(m, L.T("Pārdēvēt"), "", () => { var n = Prompt(L.T("Nosaukums"), bm.Title, L.T("Atstāj tukšu – joslā būs tikai ikona, sākotnējais nosaukums saglabāsies")); if (n != null) { Store.RenameBookmark(bm.Url, n); SettingsChanged(); } });
                     MI(m, L.T("Dzēst"), "", () => { Store.DeleteBookmark(bm.Url); SettingsChanged(); });
                 }
@@ -224,7 +223,7 @@ public partial class MainWindow
     /// <summary>Grāmatzīme izvēlnē: ikona (asa, nedaudz lielāka), adrese uzbraucot, ripulīša klikšķis – fona cilnē</summary>
     internal void BookmarkItem(MenuItem mi, Bookmark b)
     {
-        if (BrowserTab.ToImage(b.Icon ?? BmFavicons.Cached(b.Url)) is { } img) mi.Icon = BmImage(img, 18);
+        mi.Icon = BookmarkIcon(b, 18);
         mi.ToolTip = b.Url;
         mi.PreviewMouseUp += (_, ev) =>
         {
@@ -234,6 +233,24 @@ public partial class MainWindow
             for (DependencyObject? p = mi; p != null; p = p is FrameworkElement fe ? fe.Parent ?? VisualTreeHelper.GetParent(p) : VisualTreeHelper.GetParent(p))
                 if (p is ContextMenu cm) { cm.IsOpen = false; break; }
         };
+    }
+
+    /// <summary>Grāmatzīmes ikona: sava (SVG), vietnes ikona vai, ja tādas nav, globuss</summary>
+    internal FrameworkElement BookmarkIcon(Bookmark b, double size)
+    {
+        if (b.Glyph.Length > 0) return BmIcons.Element(b.Glyph, size - 2, "Text");
+        if (BrowserTab.ToImage(b.Icon ?? BmFavicons.Cached(b.Url)) is { } img) return BmImage(img, size);
+        return UI.Icon("\uE774", size - 2, "Text");
+    }
+
+    /// <summary>Izvēlnē: "Ikona…" (sava SVG vai simpleicons.org) un "Vietnes ikona" (atiestatīt)</summary>
+    internal static void BookmarkIconItems(ItemsControl m, Window owner, Bookmark b, Action? after = null)
+    {
+        MI(m, L.T("Ikona…"), "\uE8B9", () =>
+        {
+            if (IconPicker.Show(owner, b.Glyph, L.T("Grāmatzīmes ikona")) is { } g) { Store.SetBookmarkGlyph(b.Url, g); after?.Invoke(); SettingsChanged(); }
+        });
+        if (b.Glyph.Length > 0) MI(m, L.T("Vietnes ikona"), "\uE72C", () => { Store.SetBookmarkGlyph(b.Url, ""); after?.Invoke(); SettingsChanged(); });
     }
 
     /// <summary>Grāmatzīmes ikona: augstas kvalitātes mērogošana, pelēkā versija pēc iestatījuma</summary>
