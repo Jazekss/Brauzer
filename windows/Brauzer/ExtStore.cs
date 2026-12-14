@@ -111,6 +111,8 @@ public static class ExtStore
         try { err = await Extensions.InstallAsync(tmp, key); }
         finally { try { File.Delete(tmp); } catch { } }
         if (err != null) return Fail(err);
+        // veikala rīki darbojas ar pogas klikšķi – jaunam uzreiz poga rīkjoslā (atspraust var paplašinājumu izvēlnē)
+        if (!update && !App.S.PinnedExts.Contains(key)) { App.S.PinnedExts.Add(key); App.S.Save(); foreach (var x in App.Windows) x.ExtensionsChanged(); }
         w.Toast(update ? L.T("Atjaunināts: {0}", name) : L.T("Uzstādīts: {0}", name));
         return new JsonObject { ["ok"] = true, ["installed"] = Installed() };
     }
