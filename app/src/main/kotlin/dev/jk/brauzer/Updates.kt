@@ -65,18 +65,23 @@ object Updates {
     private var scheduled = false
     private var pulse: ObjectAnimator? = null
 
+    /** Pašreizējā aktivitāte – pēc valodas/tēmas maiņas tā tiek izveidota no jauna, bet taimeris ir viens. */
+    private var activity: java.lang.ref.WeakReference<BrowserActivity>? = null
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+
     fun schedule(a: BrowserActivity) {
+        activity = java.lang.ref.WeakReference(a)
+        a.root.post { showDot(a) }
         if (scheduled) return
         scheduled = true
         val r = object : Runnable {
             override fun run() {
-                if (a.isDestroyed) return
-                if (a.prefs.updateCheck) check(a, manual = false)
-                a.root.postDelayed(this, INTERVAL)
+                val x = activity?.get()
+                if (x != null && !x.isDestroyed && x.prefs.updateCheck) check(x, manual = false)
+                handler.postDelayed(this, INTERVAL)
             }
         }
-        a.root.postDelayed(r, FIRST_DELAY)
-        showDot(a)
+        handler.postDelayed(r, FIRST_DELAY)
     }
 
     fun check(a: BrowserActivity, manual: Boolean) {
@@ -125,7 +130,7 @@ object Updates {
      * skipped – iepriekšējā paziņotā versija arī netika uzstādīta.
      */
     fun offer(a: BrowserActivity, ver: String, skipped: Boolean = false) {
-        bubble?.dismiss()
+        runCatching { bubble?.dismiss() }
         val p = a.pal
         val box = a.column().apply {
             background = rounded(p.bar, a.dp(14).toFloat(), 1, p.divider)
@@ -165,6 +170,8 @@ object Updates {
         if (available(a) != null) {
             dot.background = rounded(a.pal.accent, a.dp(5).toFloat())
             dot.visibility = View.VISIBLE
+            // pēc valodas/tēmas maiņas aktivitāte tiek izveidota no jauna – animācijai jābūt uz jaunā punkta
+            if (pulse?.target !== dot) { pulse?.cancel(); pulse = null }
             if (pulse == null) pulse = ObjectAnimator.ofFloat(dot, View.ALPHA, 1f, 0.25f).apply {
                 duration = 1400; repeatMode = ValueAnimator.REVERSE; repeatCount = ValueAnimator.INFINITE; start()
             }
