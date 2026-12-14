@@ -2,7 +2,7 @@
 
 # Brauzer
 
-Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izskatās. Android lietotne ir veidota uz sistēmas WebView (Kotlin), un APK ir mazāks par 1 MB; Windows lietotne izmanto WebView2 (C#/WPF) un ir viens pārnēsājams `.exe`. Bez konta un telemetrijas – sinhronizācija starp telefonu un datoru (pēc izvēles) ir šifrēta no ierīces līdz ierīcei.
+Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izskatās. Android lietotne ir veidota uz sistēmas WebView (Kotlin), un APK ir mazāks par 1 MB; Windows lietotne izmanto WebView2 (C#/WPF) un ir pieejama kā instalētājs vai viens pārnēsājams `.exe`. Bez konta un telemetrijas – sinhronizācija starp telefonu un datoru (pēc izvēles) ir šifrēta no ierīces līdz ierīcei.
 
 <p align="center">
   <img src="docs/screenshots/1_main.png" width="49%" alt="Brauzer datorā">
@@ -10,6 +10,10 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 </p>
 
 ## Jaunumi
+
+**Windows 0.2.18**
+- **Instalētājs**: `Brauzer_<versija>_windows-setup_<datums>.exe` uzstāda Brauzer mapē `Program Files\JKapps\Brauzer` ar saīsni izvēlnē Sākt (un, ja vēlies, uz darbvirsmas) un parastu atinstalēšanu; portatīvais `.exe` joprojām pieejams.
+- Instalētā versija atjauninās ar jauno instalētāju; Brauzer tagad ir sava programmas ikona.
 
 **Android 0.9.13 · Windows 0.2.17**
 - **Ukraiņu valoda** telefonā un datorā.

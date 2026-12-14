@@ -2,7 +2,7 @@
 
 # Brauzer
 
-A private browser for **Android and Windows** that does a little more than it shows. The Android app is built on the system WebView (Kotlin) and its APK is under 1 MB; the Windows app uses WebView2 (C#/WPF) and is a single portable `.exe`. No account, no telemetry – the optional sync between your phone and PC is end-to-end encrypted.
+A private browser for **Android and Windows** that does a little more than it shows. The Android app is built on the system WebView (Kotlin) and its APK is under 1 MB; the Windows app uses WebView2 (C#/WPF) and comes as an installer or a single portable `.exe`. No account, no telemetry – the optional sync between your phone and PC is end-to-end encrypted.
 
 > Latvian docs: [README.lv.md](README.lv.md)
 
@@ -15,6 +15,10 @@ A private browser for **Android and Windows** that does a little more than it sh
 </p>
 
 ## What's new
+
+**Windows 0.2.18**
+- **Installer**: `Brauzer_<version>_windows-setup_<date>.exe` installs Brauzer into `Program Files\JKapps\Brauzer` with a Start menu (and optional desktop) shortcut and a normal uninstall; the portable `.exe` is still available.
+- The installed version updates itself with the new installer; Brauzer now has its own program icon.
 
 **Android 0.9.13 · Windows 0.2.17**
 - **Ukrainian language** on phone and PC.
@@ -105,7 +109,7 @@ There is more than one room here. It has its own history, passwords and tabs. No
 See [extensions/README.md](extensions/README.md). An extension is a `.zip` with a `manifest.json` and content scripts. You install it from the device, and it shows its permissions before installing.
 
 ## Windows
-Download `Brauzer_<version>_windows_<date>.exe` from [Releases](https://github.com/Jazekss/Brauzer/releases/latest) and run it – it is portable, nothing is installed. It needs the WebView2 runtime, which comes with Windows 10/11. Data lives in `%LOCALAPPDATA%\JKapps\Brauzer`.
+Download `Brauzer_<version>_windows-setup_<date>.exe` from [Releases](https://github.com/Jazekss/Brauzer/releases/latest) and run it – it installs into `Program Files\JKapps\Brauzer` (uninstall in Settings → Apps). Or take the portable `Brauzer_<version>_windows_<date>.exe`, which installs nothing. It needs the WebView2 runtime, which comes with Windows 10/11. Data lives in `%LOCALAPPDATA%\JKapps\Brauzer`.
 
 ## Build
 Windows (.NET 8 SDK):
