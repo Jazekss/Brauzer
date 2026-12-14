@@ -88,6 +88,8 @@ public class Settings
     [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     static extern int SHGetKnownFolderPath([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPStruct)] Guid id, uint flags, IntPtr token, out string path);
     public bool UpdateCheck { get; set; } = true;
+    /// <summary>Versija, par kuru jau parādīts atjauninājuma logs (nerādīt atkārtoti)</summary>
+    public string UpdateSeen { get; set; } = "";
     public List<SavedTab> Tabs { get; set; } = new();
     public List<SavedGroup> Groups { get; set; } = new();
     public int CurrentTab { get; set; }

@@ -2,9 +2,25 @@
 
 # Brauzer
 
-Privāts Android pārlūks, kas spēj mazliet vairāk, nekā izskatās. Tas ir veidots uz sistēmas WebView (Kotlin). Tam nav konta, mākoņa un telemetrijas, un APK ir mazāks par 1 MB.
+Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izskatās. Android lietotne ir veidota uz sistēmas WebView (Kotlin), un APK ir mazāks par 1 MB; Windows lietotne izmanto WebView2 (C#/WPF) un ir viens pārnēsājams `.exe`. Bez konta un telemetrijas – sinhronizācija starp telefonu un datoru (pēc izvēles) ir šifrēta no ierīces līdz ierīcei.
+
+<p align="center">
+  <img src="docs/screenshots/1_main.png" width="49%" alt="Brauzer datorā">
+  <img src="docs/screenshots/2_video.png" width="49%" alt="Video lejupielāde">
+</p>
 
 ## Jaunumi
+
+**Android 0.9.11 · Windows 0.2.14**
+- **Windows versija**: cilnes ar krāsainām grupām un dalīto ekrānu, grāmatzīmju josla, vēsture, paroles (Windows DPAPI), lejupielādes, paplašinājumi, uzdevumu pārvaldnieks, lasīšanas režīms, imports no Chrome, Edge, Opera, Brave un Firefox.
+- **Sinhronizācija starp telefonu un datoru**: grāmatzīmes, paroles, paslēptie elementi un atvērtās cilnes, šifrēti no ierīces līdz ierīcei (AES-256-GCM) – serveris glabā tikai nesalasāmus datus. Ierīces savieno ar QR kodu; ierīču pārvaldniekā redzama katra ierīce, un to var atslēgt.
+- **Sūtīt uz ierīci**: no telefona sūtītās saites gaida datora adreses joslā (un otrādi) – bez paziņojumiem. Otrā ierīcē atvērtā lapa parādās, noklikšķinot adreses joslā.
+- **Video lejupielāde**: YouTube, Vimeo, TikTok, Instagram u.c. vietnēs lejupielādes poga atver video cobalt.tools (vai citā izvēlētā servisā). Windows versija tagad pati atrod arī audio/video failus un HLS straumes.
+- **Video reklāmas**: bez skaņas, pārtītas uz beigām, «Izlaist» tiek nospiests pats; īstais YouTube video vairs netiek pārtīts kļūdas pēc.
+- Grāmatzīmju ieteikumi adreses joslā pēc nosaukuma; grāmatzīmju mapes ar savām ikonām (paša SVG vai meklēšana simpleicons.org).
+- Izņēmumi sīkdatņu un uznirstošo logu aizvērējam pa vietnēm.
+- Telefons: pavelc adreses joslu uz sāniem, lai pārslēgtu cilnes ar kartiņu priekšskatījumu; ielādes laikā logo pelēka ekrāna vietā.
+- Windows: atjauninājumu pārbaude (vienreiz logs, tad pulsējoša ikona rīkjoslā).
 
 **0.6.0**
 - 9 valodas: angļu, latviešu, lietuviešu, igauņu, krievu, poļu, vācu, zviedru un norvēģu. Valoda seko sistēmai, to var mainīt Iestatījumi → Valoda.

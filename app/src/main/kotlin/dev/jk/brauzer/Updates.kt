@@ -44,11 +44,19 @@ object Updates {
             val o = JSONObject(c.inputStream.bufferedReader().readText())
             val assets = o.optJSONArray("assets")
             var apk: String? = null
+            var ver: String? = null
             if (assets != null) for (i in 0 until assets.length()) {
                 val a = assets.getJSONObject(i)
-                if (a.optString("name").endsWith(".apk")) { apk = a.optString("browser_download_url"); break }
+                val n = a.optString("name")
+                if (n.endsWith(".apk")) {
+                    apk = a.optString("browser_download_url")
+                    // vienā laidienā ir arī Windows versija ar citu numuru – Android versija ir APK nosaukumā
+                    ver = Regex("^Brauzer_(\\d+(?:\\.\\d+)+)_android", RegexOption.IGNORE_CASE).find(n)?.groupValues?.get(1)
+                    break
+                }
             }
-            Release(o.getString("tag_name").removePrefix("v"), o.optString("html_url", PAGE), apk)
+            if (apk == null) return null // šajā laidienā nav Android versijas
+            Release(ver ?: o.getString("tag_name").removePrefix("v"), o.optString("html_url", PAGE), apk)
         } finally { c.disconnect() }
     }.getOrNull()
 

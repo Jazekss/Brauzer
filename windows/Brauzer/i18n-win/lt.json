@@ -644,5 +644,20 @@
   "Neizdevās nolasīt {0}": "Nepavyko nuskaityti {0}",
   "Nekas nav atrasts": "Nieko nerasta",
   "Simple Icons – zīmolu ikonas (CC0), simpleicons.org. Logo ir to īpašnieku preču zīmes.": "Simple Icons – prekių ženklų piktogramos (CC0), simpleicons.org. Logotipai yra jų savininkų prekių ženklai.",
-  "Vairāk ikonu… (SVG, simpleicons.org)": "Daugiau piktogramų… (SVG, simpleicons.org)"
+  "Vairāk ikonu… (SVG, simpleicons.org)": "Daugiau piktogramų… (SVG, simpleicons.org)",
+  "Bloķē reklāmas un izsekotājus": "Blokuoja reklamas ir sekiklius",
+  "Izmanto EasyList un EasyPrivacy sarakstus (atjaunojas reizi nedēļā). Bloķēto pieprasījumu skaitu rāda adreses joslā. Pašas vietnes saturu neaiztiek.": "Naudoja EasyList ir EasyPrivacy sąrašus (atnaujinami kas savaitę). Užblokuotų užklausų skaičius rodomas adreso juostoje. Pačios svetainės turinys nekeičiamas.",
+  "Sīkdatņu paziņojumos pats nospiež «Noraidīt visu» vai «Tikai nepieciešamās». Vecuma apstiprinājuma (18+) logus neaiztiek, lai vietne tevi ielaistu.": "Slapukų pranešimuose pats spaudžia «Atmesti visus» arba «Tik būtinus». Amžiaus patvirtinimo (18+) langų neliečia, kad svetainė tave įleistų.",
+  "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.": "Paslepia prenumeratos, reklamų ir «išjunk blokatorių» langus, dengiančius didžiąją puslapio dalį. Vaizdo įrašų ir amžiaus patvirtinimų neliečia.",
+  "Paroļu pārvaldnieks": "Slaptažodžių tvarkyklė",
+  "Saglabā un aizpilda paroles": "Įrašo ir užpildo slaptažodžius",
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.": "Po prisijungimo pasiūlo įrašyti slaptažodį ir kitą kartą jį užpildo. Slaptažodžiai saugomi užšifruoti su Windows DPAPI – iššifruoti juos gali tik tavo Windows naudotojas. Inkognito režimu neveikia.",
+  "Atrod lapā audio un video failus": "Randa puslapyje garso ir vaizdo failus",
+  "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.": "Randa puslapyje garso ir vaizdo failus (taip pat HLS srautus) ir rodo juos adreso juostoje, kad galėtum atsisiųsti. YouTube ir panašių svetainių vaizdo įrašai atidaromi atsisiuntimo paslaugoje. DRM apsaugotas turinys (Netflix, Spotify) neatsisiunčiamas.",
+  "15 sekundes pēc palaišanas un ik 12 stundas (GitHub)": "Praėjus 15 sekundžių po paleidimo ir kas 12 valandų (GitHub)",
+  "Lejupielādēt un uzstādīt": "Atsisiųsti ir įdiegti",
+  "Lejupielādē… {0}%": "Atsisiunčiama… {0}%",
+  "Palaiž jauno versiju…": "Paleidžiama nauja versija…",
+  "Pārbaudīt atjauninājumus": "Tikrinti naujinius",
+  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Turi {0}. Nauja versija bus atsisiųsta šalia dabartinės ir paleista; senoji užsidarys."
 }

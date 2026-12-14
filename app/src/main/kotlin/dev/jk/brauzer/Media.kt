@@ -25,6 +25,7 @@ class MediaItem(val url: String, val kind: String, var label: String, val pageUr
 }
 
 private val mediaPool = Executors.newFixedThreadPool(2)
+private val SEG_NAME = Regex("^(seg|segment|chunk|frag|fragment|init|part|range)[\\W_\\d]|^\\d+\\.(mp4|m4a|m4v|webm|aac)$")
 private val MEDIA_EXT = Regex("\\.(m3u8|mp4|m4a|m4v|mp3|webm|ogg|oga|opus|flac|wav|aac|mov)$")
 
 /** Paplašinājums ar "media" atļauju ir ieslēgts (atjauno, mainot paplašinājumus). */
@@ -37,6 +38,8 @@ fun BrowserActivity.sniffMedia(t: Tab, req: WebResourceRequest) {
     val u = req.url
     val path = u.path?.lowercase() ?: return
     val m = MEDIA_EXT.find(path) ?: return
+    // straumju gabali (DASH/HLS segmenti), nevis veseli faili
+    if (SEG_NAME.containsMatchIn(path.substringAfterLast('/')) || Regex("(^|&)(range|bytestart|byterange)=").containsMatchIn(u.query ?: "")) return
     val ext = m.groupValues[1]
     val kind = if (ext == "m3u8") "hls" else if (ext in setOf("mp3", "m4a", "oga", "opus", "flac", "wav", "aac")) "audio" else "video"
     val url = u.toString()

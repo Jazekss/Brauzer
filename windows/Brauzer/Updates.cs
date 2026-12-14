@@ -1,0 +1,199 @@
+using System.Diagnostics;
+using System.IO;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
+
+namespace Brauzer;
+
+/// <summary>
+/// Atjauninājumu pārbaude: GitHub releases/latest (Jazekss/Brauzer) 15 s pēc starta, tad ik 12 h.
+/// Vienā laidienā ir gan Android APK, gan Windows exe – Windows versiju nolasa no faila nosaukuma Brauzer_&lt;ver&gt;_windows….exe.
+/// Par jaunu versiju paziņo vienreiz (logs), pēc tam tikai pulsējoša ikona rīkjoslā.
+/// </summary>
+public static class Updates
+{
+    const string Repo = "Jazekss/Brauzer";
+    public const string Page = "https://github.com/" + Repo + "/releases/latest";
+    static Settings S => App.S;
+    public record Release(string Version, string Page, string? Exe, string? ExeName, string Notes);
+    public static Release? Available { get; private set; }
+    public static event Action? Changed;
+    static DispatcherTimer? timer;
+    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+    public static string Current => System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
+
+    static bool Newer(string a, string b)
+    {
+        int[] P(string s) => s.Split('.', '-').Select(x => int.TryParse(x, out var n) ? n : 0).ToArray();
+        var x = P(a); var y = P(b);
+        for (int i = 0; i < Math.Max(x.Length, y.Length); i++)
+        {
+            var d = (i < x.Length ? x[i] : 0) - (i < y.Length ? y[i] : 0);
+            if (d != 0) return d > 0;
+        }
+        return false;
+    }
+
+    public static void Start()
+    {
+        if (timer != null) return;
+        timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        timer.Tick += async (_, _) =>
+        {
+            timer.Interval = TimeSpan.FromHours(12);
+            if (S.UpdateCheck) await CheckAsync(manual: false);
+        };
+        timer.Start();
+    }
+
+    public static async Task<Release?> FetchAsync()
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases/latest");
+            req.Headers.UserAgent.ParseAdd("Brauzer");
+            req.Headers.Accept.ParseAdd("application/vnd.github+json");
+            using var r = await Http.SendAsync(req);
+            if (!r.IsSuccessStatusCode) return null;
+            using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync());
+            var o = doc.RootElement;
+            string? exe = null, name = null, ver = null;
+            if (o.TryGetProperty("assets", out var assets))
+                foreach (var a in assets.EnumerateArray())
+                {
+                    var n = a.GetProperty("name").GetString() ?? "";
+                    var m = Regex.Match(n, @"^Brauzer_(\d+(?:\.\d+)+)_windows.*\.exe$", RegexOptions.IgnoreCase);
+                    if (m.Success) { exe = a.GetProperty("browser_download_url").GetString(); name = n; ver = m.Groups[1].Value; break; }
+                }
+            if (ver == null) return null; // šajā laidienā nav Windows versijas
+            return new Release(ver, o.TryGetProperty("html_url", out var h) ? h.GetString() ?? Page : Page, exe, name,
+                o.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "");
+        }
+        catch { return null; }
+    }
+
+    /// <summary>manual = poga "Pārbaudīt tagad": paziņo arī, ja jaunākas versijas nav</summary>
+    public static async Task CheckAsync(bool manual)
+    {
+        var rel = await FetchAsync();
+        var w = App.LastActive ?? App.Windows.LastOrDefault();
+        if (rel == null) { if (manual) w?.Toast(L.T("Neizdevās pārbaudīt atjauninājumus")); return; }
+        if (!Newer(rel.Version, Current))
+        {
+            Available = null; Changed?.Invoke();
+            if (manual) w?.Toast(L.T("Tev ir jaunākā versija ({0})", Current));
+            return;
+        }
+        Available = rel;
+        Changed?.Invoke();
+        if (manual || S.UpdateSeen != rel.Version)
+        {
+            S.UpdateSeen = rel.Version; S.Save();
+            if (w != null) ShowDialog(w);
+        }
+    }
+
+    /// <summary>Pulsējoša ikona rīkjoslā, kamēr ir pieejama jauna versija</summary>
+    public static void Bind(MainWindow w, Button btn)
+    {
+        void Upd()
+        {
+            btn.Visibility = Available != null ? Visibility.Visible : Visibility.Collapsed;
+            btn.ToolTip = Available != null ? L.T("Pieejama jauna versija {0}", Available.Version) : null;
+            if (Available != null)
+                btn.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, 0.35, TimeSpan.FromSeconds(1.1)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() });
+            else btn.BeginAnimation(UIElement.OpacityProperty, null);
+        }
+        Changed += () => w.Dispatcher.BeginInvoke(Upd);
+        btn.Click += (_, _) => ShowDialog(w);
+        Upd();
+    }
+
+    public static void ShowDialog(MainWindow owner)
+    {
+        var rel = Available;
+        if (rel == null) return;
+        var w = new Window
+        {
+            Title = "Brauzer", Width = 460, SizeToContent = SizeToContent.Height, Owner = owner, ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, WindowStyle = WindowStyle.None,
+            AllowsTransparency = true, Background = Brushes.Transparent, FontFamily = owner.FontFamily, FontSize = 13,
+        };
+        var card = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(12), Padding = new Thickness(22, 18, 22, 16),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 3, Opacity = 0.35 } };
+        card.SetResourceReference(Border.BackgroundProperty, "Popup");
+        card.SetResourceReference(Border.BorderBrushProperty, "Divider");
+        var st = new StackPanel();
+        st.Children.Add(UI.Text(L.T("Pieejama jauna versija {0}", rel.Version), 16, "Text", FontWeights.SemiBold));
+        st.Children.Add(UI.Text(L.T("Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.", Current), 12.5, "Dim", wrap: true, margin: new Thickness(0, 6, 0, 10)));
+        var notes = Regex.Replace(rel.Notes, @"(?m)^#+\s*", "").Replace("**", "").Trim();
+        if (notes.Length > 0)
+        {
+            var sv = new ScrollViewer { MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = UI.Text(notes.Length > 1500 ? notes[..1500] + "…" : notes, 12.5, "Text", wrap: true) };
+            st.Children.Add(sv);
+        }
+        var status = UI.Text("", 12, "Dim", wrap: true, margin: new Thickness(0, 8, 0, 0));
+        st.Children.Add(status);
+        Button? install = null;
+        install = UI.Button(L.T("Lejupielādēt un uzstādīt"), async () =>
+        {
+            if (rel.Exe == null) { Open(rel.Page); w.Close(); return; }
+            install!.IsEnabled = false;
+            status.Text = L.T("Lejupielādē…");
+            try
+            {
+                var path = await DownloadAsync(rel, p => w.Dispatcher.BeginInvoke(() => status.Text = L.T("Lejupielādē… {0}%", p)));
+                status.Text = L.T("Palaiž jauno versiju…");
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                foreach (var x in App.Windows.ToList()) x.Close();
+                Application.Current.Shutdown();
+            }
+            catch (Exception ex) { App.Log(ex); status.Text = L.T("Neizdevās: {0}", ex.Message); install.IsEnabled = true; }
+        }, "AccentBtn", "");
+        var btns = UI.HStack(8, install, UI.Button(L.T("Atvērt lapu"), () => { Open(rel.Page); w.Close(); }), UI.Button(L.T("Vēlāk"), () => w.Close()));
+        btns.HorizontalAlignment = HorizontalAlignment.Right;
+        btns.Margin = new Thickness(0, 14, 0, 0);
+        st.Children.Add(btns);
+        card.Child = st;
+        w.Content = card;
+        w.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) w.Close(); };
+        MainWindow.ShareWindowPalette(card);
+        w.ShowDialog();
+    }
+
+    static void Open(string url) { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { } }
+
+    /// <summary>Lejupielādē jauno exe blakus pašreizējam (ja tur var rakstīt), citādi lejupielāžu mapē</summary>
+    static async Task<string> DownloadAsync(Release rel, Action<int> progress)
+    {
+        var dir = Path.GetDirectoryName(Environment.ProcessPath) ?? S.Downloads;
+        try { var t = Path.Combine(dir, ".bz-write-test"); File.WriteAllText(t, ""); File.Delete(t); } catch { dir = S.Downloads; }
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, rel.ExeName ?? $"Brauzer_{rel.Version}_windows.exe");
+        var tmp = path + ".part";
+        using var dl = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
+        using (var r = await dl.GetAsync(rel.Exe, HttpCompletionOption.ResponseHeadersRead))
+        {
+            r.EnsureSuccessStatusCode();
+            var total = r.Content.Headers.ContentLength ?? 0;
+            await using var src = await r.Content.ReadAsStreamAsync();
+            await using var f = File.Create(tmp);
+            var buf = new byte[81920]; long got = 0; int n, last = -1;
+            while ((n = await src.ReadAsync(buf)) > 0)
+            {
+                await f.WriteAsync(buf.AsMemory(0, n)); got += n;
+                if (total > 0 && (int)(got * 100 / total) is var p && p != last) { last = p; progress(p); }
+            }
+        }
+        if (File.Exists(path)) File.Delete(path);
+        File.Move(tmp, path);
+        return path;
+    }
+}

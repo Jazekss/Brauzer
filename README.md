@@ -2,11 +2,30 @@
 
 # Brauzer
 
-A private Android browser that does a little more than it shows. It is built on the system WebView (Kotlin), has no account, no cloud and no telemetry, and the APK is under 1 MB.
+A private browser for **Android and Windows** that does a little more than it shows. The Android app is built on the system WebView (Kotlin) and its APK is under 1 MB; the Windows app uses WebView2 (C#/WPF) and is a single portable `.exe`. No account, no telemetry – the optional sync between your phone and PC is end-to-end encrypted.
 
 > Latvian docs: [README.lv.md](README.lv.md)
 
+<p align="center">
+  <img src="docs/screenshots/1_main.png" width="49%" alt="Brauzer on Windows">
+  <img src="docs/screenshots/2_video.png" width="49%" alt="Video download">
+  <img src="docs/screenshots/3_ext.png" width="49%" alt="Built-in blocker and extensions">
+  <img src="docs/screenshots/4_bm.png" width="49%" alt="Bookmark folders with icons">
+  <img src="docs/screenshots/5_sync.png" width="49%" alt="Encrypted sync">
+</p>
+
 ## What's new
+
+**Android 0.9.11 · Windows 0.2.14**
+- **Windows version**: tabs with colour groups and split view, bookmarks bar, history, passwords (Windows DPAPI), downloads, extensions, task manager, reader mode, import from Chrome, Edge, Opera, Brave and Firefox.
+- **Sync between phone and PC**: bookmarks, passwords, hidden elements and open tabs, end-to-end encrypted (AES-256-GCM) – the server only stores data it cannot read. Pair devices with a QR code; the device manager shows each device and can disconnect it.
+- **Send to device**: links you send from the phone wait in the PC's address bar (and the other way round) – no notifications. The page open on your other device shows up when you click the address bar.
+- **Video download**: on YouTube, Vimeo, TikTok, Instagram and other sites a download button opens the video in cobalt.tools (or another service you choose). The Windows app now also finds audio/video files and HLS streams itself.
+- **Video ads**: muted, skipped to the end and «Skip» is clicked for you; the real YouTube video is no longer skipped by mistake.
+- Bookmark suggestions by title in the address bar; bookmark folders with their own icons (your own SVG or a search on simpleicons.org).
+- Cookie banner and pop-up closer exceptions per site.
+- Phone: swipe the address bar to switch tabs with a card preview; logo instead of a grey screen while a page loads.
+- Windows: update check (once a dialog, then a pulsing icon in the toolbar).
 
 **0.6.0**
 - 9 languages: English, Latvian, Lithuanian, Estonian, Russian, Polish, German, Swedish and Norwegian. The app follows the system language; you can change it in Settings → Language.
@@ -72,8 +91,17 @@ There is more than one room here. It has its own history, passwords and tabs. No
 ## Extensions
 See [extensions/README.md](extensions/README.md). An extension is a `.zip` with a `manifest.json` and content scripts. You install it from the device, and it shows its permissions before installing.
 
+## Windows
+Download `Brauzer_<version>_windows_<date>.exe` from [Releases](https://github.com/Jazekss/Brauzer/releases/latest) and run it – it is portable, nothing is installed. It needs the WebView2 runtime, which comes with Windows 10/11. Data lives in `%LOCALAPPDATA%\JKapps\Brauzer`.
+
 ## Build
-Requirements:
+Windows (.NET 8 SDK):
+
+```
+dotnet publish windows/Brauzer/Brauzer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+```
+
+Android requirements:
 - Android Studio toolchain: AGP 9, Gradle 9, JDK 21.
 - minSdk 29, targetSdk 36.
 

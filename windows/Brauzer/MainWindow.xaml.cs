@@ -35,6 +35,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public MainWindow()
     {
         InitializeComponent();
+        Updates.Bind(this, UpdateBtn);
         HoldForSecret(NewTabBtn);
         InitTabDrag();
         InitKeyMute();

@@ -644,5 +644,20 @@
   "Neizdevās nolasīt {0}": "Kunde inte läsa {0}",
   "Nekas nav atrasts": "Inget hittades",
   "Simple Icons – zīmolu ikonas (CC0), simpleicons.org. Logo ir to īpašnieku preču zīmes.": "Simple Icons – varumärkesikoner (CC0), simpleicons.org. Logotyper är varumärken som tillhör sina ägare.",
-  "Vairāk ikonu… (SVG, simpleicons.org)": "Fler ikoner… (SVG, simpleicons.org)"
+  "Vairāk ikonu… (SVG, simpleicons.org)": "Fler ikoner… (SVG, simpleicons.org)",
+  "Bloķē reklāmas un izsekotājus": "Blockerar annonser och spårare",
+  "Izmanto EasyList un EasyPrivacy sarakstus (atjaunojas reizi nedēļā). Bloķēto pieprasījumu skaitu rāda adreses joslā. Pašas vietnes saturu neaiztiek.": "Använder listorna EasyList och EasyPrivacy (uppdateras varje vecka). Antalet blockerade förfrågningar visas i adressfältet. Webbplatsens eget innehåll lämnas orört.",
+  "Sīkdatņu paziņojumos pats nospiež «Noraidīt visu» vai «Tikai nepieciešamās». Vecuma apstiprinājuma (18+) logus neaiztiek, lai vietne tevi ielaistu.": "Klickar själv på «Avvisa alla» eller «Endast nödvändiga» i cookie-banners. Åldersbekräftelser (18+) lämnas orörda så att webbplatsen släpper in dig.",
+  "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.": "Döljer prenumerations-, reklam- och «stäng av blockeraren»-fönster som täcker större delen av sidan. Videor och åldersbekräftelser lämnas orörda.",
+  "Paroļu pārvaldnieks": "Lösenordshanterare",
+  "Saglabā un aizpilda paroles": "Sparar och fyller i lösenord",
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.": "Erbjuder att spara lösenordet efter inloggning och fyller i det nästa gång. Lösenord lagras krypterade med Windows DPAPI – bara din Windows-användare kan dekryptera dem. Fungerar inte i inkognitoläge.",
+  "Atrod lapā audio un video failus": "Hittar ljud- och videofiler på sidan",
+  "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.": "Hittar ljud- och videofiler på sidan (även HLS-strömmar) och visar dem i adressfältet så att du kan ladda ned dem. Videor från YouTube och liknande webbplatser öppnas i en nedladdningstjänst. DRM-skyddat innehåll (Netflix, Spotify) laddas inte ned.",
+  "15 sekundes pēc palaišanas un ik 12 stundas (GitHub)": "15 sekunder efter start och var 12:e timme (GitHub)",
+  "Lejupielādēt un uzstādīt": "Ladda ned och installera",
+  "Lejupielādē… {0}%": "Laddar ned… {0}%",
+  "Palaiž jauno versiju…": "Startar den nya versionen…",
+  "Pārbaudīt atjauninājumus": "Sök efter uppdateringar",
+  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Du har {0}. Den nya versionen laddas ned bredvid den nuvarande och startas; den gamla stängs."
 }

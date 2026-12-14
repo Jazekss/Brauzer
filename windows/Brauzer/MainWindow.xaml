@@ -306,6 +306,7 @@
                         </Border>
                         <Ellipse x:Name="DlDot" Width="7" Height="7" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,6,0" Visibility="Collapsed" IsHitTestVisible="False"/>
                     </Grid>
+                    <Button x:Name="UpdateBtn" Style="{StaticResource IconBtn}" Content="&#xE898;" Foreground="{DynamicResource Accent}" Visibility="Collapsed"/>
                     <Grid>
                         <Button x:Name="MenuBtn" Style="{StaticResource IconBtn}" Content="&#xE712;" Click="Menu_Click"/>
                         <Ellipse x:Name="SyncDot" Width="7" Height="7" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0" IsHitTestVisible="False" Visibility="Collapsed"/>

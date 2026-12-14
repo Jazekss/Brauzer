@@ -644,5 +644,20 @@
   "Neizdevās nolasīt {0}": "{0} lugemine ebaõnnestus",
   "Nekas nav atrasts": "Midagi ei leitud",
   "Simple Icons – zīmolu ikonas (CC0), simpleicons.org. Logo ir to īpašnieku preču zīmes.": "Simple Icons – brändiikoonid (CC0), simpleicons.org. Logod on nende omanike kaubamärgid.",
-  "Vairāk ikonu… (SVG, simpleicons.org)": "Rohkem ikoone… (SVG, simpleicons.org)"
+  "Vairāk ikonu… (SVG, simpleicons.org)": "Rohkem ikoone… (SVG, simpleicons.org)",
+  "Bloķē reklāmas un izsekotājus": "Blokeerib reklaamid ja jälgijad",
+  "Izmanto EasyList un EasyPrivacy sarakstus (atjaunojas reizi nedēļā). Bloķēto pieprasījumu skaitu rāda adreses joslā. Pašas vietnes saturu neaiztiek.": "Kasutab EasyListi ja EasyPrivacy loendeid (uuenevad kord nädalas). Blokeeritud päringute arv on näha aadressiribal. Saidi enda sisu ei puudutata.",
+  "Sīkdatņu paziņojumos pats nospiež «Noraidīt visu» vai «Tikai nepieciešamās». Vecuma apstiprinājuma (18+) logus neaiztiek, lai vietne tevi ielaistu.": "Vajutab küpsiseteadetes ise «Keeldu kõigist» või «Ainult vajalikud». Vanusekinnituse (18+) aknaid ei puudutata, et sait sind sisse laseks.",
+  "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.": "Peidab tellimuse-, reklaami- ja «lülita blokeerija välja» aknad, mis katavad suurema osa lehest. Videoid ja vanusekinnitusi ei puudutata.",
+  "Paroļu pārvaldnieks": "Paroolihaldur",
+  "Saglabā un aizpilda paroles": "Salvestab ja täidab paroole",
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.": "Pakub pärast sisselogimist parooli salvestada ja täidab selle järgmisel korral. Paroolid salvestatakse Windows DPAPI-ga krüpteeritult – neid saab dekrüpteerida ainult sinu Windowsi kasutaja. Inkognito režiimis ei tööta.",
+  "Atrod lapā audio un video failus": "Leiab lehelt heli- ja videofailid",
+  "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.": "Leiab lehelt heli- ja videofailid (ka HLS-vood) ning näitab neid aadressiribal, et saaksid need alla laadida. YouTube'i ja sarnaste saitide videod avatakse allalaadimisteenuses. DRM-kaitsega sisu (Netflix, Spotify) alla ei laadita.",
+  "15 sekundes pēc palaišanas un ik 12 stundas (GitHub)": "15 sekundit pärast käivitamist ja iga 12 tunni järel (GitHub)",
+  "Lejupielādēt un uzstādīt": "Laadi alla ja paigalda",
+  "Lejupielādē… {0}%": "Laadin alla… {0}%",
+  "Palaiž jauno versiju…": "Käivitan uut versiooni…",
+  "Pārbaudīt atjauninājumus": "Otsi uuendusi",
+  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Sul on {0}. Uus versioon laaditakse praeguse kõrvale alla ja käivitatakse; vana suletakse."
 }

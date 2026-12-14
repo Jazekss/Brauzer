@@ -449,6 +449,8 @@ public partial class SettingsPage : Grid, IDisposable
         Add(ab, "Brauzer " + ver, L.T("Privāts pārlūks bez reklāmām. Izstrādāja {0}", "Jazekss · JKapps"),
             UI.HStack(8, UI.Button("GitHub", () => Open("https://github.com/Jazekss/Brauzer"), glyph: ""),
                 UI.Button(L.T("Uzsauc kafiju"), () => Open("https://buymeacoffee.com/jazeknom"), "AccentBtn", "")));
+        Add(ab, L.T("Pārbaudīt atjauninājumus"), L.T("15 sekundes pēc palaišanas un ik 12 stundas (GitHub)"),
+            UI.HStack(8, UI.Button(L.T("Pārbaudīt tagad"), async () => await Updates.CheckAsync(manual: true)), UI.Switch(S.UpdateCheck, v => { S.UpdateCheck = v; S.Save(); })));
         Add(ab, "WebView2", Environment.OSVersion.VersionString + " · WebView2 " + SafeVersion(), null);
 
         // --- Izkārtojums: sānu izvēlne + saturs ---

@@ -56,7 +56,7 @@ public static class Extensions
         ("passwords", "Paroļu pārvaldnieks", "Saglabā un aizpilda paroles",
             "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.", "", "#3FBF7F", true),
         ("media", "Satura lejupielādētājs", "Atrod lapā audio un video failus",
-            "Atrod lapā audio un video failus un rāda tos adreses joslā, lai varētu lejupielādēt. Nedarbojas ar DRM aizsargātu saturu (Netflix, Spotify), YouTube un straumēm (HLS).", "", "#E5484D", false),
+            "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.", "", "#E5484D", false),
     };
 
     public static List<ExtInfo> All(bool incognito)

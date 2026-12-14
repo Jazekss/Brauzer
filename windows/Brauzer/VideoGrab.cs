@@ -60,6 +60,7 @@ public static class VideoGrab
     //  Tīklā pamanīti mediju faili
     // ------------------------------------------------------------
 
+    static readonly Regex SegName = new(@"^(seg|segment|chunk|frag|fragment|init|part|range)[\W_\d]|^\d+\.(mp4|m4a|m4v|webm|aac)$", RegexOptions.IgnoreCase);
     static readonly Regex MediaExt = new(@"\.(m3u8|mp4|m4a|m4v|mp3|webm|ogg|oga|opus|flac|wav|aac|mov)$", RegexOptions.IgnoreCase);
 
     /// <summary>Tīkla pieprasījums – ja tas ir audio/video fails vai HLS saraksts, pievieno cilnes sarakstam</summary>
@@ -68,6 +69,8 @@ public static class VideoGrab
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) return false;
         var m = MediaExt.Match(u.AbsolutePath);
         if (!m.Success) return false;
+        // straumju gabali (DASH/HLS segmenti), nevis veseli faili
+        if (SegName.IsMatch(Path.GetFileName(u.AbsolutePath)) || Regex.IsMatch(u.Query, @"(^|[?&])(range|bytestart|byterange)=", RegexOptions.IgnoreCase)) return false;
         var ext = m.Groups[1].Value.ToLowerInvariant();
         var kind = ext == "m3u8" ? "hls" : ext is "mp3" or "m4a" or "oga" or "opus" or "flac" or "wav" or "aac" ? "audio" : "video";
         if (t.Media.Any(x => x.Url == url) || t.MediaChildren.Contains(url) || t.Media.Count >= 50) return false;

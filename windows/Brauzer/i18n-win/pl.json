@@ -644,5 +644,20 @@
   "Neizdevās nolasīt {0}": "Nie udało się odczytać {0}",
   "Nekas nav atrasts": "Nic nie znaleziono",
   "Simple Icons – zīmolu ikonas (CC0), simpleicons.org. Logo ir to īpašnieku preču zīmes.": "Simple Icons – ikony marek (CC0), simpleicons.org. Logo są znakami towarowymi ich właścicieli.",
-  "Vairāk ikonu… (SVG, simpleicons.org)": "Więcej ikon… (SVG, simpleicons.org)"
+  "Vairāk ikonu… (SVG, simpleicons.org)": "Więcej ikon… (SVG, simpleicons.org)",
+  "Bloķē reklāmas un izsekotājus": "Blokuje reklamy i elementy śledzące",
+  "Izmanto EasyList un EasyPrivacy sarakstus (atjaunojas reizi nedēļā). Bloķēto pieprasījumu skaitu rāda adreses joslā. Pašas vietnes saturu neaiztiek.": "Używa list EasyList i EasyPrivacy (aktualizowanych co tydzień). Liczba zablokowanych żądań jest widoczna na pasku adresu. Własna treść witryny pozostaje nietknięta.",
+  "Sīkdatņu paziņojumos pats nospiež «Noraidīt visu» vai «Tikai nepieciešamās». Vecuma apstiprinājuma (18+) logus neaiztiek, lai vietne tevi ielaistu.": "Sam klika «Odrzuć wszystkie» lub «Tylko niezbędne» w banerach cookie. Okien potwierdzenia wieku (18+) nie rusza, aby witryna cię wpuściła.",
+  "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.": "Ukrywa okna subskrypcji, reklam i «wyłącz blokadę», które zasłaniają większość strony. Filmów i potwierdzeń wieku nie rusza.",
+  "Paroļu pārvaldnieks": "Menedżer haseł",
+  "Saglabā un aizpilda paroles": "Zapisuje i wypełnia hasła",
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.": "Po zalogowaniu proponuje zapisanie hasła i następnym razem je wypełnia. Hasła są przechowywane zaszyfrowane przez Windows DPAPI – odszyfrować je może tylko twój użytkownik Windows. Nie działa w trybie incognito.",
+  "Atrod lapā audio un video failus": "Znajduje pliki audio i wideo na stronie",
+  "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.": "Znajduje na stronie pliki audio i wideo (także strumienie HLS) i pokazuje je na pasku adresu, aby można je było pobrać. Filmy z YouTube i podobnych witryn otwierają się w serwisie pobierania. Treści chronione DRM (Netflix, Spotify) nie są pobierane.",
+  "15 sekundes pēc palaišanas un ik 12 stundas (GitHub)": "15 sekund po uruchomieniu i co 12 godzin (GitHub)",
+  "Lejupielādēt un uzstādīt": "Pobierz i zainstaluj",
+  "Lejupielādē… {0}%": "Pobieranie… {0}%",
+  "Palaiž jauno versiju…": "Uruchamianie nowej wersji…",
+  "Pārbaudīt atjauninājumus": "Sprawdzaj aktualizacje",
+  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Masz {0}. Nowa wersja zostanie pobrana obok obecnej i uruchomiona; stara zostanie zamknięta."
 }
