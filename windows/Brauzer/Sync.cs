@@ -32,6 +32,8 @@ public static class Sync
         public string LastError { get; set; } = "";
         public Dictionary<string, Item> Items { get; set; } = new();
         public List<Recv> Received { get; set; } = new();
+        /// <summary>Citu ierīču pēdējais ciļņu ieraksts (JSON) – lai pēc palaišanas tie redzami uzreiz</summary>
+        public Dictionary<string, string>? Others { get; set; }
     }
 
     /// <summary>Atsūtīta saite (no telefona) – glabājas, līdz to atver vai noņem; bez paziņojumiem</summary>
@@ -75,6 +77,14 @@ public static class Sync
     /// <summary>Citu ierīču atvērtās cilnes (no kolekcijas tabs)</summary>
     public static List<(string Device, string Name, string Platform, long Time, List<(string Url, string Title)> Tabs, (string Url, string Title)? Cur)> OtherTabs { get; } = new();
 
+    static void AddOther(string dev, JsonObject v)
+    {
+        OtherTabs.RemoveAll(x => x.Device == dev);
+        var list = (v["tabs"] as JsonArray ?? new()).Select(x => ((string?)x!["u"] ?? "", (string?)x["t"] ?? "")).Where(x => x.Item1.StartsWith("http")).ToList();
+        (string, string)? curTab = v["cur"] is JsonObject co && ((string?)co["u"] ?? "").StartsWith("http") ? ((string)co["u"]!, (string?)co["t"] ?? "") : null;
+        OtherTabs.Add((dev, (string?)v["name"] ?? "?", (string?)v["platform"] ?? "", (long?)v["time"] ?? 0, list, curTab));
+    }
+
     static State? Load()
     {
         if (st != null) return st.K.Length > 0 ? st : null;
@@ -85,6 +95,10 @@ public static class Sync
         }
         catch (Exception ex) { App.Log(ex); }
         st ??= new State();
+        // vecāka versija citu ierīču cilnes neglabāja – vienreiz nolasa visu no sākuma, lai tās iegūtu
+        if (st.Others == null) { st.Others = new(); if (st.K.Length > 0) st.Seq = 0; }
+        OtherTabs.Clear();
+        foreach (var (d, j) in st.Others) try { if (JsonNode.Parse(j) is JsonObject v) AddOther(d, v); } catch { }
         return st.K.Length > 0 ? st : null;
     }
 
@@ -208,6 +222,14 @@ public static class Sync
 
     static DateTime lastKick;
     /// <summary>Kad kaut kas mainās (piem., logs aktivizēts) – sinhronizē, bet ne biežāk kā reizi 30 s</summary>
+    /// <summary>Adreses josla fokusā: sinhronizē, ja pēdējā reize bija pirms vairāk nekā 8 s; true – ja kaut kas notika</summary>
+    public static async Task<bool> KickNowAsync()
+    {
+        if (Load() == null || DateTime.Now - lastKick < TimeSpan.FromSeconds(8)) return false;
+        lastKick = DateTime.Now;
+        return await NowAsync() == null;
+    }
+
     public static void Kick()
     {
         if (Load() == null || DateTime.Now - lastKick < TimeSpan.FromSeconds(30)) return;
@@ -384,7 +406,8 @@ public static class Sync
             using var res = await Http.SendAsync(req);
             if (!res.IsSuccessStatusCode) return "HTTP " + (int)res.StatusCode;
             await PushAsync(s, k, new() { MakeRec(k, "tabs", dev, new JsonObject { ["c"] = "tabs", ["k"] = dev, ["t"] = NowMs(), ["d"] = 1 }) });
-            lock (OtherTabs) OtherTabs.RemoveAll(x => x.Device == dev);
+            OtherTabs.RemoveAll(x => x.Device == dev);
+            s.Others?.Remove(dev); Save();
             Changed?.Invoke();
             return null;
         }
@@ -450,13 +473,7 @@ public static class Sync
                     foreach (var w in App.Windows) foreach (var t in w.Tabs) if (t.Page is SettingsPage sp && sp.Top == "passwords") sp.Refresh();
 
                 // citu ierīču cilnes
-                foreach (var (dev, v) in tabs)
-                {
-                    OtherTabs.RemoveAll(x => x.Device == dev);
-                    var list = (v["tabs"] as JsonArray ?? new()).Select(x => ((string?)x!["u"] ?? "", (string?)x["t"] ?? "")).Where(x => x.Item1.StartsWith("http")).ToList();
-                    (string, string)? curTab = v["cur"] is JsonObject co && ((string?)co["u"] ?? "").StartsWith("http") ? ((string)co["u"]!, (string?)co["t"] ?? "") : null;
-                    OtherTabs.Add((dev, (string?)v["name"] ?? "?", (string?)v["platform"] ?? "", (long?)v["time"] ?? 0, list, curTab));
-                }
+                foreach (var (dev, v) in tabs) { s.Others![dev] = v.ToJsonString(); AddOther(dev, v); }
 
                 // sūtījumi šai ierīcei
                 foreach (var (key, v) in inbox)

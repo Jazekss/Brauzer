@@ -255,7 +255,8 @@ fun BrowserActivity.showSuggestions(q: String) {
     suggestBox.removeAllViews()
     val text = q.trim()
     val t = cur
-    val items = if (t?.incognito == true) emptyList() else store(mode).suggest(text, 20)
+    val bms = if (t?.incognito == true || text.isEmpty() || text == t?.url) emptyList() else store(mode).suggestBookmarks(text)
+    val items = if (t?.incognito == true) emptyList() else store(mode).suggest(text, 20).filter { h -> bms.none { it.url == h.url } }
     if (text.isNotEmpty()) {
         val target = resolve(text)
         val isSearch = target == prefs.searchUrl(text)
@@ -275,6 +276,7 @@ fun BrowserActivity.showSuggestions(q: String) {
             suggestBox.addView(suggestRow(R.drawable.ic_desktop, c.second.ifBlank { c.first }, tr("Atvērts ierīcē {0}", d.name) + " · " + c.first) { go(c.first) })
         }
     }
+    bms.forEach { b -> suggestBox.addView(suggestRow(R.drawable.ic_star, b.title.ifBlank { b.url }, b.url) { go(b.url) }) }
     items.forEach { h -> suggestBox.addView(suggestRow(R.drawable.ic_history, h.title.ifBlank { h.url }, h.url) { go(h.url) }) }
     suggestScroll.visibility = if (suggestBox.childCount > 0) View.VISIBLE else View.GONE
     suggestScroll.scrollTo(0, 0)

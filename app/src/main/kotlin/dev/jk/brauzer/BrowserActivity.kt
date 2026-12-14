@@ -378,6 +378,8 @@ class BrowserActivity : Activity() {
                 address.selectAll()
                 buildBookmarkStrip()
                 showSuggestions(address.text.toString())
+                // svaigas citu ierīču lapas: sinhronizē un pārzīmē ieteikumus, ja lietotājs vēl neko nav rakstījis
+                Sync.kickNow(this) { if (address.hasFocus()) { val q = address.text.toString(); if (q.isEmpty() || q == cur?.url) showSuggestions(q) } }
             } else {
                 hideKeyboard()
                 suggestWrap.visibility = View.GONE

@@ -233,8 +233,8 @@ public static class Store
         q = q.Trim();
         if (q.Length == 0) return new();
         var like = "%" + q + "%";
-        var res = Query("SELECT url, title FROM bookmarks WHERE url LIKE $l OR title LIKE $l ORDER BY ts DESC LIMIT 4",
-            r => (r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), true), ("$l", like));
+        var res = Query("SELECT url, title FROM bookmarks WHERE url LIKE $l OR title LIKE $l ORDER BY (CASE WHEN title LIKE $t THEN 0 ELSE 1 END), ts DESC LIMIT 6",
+            r => (r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), true), ("$l", like), ("$t", q + "%"));
         var seen = res.Select(x => x.Item1).ToHashSet();
         bool HostStarts(string url) { try { var h = new Uri(url).Host; return h.StartsWith(q, StringComparison.OrdinalIgnoreCase) || h.StartsWith("www." + q, StringComparison.OrdinalIgnoreCase); } catch { return false; } }
         if (secret)

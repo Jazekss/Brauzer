@@ -551,14 +551,32 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         Address.SelectAll();
         AddressHint.Visibility = Visibility.Collapsed;
-        ShowSyncSuggestions();
-        Sync.Kick();
+        // peles klikšķa laikā atvērts uznirstošais logs (StaysOpen=False) uzreiz aizveras – atveram pēc pogas atlaišanas
+        if (Mouse.LeftButton == MouseButtonState.Pressed) syncSuggestPending = true; else ShowSyncSuggestions();
+        _ = RefreshSyncSuggestAsync();
     }
     void Address_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (!Address.IsKeyboardFocusWithin) { Address.Focus(); e.Handled = true; Address.SelectAll(); }
     }
-    void Address_LostFocus(object sender, KeyboardFocusChangedEventArgs e) => UpdateAddress();
+    void Address_LostFocus(object sender, KeyboardFocusChangedEventArgs e) { syncSuggestPending = false; UpdateAddress(); }
+
+    bool syncSuggestPending;
+    void Address_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+    {
+        if (!syncSuggestPending) return;
+        syncSuggestPending = false;
+        Dispatcher.BeginInvoke(ShowSyncSuggestions, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>Pēc sinhronizācijas pārzīmē citu ierīču lapas, ja lietotājs vēl neko nav rakstījis</summary>
+    async Task RefreshSyncSuggestAsync()
+    {
+        if (!await Sync.KickNowAsync()) return;
+        if (!Address.IsKeyboardFocusWithin || syncSuggestPending) return;
+        var q = Address.Text.Trim();
+        if (q.Length == 0 || q == cur?.Url) ShowSyncSuggestions();
+    }
 
     void FocusAddress()
     {

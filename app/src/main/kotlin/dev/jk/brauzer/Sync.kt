@@ -38,7 +38,9 @@ object Sync {
     private class Item(val t: Long, val h: String, val d: Boolean, val v: JSONObject?)
     private class State(var k: String = "", var endpoint: String = DEFAULT_ENDPOINT, var device: String = "", var name: String = "",
                         var seq: Long = 0, var last: Long = 0, var lastError: String = "", val items: HashMap<String, Item> = HashMap(),
-                        val received: ArrayList<Recv> = ArrayList())
+                        val received: ArrayList<Recv> = ArrayList(),
+                        /** citu ierīču pēdējais ciļņu ieraksts – lai pēc palaišanas tie redzami uzreiz */
+                        val others: HashMap<String, JSONObject> = HashMap())
 
     @Volatile private var st: State? = null
     private val lock = Any()
@@ -73,6 +75,10 @@ object Sync {
                     s.name = j.optString("name"); s.seq = j.optLong("seq"); s.last = j.optLong("last"); s.lastError = j.optString("lastError")
                     j.optJSONArray("received")?.let { arr -> for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { o ->
                         s.received += Recv(o.optString("k"), o.optString("t"), o.optString("u"), o.optString("f"), o.optLong("time"), o.optBoolean("seen")) } }
+                    // vecāka versija citu ierīču cilnes neglabāja – vienreiz nolasa visu no sākuma, lai tās iegūtu
+                    if (!j.has("others") && s.k.isNotEmpty()) s.seq = 0
+                    j.optJSONObject("others")?.let { o -> for (d in o.keys()) o.optJSONObject(d)?.let { s.others[d] = it } }
+                    synchronized(otherTabs) { otherTabs.clear(); for ((d, v) in s.others) otherTabs += toDevice(d, v) }
                     val it = j.optJSONObject("items") ?: JSONObject()
                     for (key in it.keys()) {
                         val o = it.getJSONObject(key)
@@ -92,6 +98,7 @@ object Sync {
             for ((k, v) in s.items) items.put(k, JSONObject().put("t", v.t).put("h", v.h).put("d", v.d).apply { v.v?.let { put("v", it) } })
             val j = JSONObject().put("k", s.k).put("endpoint", s.endpoint).put("device", s.device).put("name", s.name)
                 .put("seq", s.seq).put("last", s.last).put("lastError", s.lastError).put("items", items)
+                .put("others", JSONObject().apply { s.others.forEach { (d, v) -> put(d, v) } })
                 .put("received", JSONArray().apply { s.received.forEach { r -> put(JSONObject().put("k", r.key).put("t", r.title).put("u", r.url).put("f", r.from).put("time", r.time).put("seen", r.seen)) } })
             val c = Cipher.getInstance("AES/GCM/NoPadding")
             c.init(Cipher.ENCRYPT_MODE, ksKey())
@@ -100,6 +107,13 @@ object Sync {
             tmp.writeBytes(c.iv + ct)
             tmp.renameTo(file(ctx))
         }
+    }
+
+    private fun toDevice(dev: String, v: JSONObject): Device {
+        val list = ArrayList<Pair<String, String>>()
+        v.optJSONArray("tabs")?.let { for (i in 0 until it.length()) it.optJSONObject(i)?.let { o -> if (o.optString("u").startsWith("http")) list += o.optString("u") to o.optString("t") } }
+        val c = v.optJSONObject("cur")?.let { o -> o.optString("u") to o.optString("t") }?.takeIf { it.first.startsWith("http") }
+        return Device(dev, v.optString("name", "?"), v.optString("platform"), v.optLong("time"), list, c)
     }
 
     fun on(ctx: Context) = load(ctx) != null
@@ -262,6 +276,13 @@ object Sync {
     }
 
     /** Sinhronizē, ja ieslēgts un nav darīts pēdējās 30 s (onResume u.c.) */
+    /** Adreses josla fokusā: sinhronizē, ja pēdējā reize bija pirms vairāk nekā 8 s */
+    fun kickNow(a: BrowserActivity, done: () -> Unit) {
+        if (!on(a) || System.currentTimeMillis() - lastKick < 8_000) return
+        lastKick = System.currentTimeMillis()
+        now(a) { e -> if (e == null) done() }
+    }
+
     fun kick(a: BrowserActivity) {
         if (!on(a) || System.currentTimeMillis() - lastKick < 30_000) return
         lastKick = System.currentTimeMillis()
@@ -330,11 +351,9 @@ object Sync {
         synchronized(otherTabs) {
             for ((dev, v) in tabs) {
                 otherTabs.removeAll { it.id == dev }
-                if (v == null) continue
-                val list = ArrayList<Pair<String, String>>()
-                v.optJSONArray("tabs")?.let { for (i in 0 until it.length()) it.optJSONObject(i)?.let { o -> if (o.optString("u").startsWith("http")) list += o.optString("u") to o.optString("t") } }
-                val c = v.optJSONObject("cur")?.let { o -> o.optString("u") to o.optString("t") }?.takeIf { it.first.startsWith("http") }
-                otherTabs += Device(dev, v.optString("name", "?"), v.optString("platform"), v.optLong("time"), list, c)
+                if (v == null) { s.others.remove(dev); continue }
+                s.others[dev] = v
+                otherTabs += toDevice(dev, v)
             }
         }
 
@@ -430,6 +449,7 @@ object Sync {
                 if (code !in 200..299) "HTTP $code" else {
                     push(s, k, listOf(makeRec(k, "tabs", dev, JSONObject().put("c", "tabs").put("k", dev).put("t", System.currentTimeMillis()).put("d", 1))))
                     synchronized(otherTabs) { otherTabs.removeAll { it.id == dev } }
+                    s.others.remove(dev); save(a)
                     null
                 }
             }.getOrElse { it.message }

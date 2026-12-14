@@ -265,6 +265,15 @@ class Store(ctx: Context, private val mode: Mode) :
     }
 
     /** Ieteikumi adreses joslai: unikāli URL, biežāk apmeklētie vispirms. */
+    /** Grāmatzīmes, kuru nosaukums vai adrese satur vaicājumu (piem., e-pasta vārds → visas Gmail/Drive saites) */
+    fun suggestBookmarks(query: String, limit: Int = 6): List<Bookmark> {
+        val q = query.trim(); if (q.isEmpty()) return emptyList()
+        val out = ArrayList<Bookmark>()
+        readableDatabase.rawQuery("SELECT uuid,url,title FROM bookmarks WHERE title LIKE ? OR url LIKE ? ORDER BY (CASE WHEN title LIKE ? THEN 0 ELSE 1 END), updated DESC LIMIT $limit",
+            arrayOf("%$q%", "%$q%", "$q%")).use { c -> while (c.moveToNext()) out += Bookmark(c.getString(0), c.getString(1), c.getString(2) ?: "") }
+        return out
+    }
+
     fun suggest(query: String, limit: Int = 6): List<HistoryItem> {
         val out = ArrayList<HistoryItem>()
         val q = "%${query.trim()}%"
