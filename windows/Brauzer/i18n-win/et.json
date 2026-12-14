@@ -718,5 +718,8 @@
   "Pievienot paplašinājumu «{0}» {1}?": "Kas lisada laiendus „{0}“ {1}?",
   "Fails: {0}": "Fail: {0}",
   "Avots: {0}": "Allikas: {0}",
-  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "See laiendus ei ole Brauzeri laienduste poest. Lisa see ainult siis, kui usaldad allikat – laiendus näeb ja saab muuta avatavaid lehti."
+  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "See laiendus ei ole Brauzeri laienduste poest. Lisa see ainult siis, kui usaldad allikat – laiendus näeb ja saab muuta avatavaid lehti.",
+  "Atjaunināt paplašinājumu?": "Kas värskendada laiendust?",
+  "Pievienot paplašinājumu?": "Kas lisada laiendus?",
+  "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Hoiatab petulinkide ja võltsitud sisselogimislehtede eest."
 }

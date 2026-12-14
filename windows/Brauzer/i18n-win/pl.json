@@ -718,5 +718,8 @@
   "Pievienot paplašinājumu «{0}» {1}?": "Dodać rozszerzenie „{0}” {1}?",
   "Fails: {0}": "Plik: {0}",
   "Avots: {0}": "Źródło: {0}",
-  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "To rozszerzenie nie pochodzi ze sklepu z rozszerzeniami Brauzer. Dodaj je tylko, jeśli ufasz źródłu – rozszerzenie może widzieć i zmieniać otwierane strony."
+  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "To rozszerzenie nie pochodzi ze sklepu z rozszerzeniami Brauzer. Dodaj je tylko, jeśli ufasz źródłu – rozszerzenie może widzieć i zmieniać otwierane strony.",
+  "Atjaunināt paplašinājumu?": "Zaktualizować rozszerzenie?",
+  "Pievienot paplašinājumu?": "Dodać rozszerzenie?",
+  "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Ostrzega przed oszukańczymi linkami i fałszywymi stronami logowania."
 }

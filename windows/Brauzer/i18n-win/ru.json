@@ -718,5 +718,8 @@
   "Pievienot paplašinājumu «{0}» {1}?": "Добавить расширение «{0}» {1}?",
   "Fails: {0}": "Файл: {0}",
   "Avots: {0}": "Источник: {0}",
-  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "Это расширение не из магазина расширений Brauzer. Добавляйте его, только если доверяете источнику – расширение может видеть и изменять открываемые страницы."
+  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "Это расширение не из магазина расширений Brauzer. Добавляйте его, только если доверяете источнику – расширение может видеть и изменять открываемые страницы.",
+  "Atjaunināt paplašinājumu?": "Обновить расширение?",
+  "Pievienot paplašinājumu?": "Добавить расширение?",
+  "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Предупреждает о мошеннических ссылках и поддельных страницах входа."
 }

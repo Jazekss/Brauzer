@@ -86,7 +86,7 @@ public static class ExtStore
         {
             // URLguard Brauzer ir iebūvēts (atjaunojas pats no GitHub) – vajag tikai atgriezt, ja tas tika noņemts
             if (App.S.Exts.TryGetValue(UrlGuard.Id, out var ug) && ug.Path.Length > 0) return new JsonObject { ["ok"] = true, ["builtin"] = true, ["installed"] = Installed() };
-            if (MessageBox.Show(w, L.T("Uzstādīt paplašinājumu «{0}» no jkdizains.lv?", name), "Brauzer", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (!await ExtFile.AskAsync(w, new ExtFile.Info(name, "", L.T("Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.")), "jkdizains.lv", true, false))
                 return new JsonObject { ["ok"] = false, ["cancelled"] = true };
             App.S.UrlguardRemoved = false; App.S.Save();
             UrlGuard.EnsureLocal();
@@ -96,9 +96,7 @@ public static class ExtStore
         }
         var key = Prefix + id;
         var update = App.S.Exts.ContainsKey(key);
-        var q = update ? L.T("Atjaunināt paplašinājumu «{0}»?", name) : L.T("Uzstādīt paplašinājumu «{0}» no jkdizains.lv?", name);
-        if (MessageBox.Show(w, q, "Brauzer", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-            return new JsonObject { ["ok"] = false, ["cancelled"] = true };
+        // vispirms lejupielādē un pārbauda (pagaidu mapē), lai apstiprinājumā rādītu īsto ikonu, versiju un aprakstu
         var tmp = Path.Combine(Path.GetTempPath(), "Brauzer-ext", id + ".zip");
         Directory.CreateDirectory(Path.GetDirectoryName(tmp)!);
         using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) })
@@ -108,7 +106,14 @@ public static class ExtStore
             await File.WriteAllBytesAsync(tmp, data);
         }
         string? err;
-        try { err = await Extensions.InstallAsync(tmp, key); }
+        try
+        {
+            var info = ExtFile.Probe(tmp);
+            if (info == null) return Fail(L.T("Tas nav paplašinājums: nav atrasts manifest.json"));
+            if (!await ExtFile.AskAsync(w, info, "jkdizains.lv", true, update)) return new JsonObject { ["ok"] = false, ["cancelled"] = true };
+            name = info.Name;
+            err = await Extensions.InstallAsync(tmp, key);
+        }
         finally { try { File.Delete(tmp); } catch { } }
         if (err != null) return Fail(err);
         // veikala rīki darbojas ar pogas klikšķi – jaunam uzreiz poga rīkjoslā (atspraust var paplašinājumu izvēlnē)

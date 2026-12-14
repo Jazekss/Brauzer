@@ -718,5 +718,8 @@
   "Pievienot paplašinājumu «{0}» {1}?": "Lägga till tillägget ”{0}” {1}?",
   "Fails: {0}": "Fil: {0}",
   "Avots: {0}": "Källa: {0}",
-  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "Det här tillägget kommer inte från Brauzers tilläggsbutik. Lägg bara till det om du litar på källan – ett tillägg kan se och ändra sidorna du öppnar."
+  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "Det här tillägget kommer inte från Brauzers tilläggsbutik. Lägg bara till det om du litar på källan – ett tillägg kan se och ändra sidorna du öppnar.",
+  "Atjaunināt paplašinājumu?": "Uppdatera tillägget?",
+  "Pievienot paplašinājumu?": "Lägga till tillägg?",
+  "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Varnar för bedrägliga länkar och falska inloggningssidor."
 }

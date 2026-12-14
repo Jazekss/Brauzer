@@ -718,5 +718,8 @@
   "Pievienot paplašinājumu «{0}» {1}?": "Legge til utvidelsen «{0}» {1}?",
   "Fails: {0}": "Fil: {0}",
   "Avots: {0}": "Kilde: {0}",
-  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "Denne utvidelsen er ikke fra Brauzers utvidelsesbutikk. Legg den bare til hvis du stoler på kilden – en utvidelse kan se og endre sidene du åpner."
+  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "Denne utvidelsen er ikke fra Brauzers utvidelsesbutikk. Legg den bare til hvis du stoler på kilden – en utvidelse kan se og endre sidene du åpner.",
+  "Atjaunināt paplašinājumu?": "Oppdatere utvidelsen?",
+  "Pievienot paplašinājumu?": "Legge til utvidelse?",
+  "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Advarer mot svindellenker og falske påloggingssider."
 }
