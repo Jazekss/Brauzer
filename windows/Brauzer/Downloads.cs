@@ -44,6 +44,8 @@ public class DlEntry : INotifyPropertyChanged
     ImageSource? icon;
     public ImageSource? Icon { get => icon ??= Downloads.IconFor(this); set { icon = value; On(); } }
 
+    /// <summary>Teksts apstrādes laikā (piem., "Pārveido par MP3…") lejupielādes progresa vietā</summary>
+    public string? Label { get; set; }
     public double Progress => Total > 0 ? Math.Min(100, Received * 100.0 / Total) : 0;
     public bool Indeterminate => Total <= 0;
 
@@ -53,6 +55,7 @@ public class DlEntry : INotifyPropertyChanged
         {
             if (state == 0)
             {
+                if (Label != null) return Label;
                 if (paused) return L.T("Apturēts") + " · " + Fmt.Size(Received) + (Total > 0 ? " / " + Fmt.Size(Total) : "");
                 var s = Fmt.Size(Received) + (Total > 0 ? " / " + Fmt.Size(Total) : "");
                 if (speed > 1) s += " · " + Fmt.Size((long)speed) + "/s";

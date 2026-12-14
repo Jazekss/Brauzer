@@ -57,6 +57,8 @@ public static class Extensions
             "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.", "", "#3FBF7F", true),
         ("media", "Satura lejupielādētājs", "Atrod lapā audio un video failus",
             "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.", "", "#E5484D", false),
+        ("ytdl", "YouTube lejupielādes poga", "Poga «Lejupielādēt» pie Patīk/Nepatīk",
+            "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.", "\uE896", "#FF4E45", false),
     };
 
     public static List<ExtInfo> All(bool incognito)

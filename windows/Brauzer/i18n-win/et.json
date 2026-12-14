@@ -682,5 +682,22 @@
   "Tikai audio (M4A)": "Ainult heli (M4A)",
   "YouTube nedeva lejupielādējamus failus": "YouTube ei andnud allalaaditavaid faile",
   "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube nõuab praegu sisselogimist või kinnitust, et sa pole robot – kasuta allalaadimisteenust või proovi hiljem",
-  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Ilmunud on veel üks versioon – eelmist uuendust ei paigaldatud. Sul on {0}."
+  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Ilmunud on veel üks versioon – eelmist uuendust ei paigaldatud. Sul on {0}.",
+  "Citas grāmatzīmes": "Veel järjehoidjaid",
+  "Dzēst mapi ar visu saturu": "Kustuta kaust koos kogu sisuga",
+  "Dzēst mapi «{0}» un visas tajā esošās grāmatzīmes ({1})? To nevar atsaukt.": "Kas kustutada kaust «{0}» ja kõik selles olevad järjehoidjad ({1})? Seda ei saa tagasi võtta.",
+  "Grāmatzīmju ikonas": "Järjehoidjate ikoonid",
+  "Kopēt video saiti": "Kopeeri video link",
+  "Krāsainas ikonas": "Värvilised ikoonid",
+  "Krāsainas – kā vietnē; pelēkas – vienā tonī, labi saskatāmas gan tumšā, gan gaišā tēmā": "Värvilised – nagu saidil; hallid – ühes toonis, hästi näha nii tumedas kui ka heledas teemas",
+  "Lejupielādēt ar {0}": "Laadi alla teenusega {0}",
+  "MP3 mūzikai": "MP3 muusikaks",
+  "Nav savienojuma ar YouTube": "Ühendus YouTube'iga puudub",
+  "Poga «Lejupielādēt» pie Patīk/Nepatīk": "«Laadi alla» nupp Meeldib/Ei meeldi kõrval",
+  "Pārveido par MP3…": "Teisendan MP3-ks…",
+  "Tikai skaņa MP3 formātā (192 kbit/s) – klausīties bez interneta jebkurā atskaņotājā": "Ainult heli MP3-na (192 kbit/s) – kuula ilma internetita igas pleieris",
+  "YouTube lejupielādes poga": "YouTube'i allalaadimisnupp",
+  "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "Lisab YouTube'i videolehel nuppude Meeldib/Ei meeldi kõrvale (YouTube'i enda allalaadimisnupu asemele) nupu «Laadi alla»: video valitud kvaliteedis või MP3 muusikaks. Kui allalaadimine on võimalik, nupp süttib ja vilgub paar korda. Kui YouTube otse allalaadimist ei luba, pakutakse uues vahekaardis allalaadimisteenust.",
+  "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube ei luba praegu otse alla laadida",
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Selles Windowsis pole MP3-kodeerijat – vali «Ainult heli (M4A)»"
 }

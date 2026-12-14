@@ -32,7 +32,7 @@ public partial class MainWindow
         return File.Exists(f) ? File.ReadAllText(f) : null;
     }
 
-    static string? eyeScript, fixScript, videoScript;
+    static string? eyeScript, fixScript, videoScript, ytdlScript;
     static string? OverlayScript => overlayScript ??= ReadScript("overlays.js");
 
     /// <summary>Android paroļu skripts ar BzPw aizstājēju, kas sūta caur chrome.webview.</summary>
@@ -57,6 +57,7 @@ public partial class MainWindow
         await Add(OverlayScript, "popups");
         if (!t.Incognito) await Add(PasswordScript, "passwords"); // slepenajā režīmā – sava paroļu glabātuve
         await Add(MediaScript, "media");
+        if ((ytdlScript ??= ReadScript("ytdl.js")) is { } yd) await Add("window.__bzYtLabel=" + JsonSerializer.Serialize(L.T("Lejupielādēt")) + ";" + yd, "ytdl");
         if ((eyeScript ??= ReadScript("pweye.js")) is { } eye) await cw.AddScriptToExecuteOnDocumentCreatedAsync(eye);
         if ((fixScript ??= ReadScript("sitefix.js")) is { } fix) await cw.AddScriptToExecuteOnDocumentCreatedAsync(fix);
         await Add(adSkipScript ??= ReadScript("adskip.js"), "adblock");
@@ -66,7 +67,7 @@ public partial class MainWindow
 
     /// <summary>Kuri iebūvētie paplašinājumi šajā režīmā ir izslēgti (JSON objekts lapas skriptiem)</summary>
     static string OffJson(bool incognito) =>
-        JsonSerializer.Serialize(new[] { "cookies", "popups", "passwords", "media" }.Where(id => !App.S.ExtOn(id, incognito)).ToDictionary(id => id, _ => true));
+        JsonSerializer.Serialize(new[] { "cookies", "popups", "passwords", "media", "ytdl" }.Where(id => !App.S.ExtOn(id, incognito)).ToDictionary(id => id, _ => true));
 
     readonly Dictionary<BrowserTab, string> offScripts = new();
 
@@ -119,8 +120,30 @@ public partial class MainWindow
                 return;
             }
             if (kind == "adtap") { AdTap(t, e.Source, r); return; }
+            if (kind is "ytdl" or "ytready") { OnYtMessage(t, e.Source, r, kind); return; }
             if (kind == "cookie" && t == cur && cookieToastHosts.Add(t.Host)) Toast(L.T("Sīkdatnes noraidītas"));
             else if (kind == "overlay" && t == cur) Toast(L.T("Paslēpts uznirstošais logs"));
+        }
+        catch { }
+    }
+
+    /// <summary>YouTube lejupielādes poga lapā: "ytready" – pārbauda, vai var lejupielādēt (poga tad iekrāsojas); "ytdl" – izvēlne pie pogas</summary>
+    async void OnYtMessage(BrowserTab t, string source, JsonElement r, string kind)
+    {
+        try
+        {
+            if (!S.ExtOn("ytdl", t.Incognito)) return;
+            if (!Uri.TryCreate(source, UriKind.Absolute, out var u) || !System.Text.RegularExpressions.Regex.IsMatch(u.Host, @"(^|\.)youtube\.com$")) return;
+            var id = r.TryGetProperty("id", out var i) ? i.GetString() ?? "" : "";
+            if (!System.Text.RegularExpressions.Regex.IsMatch(id, @"^[\w-]{11}$")) return;
+            if (kind == "ytready")
+            {
+                var ok = await YouTubeDl.ProbeAsync(id);
+                if (t.Web.CoreWebView2 is { } cw) await cw.ExecuteScriptAsync($"window.__bzYt&&window.__bzYt.ok('{id}',{(ok ? "true" : "false")})");
+                return;
+            }
+            var z = t.Web.ZoomFactor;
+            YouTubeDl.ShowMenu(this, t, id, new Point(r.GetProperty("x").GetDouble() * z, r.GetProperty("y").GetDouble() * z));
         }
         catch { }
     }
@@ -636,6 +659,15 @@ public partial class MainWindow
         System.Windows.Automation.AutomationProperties.SetName(MediaBtn, L.T("Multivide lapā"));
     }
 
+    /// <summary>Atver video adresi lejupielādes servisā jaunā cilnē blakus</summary>
+    internal void OpenInService(BrowserTab t, VideoGrab.Svc x, string url)
+    {
+        S.VideoService = x.Id.StartsWith("c:") ? x.Template : x.Id; S.Save();
+        var nt = OpenTab(VideoGrab.ServiceUrl(x, url), t.Incognito, activate: true, index: Tabs.IndexOf(t) + 1, group: t.Group);
+        nt.SvcRate = x.Id + "|" + VideoGrab.SiteKey(url);
+        UpdateSvcRate();
+    }
+
     void Media_Click(object sender, RoutedEventArgs e)
     {
         if (cur == null) return;
@@ -647,13 +679,7 @@ public partial class MainWindow
             MI(m, L.T("Lejupielādēt video…"), "\uE896", () => YouTubeDl.ShowMenu(this, t, ytId)).ToolTip = L.T("Izvēlies kvalitāti; video un skaņa tiek apvienoti vienā MP4 failā");
         if (svc)
         {
-            void Go(VideoGrab.Svc x)
-            {
-                S.VideoService = x.Id.StartsWith("c:") ? x.Template : x.Id; S.Save();
-                var nt = OpenTab(VideoGrab.ServiceUrl(x, t.Url), t.Incognito, activate: true, index: Tabs.IndexOf(t) + 1, group: t.Group);
-                nt.SvcRate = x.Id + "|" + VideoGrab.SiteKey(t.Url);
-                UpdateSvcRate();
-            }
+            void Go(VideoGrab.Svc x) => OpenInService(t, x, t.Url);
             var list = VideoGrab.ForPage(S, t.Url);
             var s = VideoGrab.Current(S, t.Url);
             if (s != null)

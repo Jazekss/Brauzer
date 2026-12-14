@@ -682,5 +682,22 @@
   "Tikai audio (M4A)": "Nur Audio (M4A)",
   "YouTube nedeva lejupielādējamus failus": "YouTube hat keine herunterladbaren Dateien geliefert",
   "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube verlangt gerade eine Anmeldung oder Bestätigung, dass du kein Bot bist – nutze einen Download-Dienst oder versuche es später",
-  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Eine weitere Version ist erschienen – das vorherige Update wurde nicht installiert. Du hast {0}."
+  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Eine weitere Version ist erschienen – das vorherige Update wurde nicht installiert. Du hast {0}.",
+  "Citas grāmatzīmes": "Weitere Lesezeichen",
+  "Dzēst mapi ar visu saturu": "Ordner mit gesamtem Inhalt löschen",
+  "Dzēst mapi «{0}» un visas tajā esošās grāmatzīmes ({1})? To nevar atsaukt.": "Den Ordner «{0}» und alle Lesezeichen darin ({1}) löschen? Das kann nicht rückgängig gemacht werden.",
+  "Grāmatzīmju ikonas": "Lesezeichen-Symbole",
+  "Kopēt video saiti": "Videolink kopieren",
+  "Krāsainas ikonas": "Farbige Symbole",
+  "Krāsainas – kā vietnē; pelēkas – vienā tonī, labi saskatāmas gan tumšā, gan gaišā tēmā": "Farbig – wie auf der Website; grau – einfarbig, gut sichtbar im dunklen und hellen Design",
+  "Lejupielādēt ar {0}": "Mit {0} herunterladen",
+  "MP3 mūzikai": "MP3 für Musik",
+  "Nav savienojuma ar YouTube": "Keine Verbindung zu YouTube",
+  "Poga «Lejupielādēt» pie Patīk/Nepatīk": "«Herunterladen»-Taste neben Mag ich/Mag ich nicht",
+  "Pārveido par MP3…": "Wird in MP3 umgewandelt…",
+  "Tikai skaņa MP3 formātā (192 kbit/s) – klausīties bez interneta jebkurā atskaņotājā": "Nur Ton als MP3 (192 kbit/s) – offline in jedem Player hören",
+  "YouTube lejupielādes poga": "YouTube-Download-Taste",
+  "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "Fügt auf einer YouTube-Videoseite neben Mag ich/Mag ich nicht (anstelle der YouTube-eigenen Download-Taste) eine «Herunterladen»-Taste hinzu: das Video in der gewählten Qualität oder MP3 für Musik. Ist ein Download möglich, leuchtet die Taste auf und pulsiert ein paar Mal. Erlaubt YouTube keinen direkten Download, wird ein Download-Dienst in einem neuen Tab angeboten.",
+  "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube erlaubt gerade keinen direkten Download",
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Dieses Windows hat keinen MP3-Encoder – wähle «Nur Audio (M4A)»"
 }

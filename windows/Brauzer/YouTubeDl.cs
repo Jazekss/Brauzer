@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Windows;
 using System.Windows.Controls;
 
 namespace Brauzer;
@@ -22,7 +23,7 @@ public static class YouTubeDl
     {
         public string Ext => Mime.Contains("webm") ? "webm" : Audio ? "m4a" : "mp4";
     }
-    public record Info(string Title, List<Fmt> Formats);
+    public record Info(string Title, List<Fmt> Formats, double Seconds);
 
     static async Task<JsonObject> ConfigAsync()
     {
@@ -65,6 +66,7 @@ public static class YouTubeDl
             throw new InvalidOperationException(status == "LOGIN_REQUIRED" ? L.T("YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk") : reason.Length > 0 ? reason : status ?? "");
         }
         var title = o.TryGetProperty("videoDetails", out var vd) && vd.TryGetProperty("title", out var tt) ? tt.GetString() ?? "video" : "video";
+        double secs = vd.ValueKind == JsonValueKind.Object && vd.TryGetProperty("lengthSeconds", out var ls) && double.TryParse(ls.GetString(), out var sec) ? sec : 0;
         var list = new List<Fmt>();
         if (o.TryGetProperty("streamingData", out var sd))
             foreach (var (key, prog) in new[] { ("formats", true), ("adaptiveFormats", false) })
@@ -79,19 +81,46 @@ public static class YouTubeDl
                             size, u.GetString()!, mime.StartsWith("audio"), prog));
                     }
         if (list.Count == 0) throw new InvalidOperationException(L.T("YouTube nedeva lejupielādējamus failus"));
-        return new Info(title, list);
+        return new Info(title, list, secs);
     }
 
-    /// <summary>Kvalitātes izvēlne YouTube lapā (multivides pogas izvēlnē)</summary>
-    public static async void ShowMenu(MainWindow w, BrowserTab t, string videoId)
+    // pēdējās atbildes (adreses derīgas vairākas stundas): pogas pārbaude un izvēlne izmanto vienu pieprasījumu
+    static readonly Dictionary<string, (DateTime At, Info? Info, string? Error)> cache = new();
+
+    static async Task<(Info? Info, string? Error)> GetAsync(string videoId)
+    {
+        if (cache.TryGetValue(videoId, out var c) && (DateTime.Now - c.At).TotalMinutes < (c.Info != null ? 60 : 2)) return (c.Info, c.Error);
+        Info? info = null; string? err = null;
+        try { info = await InfoAsync(videoId); }
+        catch (Exception ex) { err = ex is HttpRequestException ? L.T("Nav savienojuma ar YouTube") : ex.Message; }
+        if (cache.Count > 50) cache.Clear();
+        cache[videoId] = (DateTime.Now, info, err);
+        return (info, err);
+    }
+
+    /// <summary>Vai šo video var lejupielādēt tieši (YouTube lapas poga tad iekrāsojas un pulsē)</summary>
+    public static async Task<bool> ProbeAsync(string videoId) => (await GetAsync(videoId)).Info != null;
+
+    /// <summary>Kvalitātes izvēlne: no multivides pogas (place == null) vai pie lejupielādes pogas YouTube lapā</summary>
+    public static async void ShowMenu(MainWindow w, BrowserTab t, string videoId, Point? place = null)
     {
         var page = "https://www.youtube.com/watch?v=" + videoId;
-        Info info;
-        try { info = await InfoAsync(videoId); }
-        catch (Exception ex) { App.Log(ex); w.Toast(L.T("Neizdevās: {0}", ex.Message)); return; }
+        var (info, err) = await GetAsync(videoId);
+        var m = new ContextMenu();
+        if (place is { } pt) { m.PlacementTarget = t.Web; m.Placement = System.Windows.Controls.Primitives.PlacementMode.RelativePoint; m.HorizontalOffset = pt.X; m.VerticalOffset = pt.Y + 4; }
+        else { m.PlacementTarget = w.MediaBtn; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; }
+        if (info == null)
+        {
+            // YouTube nedod (piem., prasa apstiprināt, ka neesi robots): to neapiet – piedāvā servisu jaunā cilnē
+            MainWindow.MI(m, L.T("YouTube šobrīd neļauj lejupielādēt tieši"), "", () => { }, false).ToolTip = err;
+            foreach (var x in VideoGrab.ForPage(App.S, page))
+                MainWindow.MI(m, L.T("Lejupielādēt ar {0}", x.Name), "\uE8A7", () => w.OpenInService(t, x, page));
+            MainWindow.MI(m, L.T("Kopēt video saiti"), "\uE8C8", () => { try { Clipboard.SetText(page); w.Toast(L.T("Saite nokopēta")); } catch { } });
+            m.IsOpen = true;
+            return;
+        }
         // MP4 audio (AAC) – apvienojams ar MP4 video
         var audio = info.Formats.Where(f => f.Audio && f.Mime == "audio/mp4" && f.Size > 0).OrderByDescending(f => f.Size).FirstOrDefault();
-        var m = new ContextMenu { PlacementTarget = w.MediaBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         MainWindow.MI(m, Short(info.Title), "", () => { }, false);
         if (audio != null)
         {
@@ -106,7 +135,13 @@ public static class YouTubeDl
             }
         }
         else foreach (var p in info.Formats.Where(f => f.Progressive)) MainWindow.MI(m, $"{p.Height}p   " + Fmt0(p.Size), "", () => Start(w, page, info.Title, p, null));
-        if (audio != null) MainWindow.MI(m, L.T("Tikai audio (M4A)") + "   " + Fmt0(audio.Size), "", () => Start(w, page, info.Title, audio, null));
+        if (audio != null)
+        {
+            m.Items.Add(new Separator());
+            MainWindow.MI(m, L.T("MP3 mūzikai") + "   ≈" + Fmt0(Mp3Size(info, audio)), "\uE8D6", () => Start(w, page, info.Title, audio, null, mp3: true))
+                .ToolTip = L.T("Tikai skaņa MP3 formātā (192 kbit/s) – klausīties bez interneta jebkurā atskaņotājā");
+            MainWindow.MI(m, L.T("Tikai audio (M4A)") + "   " + Fmt0(audio.Size), "\uE896", () => Start(w, page, info.Title, audio, null));
+        }
         m.IsOpen = true;
     }
 
@@ -121,12 +156,15 @@ public static class YouTubeDl
         for (int i = 2; ; i++) { var p = Path.Combine(dir, $"{n} ({i}){e}"); if (!File.Exists(p)) return p; }
     }
 
-    static async void Start(MainWindow w, string page, string title, Fmt main, Fmt? audio)
+    /// <summary>MP3 192 kbit/s izmērs pēc ilguma</summary>
+    static long Mp3Size(Info info, Fmt audio) => info.Seconds > 0 ? (long)(info.Seconds * 24_000) : audio.Size * 3 / 2;
+
+    static async void Start(MainWindow w, string page, string title, Fmt main, Fmt? audio, bool mp3 = false)
     {
         Downloads.Load();
         var cts = new CancellationTokenSource();
         Directory.CreateDirectory(App.S.Downloads);
-        var final = Unique(Path.Combine(App.S.Downloads, Safe(title) + "." + main.Ext));
+        var final = Unique(Path.Combine(App.S.Downloads, Safe(title) + "." + (mp3 ? "mp3" : main.Ext)));
         var it = new DlEntry { Url = page, Path = final, Started = Store.Now(), State = 0, Cancel = cts, Total = main.Size + (audio?.Size ?? 0) };
         Downloads.Items.Insert(0, it);
         w.ShowDownloads();
@@ -142,6 +180,15 @@ public static class YouTubeDl
             {
                 await Task.Run(() => Fmp4.Merge(tmpV, tmpA, final + ".part"), cts.Token);
                 File.Delete(tmpV); File.Delete(tmpA);
+            }
+            if (mp3)
+            {
+                it.Label = L.T("Pārveido par MP3…"); it.Refresh();
+                var m4a = final + ".m4a.part";
+                File.Move(final + ".part", m4a, true);
+                try { await Task.Run(() => Mp3.FromM4a(m4a, final + ".part", title), cts.Token); }
+                finally { try { File.Delete(m4a); } catch { } }
+                it.Label = null;
             }
             File.Move(final + ".part", final, true);
             it.State = 1; it.Received = it.Total = new FileInfo(final).Length;

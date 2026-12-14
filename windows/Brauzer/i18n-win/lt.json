@@ -682,5 +682,22 @@
   "Tikai audio (M4A)": "Tik garsas (M4A)",
   "YouTube nedeva lejupielādējamus failus": "YouTube nepateikė atsisiunčiamų failų",
   "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube šiuo metu prašo prisijungti arba patvirtinti, kad nesi robotas – naudok atsisiuntimo paslaugą arba bandyk vėliau",
-  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Išleista dar viena versija – ankstesnis naujinys nebuvo įdiegtas. Turi {0}."
+  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Išleista dar viena versija – ankstesnis naujinys nebuvo įdiegtas. Turi {0}.",
+  "Citas grāmatzīmes": "Daugiau žymių",
+  "Dzēst mapi ar visu saturu": "Ištrinti aplanką su visu turiniu",
+  "Dzēst mapi «{0}» un visas tajā esošās grāmatzīmes ({1})? To nevar atsaukt.": "Ištrinti aplanką «{0}» ir visas jame esančias žymes ({1})? To nebus galima atšaukti.",
+  "Grāmatzīmju ikonas": "Žymių piktogramos",
+  "Kopēt video saiti": "Kopijuoti vaizdo įrašo nuorodą",
+  "Krāsainas ikonas": "Spalvotos piktogramos",
+  "Krāsainas – kā vietnē; pelēkas – vienā tonī, labi saskatāmas gan tumšā, gan gaišā tēmā": "Spalvotos – kaip svetainėje; pilkos – vieno tono, gerai matomos ir tamsioje, ir šviesioje temoje",
+  "Lejupielādēt ar {0}": "Atsisiųsti su {0}",
+  "MP3 mūzikai": "MP3 muzikai",
+  "Nav savienojuma ar YouTube": "Nėra ryšio su YouTube",
+  "Poga «Lejupielādēt» pie Patīk/Nepatīk": "Mygtukas «Atsisiųsti» prie Patinka/Nepatinka",
+  "Pārveido par MP3…": "Konvertuojama į MP3…",
+  "Tikai skaņa MP3 formātā (192 kbit/s) – klausīties bez interneta jebkurā atskaņotājā": "Tik garsas MP3 formatu (192 kbit/s) – klausykite be interneto bet kuriame grotuve",
+  "YouTube lejupielādes poga": "YouTube atsisiuntimo mygtukas",
+  "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "YouTube vaizdo įrašo puslapyje šalia Patinka/Nepatinka (vietoje paties YouTube atsisiuntimo mygtuko) prideda mygtuką «Atsisiųsti»: vaizdo įrašas pasirinkta kokybe arba MP3 muzikai. Kai atsisiųsti galima, mygtukas nusidažo ir kelis kartus sublyksi. Jei YouTube neleidžia atsisiųsti tiesiogiai, naujame skirtuke pasiūlo atsisiuntimo paslaugą.",
+  "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube šiuo metu neleidžia atsisiųsti tiesiogiai",
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Šiame Windows nėra MP3 kodavimo priemonės – pasirinkite «Tik garsas (M4A)»"
 }

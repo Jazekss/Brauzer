@@ -14,10 +14,13 @@ public partial class MainWindow
         BookmarksBarBox.Visibility = S.BookmarksBar && !fullScreen ? Visibility.Visible : Visibility.Collapsed;
         if (!S.BookmarksBar) { BookmarksBar.ItemsSource = null; return; }
         var items = new List<UIElement>();
+        barEntries = new();
         try
         {
-            var entries = Store.Folders(0).Cast<object>().Concat(Store.BookmarksIn(0)).OrderBy(x => x is BmFolder f ? f.Pos : ((Bookmark)x).Pos).ToList();
+            var entries = Store.Entries(0);
+            barEntries = entries;
             foreach (var e in entries) items.Add(BarItem(e));
+            BmFavicons.FetchMissing(); // grāmatzīmēm bez ikonas ielādē vietnes ikonu (vienreiz, glabājas datubāzē)
             if (entries.Count == 0)
             {
                 var hint = UI.Text(L.T("Pievieno lapas grāmatzīmēm ar ☆ – tās parādīsies šeit"), 12, "Dim", margin: new Thickness(8, 4, 0, 2));
@@ -41,9 +44,9 @@ public partial class MainWindow
         else
         {
             var b = (Bookmark)e;
-            sp.Children.Add(BrowserTab.ToImage(b.Icon) is { } img
-                ? new Image { Source = S.BookmarksMono ? Gray(img) : img, Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center, Opacity = S.BookmarksMono ? 0.85 : 1 }
-                : UI.Icon("", 14, "Dim"));
+            sp.Children.Add(BrowserTab.ToImage(b.Icon ?? BmFavicons.Cached(b.Url)) is { } img
+                ? new Image { Source = S.BookmarksMono ? Gray(img) : img, Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center }
+                : UI.Icon("", 14, "Text"));
             name = b.Title.Length > 0 ? b.Title : b.Orig.Length > 0 ? "" : b.Url; // nosaukums izdzēsts – tikai ikona
             tip = b.Name + "\n" + b.Url;
         }
@@ -99,27 +102,172 @@ public partial class MainWindow
                 m.IsOpen = true;
             }
         };
+        BarDrag(btn, e);
         return btn;
     }
 
+    // ---------- » pārpilde un pārvilkšana ----------
+
+    List<object> barEntries = new();
+
+    /// <summary>Joslā neietilpušās grāmatzīmes un mapes</summary>
+    void BmMore_Click(object sender, RoutedEventArgs ev)
+    {
+        if (FindBarPanel(BookmarksBar) is not BarPanel p) return;
+        var m = new ContextMenu { PlacementTarget = BmMoreBtn, Placement = PlacementMode.Bottom };
+        foreach (var e in barEntries.Skip(p.FirstHidden))
+        {
+            if (e is BmFolder f)
+            {
+                var sub = Sub(m, f.Label.Length > 0 ? f.Label : L.T("Mape"), f.Glyph.Length > 0 ? f.Glyph : "\uE8B7");
+                if (f.Color.Length > 0) try { sub.Foreground = BookmarkColors.Brush(f.Color); } catch { }
+                FillBookmarksMenu(sub, f.Id);
+                if (sub.Items.Count == 0) MI(sub, L.T("(tukša)"), "", () => { }, false);
+            }
+            else if (e is Bookmark b)
+            {
+                var mi = MI(m, Short(b.Name, 50), "\uE774", () => { if ((Keyboard.Modifiers & ModifierKeys.Control) != 0) OpenTab(b.Url, cur?.Incognito == true, activate: false); else Navigate(b.Url); });
+                if (BrowserTab.ToImage(b.Icon ?? BmFavicons.Cached(b.Url)) is { } img) mi.Icon = new Image { Source = S.BookmarksMono ? Gray(img) : img, Width = 16, Height = 16 };
+                mi.ToolTip = b.Url;
+            }
+        }
+        m.IsOpen = true;
+    }
+
+    static BarPanel? FindBarPanel(DependencyObject d)
+    {
+        if (d is BarPanel b) return b;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++) if (FindBarPanel(VisualTreeHelper.GetChild(d, i)) is { } r) return r;
+        return null;
+    }
+
+    internal void OnBarOverflow(bool any)
+    {
+        BmMoreBtn.ToolTip = L.T("Citas grāmatzīmes");
+        System.Windows.Automation.AutomationProperties.SetName(BmMoreBtn, L.T("Citas grāmatzīmes"));
+        BarOverflowVisible(any);
+    }
+
+    void BarOverflowVisible(bool any) => BmMoreBtn.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
+
+    Point barDown; object? barDragging;
+
+    /// <summary>Grāmatzīmi vai mapi var pārvilkt citā vietā joslā; uzvelkot uz mapes vidus – ieliek mapē</summary>
+    void BarDrag(Button btn, object e)
+    {
+        btn.AllowDrop = true;
+        btn.PreviewMouseLeftButtonDown += (_, ev) => barDown = ev.GetPosition(BookmarksBar);
+        btn.PreviewMouseMove += (_, ev) =>
+        {
+            if (ev.LeftButton != MouseButtonState.Pressed || barDragging != null) return;
+            var p = ev.GetPosition(BookmarksBar);
+            if (Math.Abs(p.X - barDown.X) < 6 && Math.Abs(p.Y - barDown.Y) < 6) return;
+            barDragging = e;
+            try { DragDrop.DoDragDrop(btn, new DataObject("bz-bar", e), DragDropEffects.Move); }
+            finally { barDragging = null; BmDropMark.Visibility = Visibility.Collapsed; }
+        };
+        btn.DragOver += (_, ev) =>
+        {
+            if (!ev.Data.GetDataPresent("bz-bar")) return;
+            ev.Effects = DragDropEffects.Move; ev.Handled = true;
+            var (into, after) = DropZone(btn, e, ev.GetPosition(btn));
+            if (into) { BmDropMark.Visibility = Visibility.Collapsed; btn.SetResourceReference(BackgroundProperty, "Selected"); return; }
+            btn.ClearValue(BackgroundProperty);
+            var x = btn.TranslatePoint(new Point(after ? btn.ActualWidth : 0, 0), BookmarksBar).X;
+            System.Windows.Controls.Canvas.SetLeft(BmDropMark, Math.Max(0, x - (after ? 0 : 2)));
+            BmDropMark.Visibility = Visibility.Visible;
+        };
+        btn.DragLeave += (_, _) => btn.ClearValue(BackgroundProperty);
+        btn.Drop += (_, ev) =>
+        {
+            btn.ClearValue(BackgroundProperty);
+            BmDropMark.Visibility = Visibility.Collapsed;
+            if (ev.Data.GetData("bz-bar") is not { } src || ReferenceEquals(src, e)) return;
+            ev.Handled = true;
+            var (into, after) = DropZone(btn, e, ev.GetPosition(btn));
+            if (into && e is BmFolder target)
+            {
+                if (src is Bookmark sb) Store.MoveBookmark(sb.Url, target.Id);
+                else if (src is BmFolder sf) Store.MoveFolder(sf.Id, target.Id);
+            }
+            else
+            {
+                var list = barEntries.Where(x => !ReferenceEquals(x, src)).ToList();
+                var i = list.FindIndex(x => ReferenceEquals(x, e));
+                if (i < 0) return;
+                list.Insert(after ? i + 1 : i, src);
+                Store.Reorder(0, list);
+            }
+            SettingsChanged();
+        };
+    }
+
+    /// <summary>Kur nomest: mapes vidū – mapē; citur – pirms vai pēc elementa</summary>
+    static (bool Into, bool After) DropZone(Button btn, object target, Point p)
+    {
+        var f = p.X / Math.Max(1, btn.ActualWidth);
+        if (target is BmFolder && f > 0.25 && f < 0.75) return (true, false);
+        return (false, f >= 0.5);
+    }
+
     static readonly Dictionary<System.Windows.Media.Imaging.BitmapSource, System.Windows.Media.Imaging.BitmapSource> grayCache = new();
+    static bool grayDark = Theme.IsDark;
 
     /// <summary>Ikonas pelēkā versija (caurspīdīgums saglabājas)</summary>
-    static System.Windows.Media.Imaging.BitmapSource Gray(System.Windows.Media.Imaging.BitmapSource src)
+    internal static System.Windows.Media.Imaging.BitmapSource Gray(System.Windows.Media.Imaging.BitmapSource src)
     {
-        if (grayCache.TryGetValue(src, out var c)) return c;
+        if (grayCache.TryGetValue(src, out var c) && grayDark == Theme.IsDark) return c;
+        if (grayDark != Theme.IsDark) { grayCache.Clear(); grayDark = Theme.IsDark; }
         var b = new System.Windows.Media.Imaging.FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0);
         int w = b.PixelWidth, h = b.PixelHeight, stride = w * 4;
         var px = new byte[h * stride];
         b.CopyPixels(px, stride, 0);
+        // pelēks, bet labi saskatāms: tumšā tēmā tumšas ikonas apgriež gaišas (un otrādi), kontrastu pastiprina
+        double sum = 0, n = 0;
+        for (var i = 0; i < px.Length; i += 4) if (px[i + 3] > 64) { sum += 0.114 * px[i] + 0.587 * px[i + 1] + 0.299 * px[i + 2]; n++; }
+        var avg = n > 0 ? sum / n : 128;
+        var invert = Theme.IsDark ? avg < 110 : avg > 170;
         for (var i = 0; i < px.Length; i += 4)
         {
-            var y = (byte)(0.114 * px[i] + 0.587 * px[i + 1] + 0.299 * px[i + 2]);
-            px[i] = px[i + 1] = px[i + 2] = y;
+            var y = 0.114 * px[i] + 0.587 * px[i + 1] + 0.299 * px[i + 2];
+            if (invert) y = 255 - y;
+            y = Theme.IsDark ? 90 + y * 165 / 255 : y * 150 / 255; // tumšā fonā 90…255, gaišā 0…150
+            px[i] = px[i + 1] = px[i + 2] = (byte)y;
         }
         var res = System.Windows.Media.Imaging.BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, px, stride);
         res.Freeze();
         if (grayCache.Count > 500) grayCache.Clear();
         return grayCache[src] = res;
+    }
+}
+
+/// <summary>Grāmatzīmju joslas panelis: elementi rindā, kas neietilpst – paslēpti (tos rāda » poga)</summary>
+public class BarPanel : Panel
+{
+    public int FirstHidden { get; private set; } = int.MaxValue;
+
+    protected override Size MeasureOverride(Size avail)
+    {
+        double w = 0, h = 0;
+        foreach (UIElement c in InternalChildren) { c.Measure(new Size(double.PositiveInfinity, avail.Height)); w += c.DesiredSize.Width; h = Math.Max(h, c.DesiredSize.Height); }
+        return new Size(double.IsInfinity(avail.Width) ? w : Math.Min(w, avail.Width), h);
+    }
+
+    protected override Size ArrangeOverride(Size final)
+    {
+        double x = 0; int hidden = int.MaxValue;
+        for (int i = 0; i < InternalChildren.Count; i++)
+        {
+            var c = InternalChildren[i]; var cw = c.DesiredSize.Width;
+            if (hidden == int.MaxValue && x + cw <= final.Width + 0.5) { c.Arrange(new Rect(x, 0, cw, final.Height)); x += cw; }
+            else { if (hidden == int.MaxValue) hidden = i; c.Arrange(new Rect(final.Width + 10000, 0, cw, final.Height)); } // ārpus redzamās daļas (ItemsControl apgriež)
+        }
+        if (hidden != FirstHidden)
+        {
+            FirstHidden = hidden;
+            var any = hidden != int.MaxValue;
+            Dispatcher.BeginInvoke(() => { if (Window.GetWindow(this) is MainWindow w) w.OnBarOverflow(any); });
+        }
+        return final;
     }
 }

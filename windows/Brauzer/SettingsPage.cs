@@ -172,6 +172,8 @@ public partial class SettingsPage : Grid, IDisposable
         Add(a, L.T("Cilnes noslodze, uzbraucot ar peli"), L.T("Cilnes paskaidrē zem nosaukuma rāda, cik tā noslogo procesoru un atmiņu"),
             UI.Switch(S.TabStats, v => { S.TabStats = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Grāmatzīmju josla"), L.T("Josla zem adreses joslas (Ctrl+Shift+B)"), UI.Switch(S.BookmarksBar, v => { S.BookmarksBar = v; MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Grāmatzīmju ikonas"), L.T("Krāsainas – kā vietnē; pelēkas – vienā tonī, labi saskatāmas gan tumšā, gan gaišā tēmā"),
+            UI.Combo(new[] { L.T("Krāsainas ikonas"), L.T("Pelēkas ikonas") }, S.BookmarksMono ? 1 : 0, i => { S.BookmarksMono = i == 1; MainWindow.SettingsChanged(); }, 200));
         Add(a, L.T("Grāmatzīmju joslā tikai ikonas"), L.T("Kompakti: nosaukums redzams, uzbraucot ar peli. Mapēm nosaukums paliek."), UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Pelēkas grāmatzīmju ikonas"), L.T("Mierīgāks izskats – lapu ikonas bez krāsām"), UI.Switch(S.BookmarksMono, v => { S.BookmarksMono = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Rādīt CPU un RAM"), L.T("Blakus paplašinājumu pogai rāda, cik procentu procesora un atmiņas izmanto Brauzer; smagās cilnes iekrāsojas sārtas"), UI.Switch(S.ShowPerf, v => { S.ShowPerf = v; MainWindow.SettingsChanged(); }));
@@ -980,7 +982,8 @@ public partial class SettingsPage : Grid, IDisposable
         var toolbar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
         var opts = UI.HStack(16,
             UI.HStack(8, UI.Switch(S.BookmarksBar, v => { S.BookmarksBar = v; MainWindow.SettingsChanged(); }), UI.Text(L.T("Grāmatzīmju josla"), 12.5)),
-            UI.HStack(8, UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }), UI.Text(L.T("Tikai ikonas"), 12.5)));
+            UI.HStack(8, UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }), UI.Text(L.T("Tikai ikonas"), 12.5)),
+            UI.Combo(new[] { L.T("Krāsainas ikonas"), L.T("Pelēkas ikonas") }, S.BookmarksMono ? 1 : 0, i => { S.BookmarksMono = i == 1; MainWindow.SettingsChanged(); }, 160));
         opts.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(opts, Dock.Right);
         toolbar.Children.Add(opts);
@@ -1210,6 +1213,17 @@ public partial class SettingsPage : Grid, IDisposable
             if (bmFolder == f.Id) bmFolder = f.Parent;
             reload(); MainWindow.SettingsChanged();
         });
+        // sarkanā – mape ar visu saturu (ar apstiprinājumu)
+        var all = MainWindow.MI(m, L.T("Dzēst mapi ar visu saturu"), "\uE74D", () =>
+        {
+            var n = Store.CountInTree(f.Id);
+            if (n > 0 && MessageBox.Show(Window.GetWindow(this), L.T("Dzēst mapi «{0}» un visas tajā esošās grāmatzīmes ({1})? To nevar atsaukt.", f.Label, n), "Brauzer",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+            Store.DeleteFolderAll(f.Id);
+            if (Store.GetFolder(bmFolder) == null) bmFolder = f.Parent;
+            reload(); MainWindow.SettingsChanged();
+        });
+        all.SetResourceReference(Control.ForegroundProperty, "Danger");
         return m;
     }
 

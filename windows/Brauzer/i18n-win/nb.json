@@ -682,5 +682,22 @@
   "Tikai audio (M4A)": "Bare lyd (M4A)",
   "YouTube nedeva lejupielādējamus failus": "YouTube ga ingen nedlastbare filer",
   "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube ber nå om innlogging eller bekreftelse på at du ikke er en robot – bruk en nedlastingstjeneste eller prøv senere",
-  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Enda en versjon er ute – forrige oppdatering ble ikke installert. Du har {0}."
+  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Enda en versjon er ute – forrige oppdatering ble ikke installert. Du har {0}.",
+  "Citas grāmatzīmes": "Flere bokmerker",
+  "Dzēst mapi ar visu saturu": "Slett mappen med alt innhold",
+  "Dzēst mapi «{0}» un visas tajā esošās grāmatzīmes ({1})? To nevar atsaukt.": "Slette mappen «{0}» og alle bokmerkene i den ({1})? Dette kan ikke angres.",
+  "Grāmatzīmju ikonas": "Bokmerkeikoner",
+  "Kopēt video saiti": "Kopier videolenke",
+  "Krāsainas ikonas": "Fargeikoner",
+  "Krāsainas – kā vietnē; pelēkas – vienā tonī, labi saskatāmas gan tumšā, gan gaišā tēmā": "Farge – som på nettstedet; grå – én tone, lett å se i både mørkt og lyst tema",
+  "Lejupielādēt ar {0}": "Last ned med {0}",
+  "MP3 mūzikai": "MP3 for musikk",
+  "Nav savienojuma ar YouTube": "Ingen forbindelse med YouTube",
+  "Poga «Lejupielādēt» pie Patīk/Nepatīk": "«Last ned»-knapp ved Liker/Liker ikke",
+  "Pārveido par MP3…": "Konverterer til MP3…",
+  "Tikai skaņa MP3 formātā (192 kbit/s) – klausīties bez interneta jebkurā atskaņotājā": "Bare lyd som MP3 (192 kbit/s) – lytt uten internett i hvilken som helst spiller",
+  "YouTube lejupielādes poga": "YouTube-nedlastingsknapp",
+  "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "På en YouTube-videoside legges en «Last ned»-knapp ved siden av Liker/Liker ikke (i stedet for YouTubes egen nedlastingsknapp): videoen i valgt kvalitet eller MP3 for musikk. Når nedlasting er mulig, lyser knappen opp og pulserer noen ganger. Hvis YouTube ikke tillater direkte nedlasting, tilbys en nedlastingstjeneste i en ny fane.",
+  "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube tillater ikke direkte nedlasting akkurat nå",
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Denne Windows har ingen MP3-koder – velg «Bare lyd (M4A)»"
 }

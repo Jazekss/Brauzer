@@ -322,14 +322,37 @@ public static class Store
     public static void UpdateFolder(long id, string name, string glyph, string color) =>
         Exec("UPDATE folders SET orig = CASE WHEN orig IS NULL OR orig = '' THEN name ELSE orig END, name = $n, glyph = $g, color = $c WHERE id = $i", ("$i", id), ("$n", name), ("$g", glyph), ("$c", color));
 
-    /// <summary>Dzēš mapi; tās saturs pāriet uz vecākmapi.</summary>
+    /// <summary>Elementi mapē tādā secībā, kā tos rāda (mapes un grāmatzīmes kopā pēc pos)</summary>
+    public static List<object> Entries(long folder) =>
+        Folders(folder).Cast<object>().Concat(BookmarksIn(folder)).OrderBy(x => x is BmFolder f ? f.Pos : ((Bookmark)x).Pos).ToList();
+
+    /// <summary>Dzēš mapi; tās saturs (savā secībā) paliek vecākmapē tieši mapes vietā.</summary>
     public static void DeleteFolder(long id)
     {
         var parent = Query("SELECT parent FROM folders WHERE id = $i", r => r.GetInt64(0), ("$i", id)).FirstOrDefault();
-        Exec("UPDATE bookmarks SET folder = $p WHERE folder = $i", ("$i", id), ("$p", parent));
-        Exec("UPDATE folders SET parent = $p WHERE parent = $i", ("$i", id), ("$p", parent));
-        Exec("DELETE FROM folders WHERE id = $i", ("$i", id));
+        var inner = Entries(id);
+        var list = new List<object>();
+        foreach (var e in Entries(parent))
+            if (e is BmFolder f && f.Id == id) list.AddRange(inner); else list.Add(e);
+        Batch(() =>
+        {
+            Reorder(parent, list);
+            Exec("DELETE FROM folders WHERE id = $i", ("$i", id));
+        });
     }
+
+    /// <summary>Dzēš mapi ar visu saturu (grāmatzīmes un apakšmapes)</summary>
+    public static void DeleteFolderAll(long id)
+    {
+        var tree = FolderTree(id);
+        Batch(() =>
+        {
+            foreach (var f in tree) { Exec("DELETE FROM bookmarks WHERE folder = $f", ("$f", f)); Exec("DELETE FROM folders WHERE id = $f", ("$f", f)); }
+        });
+    }
+
+    /// <summary>Grāmatzīmju skaits mapē kopā ar apakšmapēm</summary>
+    public static int CountInTree(long id) => FolderTree(id).Sum(f => Query("SELECT COUNT(*) FROM bookmarks WHERE folder = $f", r => r.GetInt32(0), ("$f", f))[0]);
 
     /// <summary>Saglabā secību mapē: elementi (mape vai grāmatzīme) tādā kārtībā, kā sarakstā.</summary>
     public static void Reorder(long folder, IEnumerable<object> items)

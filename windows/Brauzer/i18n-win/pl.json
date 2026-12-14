@@ -682,5 +682,22 @@
   "Tikai audio (M4A)": "Tylko dźwięk (M4A)",
   "YouTube nedeva lejupielādējamus failus": "YouTube nie zwrócił plików do pobrania",
   "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube prosi teraz o zalogowanie lub potwierdzenie, że nie jesteś botem – użyj usługi pobierania lub spróbuj później",
-  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Wyszła kolejna wersja – poprzednia aktualizacja nie została zainstalowana. Masz {0}."
+  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Wyszła kolejna wersja – poprzednia aktualizacja nie została zainstalowana. Masz {0}.",
+  "Citas grāmatzīmes": "Więcej zakładek",
+  "Dzēst mapi ar visu saturu": "Usuń folder z całą zawartością",
+  "Dzēst mapi «{0}» un visas tajā esošās grāmatzīmes ({1})? To nevar atsaukt.": "Usunąć folder «{0}» i wszystkie zakładki w nim ({1})? Tego nie można cofnąć.",
+  "Grāmatzīmju ikonas": "Ikony zakładek",
+  "Kopēt video saiti": "Kopiuj link do filmu",
+  "Krāsainas ikonas": "Kolorowe ikony",
+  "Krāsainas – kā vietnē; pelēkas – vienā tonī, labi saskatāmas gan tumšā, gan gaišā tēmā": "Kolorowe – jak na stronie; szare – w jednym odcieniu, dobrze widoczne w ciemnym i jasnym motywie",
+  "Lejupielādēt ar {0}": "Pobierz przez {0}",
+  "MP3 mūzikai": "MP3 do muzyki",
+  "Nav savienojuma ar YouTube": "Brak połączenia z YouTube",
+  "Poga «Lejupielādēt» pie Patīk/Nepatīk": "Przycisk «Pobierz» obok Lubię/Nie lubię",
+  "Pārveido par MP3…": "Konwersja do MP3…",
+  "Tikai skaņa MP3 formātā (192 kbit/s) – klausīties bez interneta jebkurā atskaņotājā": "Tylko dźwięk w MP3 (192 kbit/s) – słuchaj bez internetu w dowolnym odtwarzaczu",
+  "YouTube lejupielādes poga": "Przycisk pobierania YouTube",
+  "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "Na stronie filmu YouTube dodaje przycisk «Pobierz» obok Lubię/Nie lubię (w miejsce przycisku pobierania YouTube): film w wybranej jakości lub MP3 do muzyki. Gdy pobieranie jest możliwe, przycisk podświetla się i kilka razy pulsuje. Jeśli YouTube nie pozwala pobrać bezpośrednio, proponuje usługę pobierania w nowej karcie.",
+  "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube nie pozwala teraz pobrać bezpośrednio",
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Ten Windows nie ma kodera MP3 – wybierz «Tylko dźwięk (M4A)»"
 }
