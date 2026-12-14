@@ -151,6 +151,8 @@ public class BrowserTab : INotifyPropertyChanged
     public int Blocked { get; set; }
     /// <summary>Lapā atrastie mediju faili (Satura lejupielādētājs)</summary>
     public List<(string Url, string Kind, string Label)> Media { get; } = new();
+    public HashSet<string> MediaChildren { get; } = new();
+    public Dictionary<string, int> MediaDirs { get; } = new();
 
     public string Url => page != null ? InternalUrl : ReaderUrl.Length > 0 ? ReaderUrl : Web.CoreWebView2?.Source ?? PendingUrl;
     public string Host => Uri.TryCreate(Url, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https") ? u.Host : "";

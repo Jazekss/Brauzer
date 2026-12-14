@@ -118,9 +118,66 @@ fun BrowserActivity.mediaHeaders(t: Tab, url: String): Map<String, String> {
 
 fun BrowserActivity.visibleMedia(t: Tab?) = t?.media?.values?.filter { it.url !in t.mediaChildren && it.info != tr("aizsargāts (DRM)") } ?: emptyList()
 
+/** Ārējs serviss video lejupielādei no vietnēm, kur tieša lejupielāde nav iespējama (YouTube u.c.). Tas pats, kas Windows VideoGrab.cs. */
+object VideoGrab {
+    class Svc(val id: String, val name: String, val template: String)
+    /** {url} – lapas adrese (kodēta), {id} – YouTube video ID */
+    val SERVICES = listOf(
+        Svc("cobalt", "cobalt.tools", "https://cobalt.tools/#{url}"),
+        Svc("ssyoutube", "ssyoutube.com", "https://ssyoutube.com/watch?v={id}"),
+        Svc("y2mate", "y2mate", "https://www.y2mate.com/youtube/{id}"),
+    )
+    private val YT_ID = Regex("(?:youtube(?:-nocookie)?\\.com/(?:watch\\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\\.be/)([\\w-]{11})", RegexOption.IGNORE_CASE)
+    private val HOSTS = Regex("^https?://([\\w-]+\\.)*(youtube\\.com|youtu\\.be|tiktok\\.com|instagram\\.com|x\\.com|twitter\\.com|vimeo\\.com|reddit\\.com|soundcloud\\.com|twitch\\.tv|facebook\\.com|bilibili\\.com|pinterest\\.\\w+|dailymotion\\.com|tumblr\\.com|vk\\.com|ok\\.ru|rutube\\.ru|streamable\\.com|bsky\\.app|loom\\.com)/.+", RegexOption.IGNORE_CASE)
+    fun youTubeId(url: String) = YT_ID.find(url)?.groupValues?.get(1)
+    fun supported(url: String?): Boolean {
+        if (url == null || !HOSTS.matches(url)) return false
+        if (Regex("youtube\\.com|youtu\\.be", RegexOption.IGNORE_CASE).containsMatchIn(url)) return youTubeId(url) != null
+        return true
+    }
+    fun current(p: Prefs) = SERVICES.firstOrNull { it.id == p.videoService }
+        ?: if ('{' in p.videoService) Svc("custom", Uri.parse(p.videoService.replace("{url}", "x").replace("{id}", "x")).host?.removePrefix("www.") ?: "?", p.videoService) else SERVICES[0]
+    fun serviceUrl(p: Prefs, page0: String): String {
+        var t = current(p).template
+        val id = youTubeId(page0)
+        if ("{id}" in t && id == null) t = SERVICES[0].template
+        val page = if (id != null) "https://www.youtube.com/watch?v=$id" else page0
+        return t.replace("{url}", Uri.encode(page)).replace("{id}", id ?: "")
+    }
+}
+
+fun BrowserActivity.videoSvcHere(t: Tab?) = t != null && !isInternal(t.url) && Extensions.hasPermission(this, "media") && VideoGrab.supported(t.url)
+
+private fun BrowserActivity.openVideoService(t: Tab) {
+    newTab(VideoGrab.serviceUrl(prefs, t.url), t.incognito, parent = t)
+}
+
+private fun BrowserActivity.pickVideoService(t: Tab) {
+    val names = VideoGrab.SERVICES.map { it.name } + tr("Cits (adrese ar {url})")
+    AlertDialog.Builder(this, dialogTheme())
+        .setTitle(tr("Video lejupielādes serviss"))
+        .setItems(names.toTypedArray()) { _, i ->
+            if (i < VideoGrab.SERVICES.size) { prefs.videoService = VideoGrab.SERVICES[i].id; openVideoService(t); return@setItems }
+            val input = android.widget.EditText(this).apply {
+                setText(if ('{' in prefs.videoService) prefs.videoService else "https://"); setSingleLine(); setTextColor(pal.text)
+            }
+            AlertDialog.Builder(this, dialogTheme())
+                .setTitle(tr("Video lejupielādes serviss"))
+                .setMessage(tr("Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID"))
+                .setView(input)
+                .setPositiveButton("OK") { _, _ ->
+                    val v = input.text.toString().trim()
+                    if (v.startsWith("http") && ("{url}" in v || "{id}" in v)) { prefs.videoService = v; openVideoService(t) }
+                }
+                .setNegativeButton(tr("Atcelt"), null).show()
+        }
+        .setNegativeButton(tr("Atcelt"), null)
+        .show()
+}
+
 fun BrowserActivity.updateMediaButton() {
     val n = visibleMedia(cur).size
-    mediaBtn.visibility = if (n > 0 && panel == null && pickerTab == null) View.VISIBLE else View.GONE
+    mediaBtn.visibility = if ((n > 0 || videoSvcHere(cur)) && panel == null && pickerTab == null) View.VISIBLE else View.GONE
     mediaCount.text = n.toString()
     mediaCount.visibility = if (n > 1) View.VISIBLE else View.GONE
 }
@@ -155,7 +212,8 @@ fun BrowserActivity.styleMediaButton() {
 fun BrowserActivity.openMediaSheet() {
     val t = cur ?: return
     val items = visibleMedia(t)
-    if (items.isEmpty()) return
+    val svc = videoSvcHere(t)
+    if (items.isEmpty() && !svc) return
     popup?.dismiss()
     val p = pal
     val box = column().apply {
@@ -164,6 +222,23 @@ fun BrowserActivity.openMediaSheet() {
     }
     box.addView(label(tr("Atrasts saturs"), p.text, 16f, bold = true).apply { setPadding(dp(12), 0, 0, dp(2)) })
     box.addView(label(Uri.parse(t.url).host?.removePrefix("www.") ?: "", p.dim, 12.5f).apply { setPadding(dp(12), 0, 0, dp(8)) })
+    if (svc) {
+        fun svcRow(title: String, sub: String, icon: Int, onClick: () -> Unit) = row().apply {
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = ripple(0, withAlpha(p.text, 0x22), dp(10).toFloat())
+            isClickable = true
+            setOnClickListener { popup?.dismiss(); onClick() }
+            addView(ImageView(this@openMediaSheet).apply { setImageResource(icon); imageTintList = ColorStateList.valueOf(p.accent) },
+                LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(14) })
+            val col = column()
+            col.addView(label(title, p.text, 14f, lines = 2))
+            if (sub.isNotEmpty()) col.addView(label(sub, p.dim, 12f, lines = 2))
+            addView(col, lp(0, -2, 1f))
+        }
+        val s = VideoGrab.current(prefs)
+        box.addView(svcRow(tr("Lejupielādēt video ar {0}", s.name), tr("Atver video adresi lejupielādes servisā"), R.drawable.ic_download) { openVideoService(t) })
+        box.addView(svcRow(tr("Cits serviss"), "", R.drawable.ic_settings) { pickVideoService(t) })
+    }
     items.forEach { m ->
         val r = row().apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -185,7 +260,7 @@ fun BrowserActivity.openMediaSheet() {
             LinearLayout.LayoutParams(dp(22), dp(22)).apply { leftMargin = dp(10) })
         box.addView(r)
     }
-    box.addView(label(tr("Aizsargāts (DRM) saturs un YouTube netiek atbalstīti."), p.dim, 11.5f, lines = 2).apply { setPadding(dp(12), dp(8), dp(12), 0) })
+    if (!svc) box.addView(label(tr("Aizsargāts (DRM) saturs netiek atbalstīts."), p.dim, 11.5f, lines = 2).apply { setPadding(dp(12), dp(8), dp(12), 0) })
 
     val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(box) }
     val w = resources.displayMetrics.widthPixels - dp(16)

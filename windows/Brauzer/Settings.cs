@@ -72,6 +72,8 @@ public class Settings
     // Lejupielādes
     public string DownloadDir { get; set; } = "";
     public bool AskWhereToSave { get; set; }
+    /// <summary>Video lejupielādes serviss (VideoGrab.Services id vai paša adrese ar {url}/{id})</summary>
+    public string VideoService { get; set; } = "cobalt";
 
     public ExtPref Ext(string id) => Exts.TryGetValue(id, out var e) ? e : Exts[id] = new ExtPref();
     /// <summary>Vai paplašinājums ieslēgts režīmā (katram režīmam savs slēdzis; paroles inkognito režīmā nedarbojas nekad)</summary>

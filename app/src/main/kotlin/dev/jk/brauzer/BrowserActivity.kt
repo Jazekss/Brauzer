@@ -878,7 +878,7 @@ class BrowserActivity : Activity() {
             t.pageHost = Uri.parse(url).host
             if (!t.incognito && !isReload && !isInternal(url) && !url.startsWith("data:"))
                 store(t.base).addHistory(url, view.title ?: "")
-            if (t === cur) updateBar()
+            if (t === cur) { updateBar(); updateMediaButton() }
         }
 
         override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? {

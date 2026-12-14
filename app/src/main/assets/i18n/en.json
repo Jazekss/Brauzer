@@ -434,5 +434,19 @@
   "Ierīces ({0})": "Devices ({0})",
   "cilnes: {0}": "tabs: {0}",
   "redzēta {0}": "seen {0}",
-  "šī ierīce": "this device"
+  "šī ierīce": "this device",
+  "(skaņa atsevišķā failā)": "(audio in a separate file)",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID": "Address where {url} is the video page address and {id} the YouTube video ID",
+  "Atver video adresi lejupielādes servisā; servisu var mainīt iestatījumos (Lejupielādes)": "Opens the video address in a download service; the service can be changed in Settings (Downloads)",
+  "Atver video adresi lejupielādes servisā": "Opens the video address in a download service",
+  "Cits (adrese ar {url})": "Other (address with {url})",
+  "Cits serviss": "Other service",
+  "Lejupielādēt video ar {0}": "Download video with {0}",
+  "Tas nav straumes saraksts": "This is not a stream playlist",
+  "Video lejupielādes serviss": "Video download service",
+  "YouTube un citu vietņu video, ko nevar lejupielādēt tieši, atver šajā servisā (lejupielādes poga adreses joslā)": "Videos from YouTube and other sites that can't be downloaded directly open in this service (download button in the address bar)",
+  "straume": "stream",
+  "tiešraidi nevar lejupielādēt": "a live stream can't be downloaded",
+  "tukša straume": "empty stream",
+  "Aizsargāts (DRM) saturs netiek atbalstīts.": "Protected (DRM) content is not supported."
 }

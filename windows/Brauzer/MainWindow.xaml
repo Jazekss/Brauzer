@@ -12,6 +12,7 @@
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Vis"/>
+        <local:FadeRightConverter x:Key="FadeR"/>
 
         <DataTemplate x:Key="TabTemplate" DataType="{x:Type local:BrowserTab}">
             <!-- Grupas rāmis: augšmala un sāni grupas krāsā, apakšā vaļā (lai aktīvā cilne savienojas ar adreses joslu) -->
@@ -55,7 +56,7 @@
                                 <Button x:Name="audio" Grid.Column="1" Style="{StaticResource IconBtn}" Width="20" Height="22" FontSize="11" Content="{Binding AudioGlyph}" Margin="-4,0,4,0"
                                         Visibility="{Binding ShowAudio, Converter={StaticResource Vis}}" Click="TabAudio_Click"/>
                                 <TextBlock x:Name="title" Grid.Column="2" Text="{Binding Title}" TextTrimming="None" VerticalAlignment="Center" FontSize="12.5" Foreground="{DynamicResource Text}"
-                                           OpacityMask="{StaticResource TitleFade}"/>
+                                           OpacityMask="{Binding ActualWidth, RelativeSource={RelativeSource Self}, Converter={StaticResource FadeR}, ConverterParameter='16,0'}"/>
                             </Grid>
                             <!-- Aizvēršanas poga: redzama tikai, uzbraucot ar peli; pārklāj teksta galu, nevis to nobīda -->
                             <Button x:Name="close" Style="{StaticResource IconBtn}" Width="20" Height="20" FontSize="8.5" Content="&#xE8BB;" Visibility="Hidden"
@@ -162,7 +163,7 @@
                 <!-- Uzbraucot: parādās X, teksta gals izbalē (teksts nepārvietojas) -->
                 <DataTrigger Binding="{Binding IsMouseOver, ElementName=tab}" Value="True">
                     <Setter TargetName="close" Property="Visibility" Value="Visible"/>
-                    <Setter TargetName="title" Property="OpacityMask" Value="{StaticResource TitleFadeHover}"/>
+                    <Setter TargetName="title" Property="OpacityMask" Value="{Binding ActualWidth, ElementName=title, Converter={StaticResource FadeR}, ConverterParameter='38,21'}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Pinned}" Value="True">
                     <Setter TargetName="tab" Property="Width" Value="42"/>

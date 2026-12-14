@@ -37,6 +37,8 @@ public class DlEntry : INotifyPropertyChanged
     public long Started { get; set; }
     public long Ended { get; set; }
     public CoreWebView2DownloadOperation? Op { get; set; }
+    /// <summary>Paša Brauzer lejupielāde (HLS straume) – atcelšanai</summary>
+    public System.Threading.CancellationTokenSource? Cancel { get; set; }
     long lastBytes; DateTime lastAt = DateTime.Now; double speed;
 
     ImageSource? icon;
@@ -112,6 +114,7 @@ public static class Downloads
 {
     public static ObservableCollection<DlEntry> Items { get; } = new();
     public static event Action? Changed;
+    public static void RaiseChanged() => Changed?.Invoke();
     /// <summary>Ir pabeigta lejupielāde, ko lietotājs vēl nav apskatījis</summary>
     public static bool Unseen { get; set; }
     static bool loaded;
@@ -221,6 +224,7 @@ public static class Downloads
     public static void Remove(DlEntry d)
     {
         d.Op?.Cancel();
+        d.Cancel?.Cancel();
         Items.Remove(d);
         try { Store.DeleteDownload(d.Id); } catch { }
         Changed?.Invoke();
@@ -308,7 +312,7 @@ public static class Downloads
         MainWindow.MI(m, L.T("Rādīt mapē"), "", () => ShowInFolder(d));
         MainWindow.MI(m, L.T("Kopēt saiti"), "", () => { try { Clipboard.SetText(d.Url); } catch { } });
         MainWindow.MI(m, L.T("Lejupielādēt vēlreiz"), "", () => w.Download(d.Url), !d.Running && d.Url.StartsWith("http"));
-        if (d.Running) MainWindow.MI(m, L.T("Atcelt"), "", () => d.Op?.Cancel());
+        if (d.Running) MainWindow.MI(m, L.T("Atcelt"), "", () => { d.Op?.Cancel(); d.Cancel?.Cancel(); });
         MainWindow.Sep(m);
         MainWindow.MI(m, L.T("Noņemt no saraksta"), "", () => Remove(d));
         MainWindow.MI(m, L.T("Dzēst failu"), "", () =>

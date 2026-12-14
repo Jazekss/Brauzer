@@ -413,6 +413,20 @@ public partial class SettingsPage : Grid, IDisposable
             if (d.ShowDialog(win) == true) { S.DownloadDir = d.FolderName; S.Save(); Refresh(); }
         }));
         Add(dl, L.T("Vienmēr jautāt, kur saglabāt"), L.T("Pirms katras lejupielādes atver saglabāšanas logu"), UI.Switch(S.AskWhereToSave, v => { S.AskWhereToSave = v; S.Save(); }));
+        {
+            var svcNames = VideoGrab.Services.Select(x => x.Name).Append(L.T("Cits (adrese ar {url})")).ToList();
+            var idx = Array.FindIndex(VideoGrab.Services, x => x.Id == S.VideoService);
+            if (idx < 0) idx = S.VideoService.Contains('{') ? svcNames.Count - 1 : 0;
+            ComboBox? cb = null;
+            cb = UI.Combo(svcNames, idx, i =>
+            {
+                if (i < VideoGrab.Services.Length) { S.VideoService = VideoGrab.Services[i].Id; S.Save(); return; }
+                var v = win.Prompt(L.T("Video lejupielādes serviss"), S.VideoService.Contains('{') ? S.VideoService : "https://example.com/?u={url}", L.T("Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID"));
+                if (v != null && v.StartsWith("http") && (v.Contains("{url}") || v.Contains("{id}"))) { S.VideoService = v.Trim(); S.Save(); }
+                else cb!.SelectedIndex = Math.Max(0, Array.FindIndex(VideoGrab.Services, x => x.Id == S.VideoService));
+            });
+            Add(dl, L.T("Video lejupielādes serviss"), L.T("YouTube un citu vietņu video, ko nevar lejupielādēt tieši, atver šajā servisā (lejupielādes poga adreses joslā)"), cb);
+        }
 
         // --- Taupīšana ---
         var sv = Sec("saver", L.T("Taupīšana un veiktspēja"), "");

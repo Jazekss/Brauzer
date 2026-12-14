@@ -434,5 +434,19 @@
   "Ierīces ({0})": "Urządzenia ({0})",
   "cilnes: {0}": "karty: {0}",
   "redzēta {0}": "widziane {0}",
-  "šī ierīce": "to urządzenie"
+  "šī ierīce": "to urządzenie",
+  "(skaņa atsevišķā failā)": "(dźwięk w osobnym pliku)",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID": "Adres, gdzie {url} to adres strony z filmem, a {id} to ID filmu YouTube",
+  "Atver video adresi lejupielādes servisā; servisu var mainīt iestatījumos (Lejupielādes)": "Otwiera adres filmu w serwisie pobierania; serwis można zmienić w ustawieniach (Pobrane)",
+  "Atver video adresi lejupielādes servisā": "Otwiera adres filmu w serwisie pobierania",
+  "Cits (adrese ar {url})": "Inny (adres z {url})",
+  "Cits serviss": "Inny serwis",
+  "Lejupielādēt video ar {0}": "Pobierz film przez {0}",
+  "Tas nav straumes saraksts": "To nie jest lista odtwarzania strumienia",
+  "Video lejupielādes serviss": "Serwis pobierania filmów",
+  "YouTube un citu vietņu video, ko nevar lejupielādēt tieši, atver šajā servisā (lejupielādes poga adreses joslā)": "Filmy z YouTube i innych witryn, których nie da się pobrać bezpośrednio, otwierają się w tym serwisie (przycisk pobierania na pasku adresu)",
+  "straume": "strumień",
+  "tiešraidi nevar lejupielādēt": "transmisji na żywo nie można pobrać",
+  "tukša straume": "pusty strumień",
+  "Aizsargāts (DRM) saturs netiek atbalstīts.": "Treści chronione (DRM) nie są obsługiwane."
 }

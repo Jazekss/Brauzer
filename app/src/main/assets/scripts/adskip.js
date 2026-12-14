@@ -9,7 +9,22 @@ function isAdVideo(v){if(v.closest('[data-bz-ad]'))return true;var e=v,n=0;
  // atskaņotājs ar reklāmas karogu (video.js, JW, Fluid, KVS u.c.)
  var p=v.closest('[class*=player],[class*=video],[id*=player]');if(p&&/ad-?(playing|showing|mode|active)|ads-?(playing|active)|jw-flag-ads|vjs-ad-playing|is-ad|playing-ad/i.test(cls(p)))return true;
  var src=v.currentSrc||v.src||'';return/\/(vast|ads?|preroll|creative)s?\/|doubleclick|googlesyndication|imasdk|adserver|exoclick|trafficjunky|juicyads|tsyndicate|magsrv|adxpremium|\/\/(ads?\d*|adserver|vast)\./i.test(src)}
+// YouTube: tas pats <video> rāda gan reklāmu, gan īsto video; reklāma ir tikai tad, ja atskaņotājam ir klase ad-showing
+// (ad-created u.c. paliek arī pēc reklāmas – tāpēc vispārīgā pārbaude te nederētu un pārtītu īsto video uz beigām).
+var YT=/(^|\.)youtube(-nocookie)?\.com$/.test(location.hostname);
+function ytTick(){
+ var p=document.querySelector('#movie_player,.html5-video-player');var v=p&&p.querySelector('video');if(!v)return;
+ var ad=/(^|\s)(ad-showing|ad-interrupting)(\s|$)/.test(p.className);
+ if(ad){if(!v.dataset.bzAd){v.dataset.bzAd=1;v.dataset.bzMuted=v.muted?1:0;v.dataset.bzRate=v.playbackRate}
+  v.muted=true;try{v.playbackRate=16}catch(e){}
+  if(isFinite(v.duration)&&v.duration>0&&v.currentTime<v.duration-0.3){try{v.currentTime=v.duration-0.1}catch(e){}}
+  if(v.paused&&v.readyState>1){var q=v.play();q&&q.catch&&q.catch(function(){})}
+  document.querySelectorAll('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-slot button,.ytm-skip-ad-button,[class*=skip-ad] button,button[class*=skip-ad]').forEach(function(b){try{b.click()}catch(e){}});
+  document.querySelectorAll('.ytp-ad-overlay-close-button').forEach(function(b){try{b.click()}catch(e){}});
+ }else if(v.dataset.bzAd){delete v.dataset.bzAd;v.muted=v.dataset.bzMuted==='1';try{v.playbackRate=parseFloat(v.dataset.bzRate)||1}catch(e){}}
+}
 function tick(){
+ if(YT){ytTick();return}
  document.querySelectorAll('video').forEach(function(v){if(!isAdVideo(v))return;v.muted=true;v.volume=0;try{v.playbackRate=16}catch(e){}
   if(isFinite(v.duration)&&v.duration>0&&v.currentTime<v.duration-0.3){try{v.currentTime=v.duration-0.1}catch(e){}}
   if(v.paused&&v.readyState>1){var p=v.play();p&&p.catch&&p.catch(function(){})}});

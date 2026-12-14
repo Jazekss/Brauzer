@@ -434,5 +434,19 @@
   "Ierīces ({0})": "Enheter ({0})",
   "cilnes: {0}": "faner: {0}",
   "redzēta {0}": "sett {0}",
-  "šī ierīce": "denne enheten"
+  "šī ierīce": "denne enheten",
+  "(skaņa atsevišķā failā)": "(lyd i egen fil)",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID": "Adresse der {url} er adressen til videosiden og {id} YouTube-video-ID",
+  "Atver video adresi lejupielādes servisā; servisu var mainīt iestatījumos (Lejupielādes)": "Åpner videoadressen i en nedlastingstjeneste; tjenesten kan endres i innstillingene (Nedlastinger)",
+  "Atver video adresi lejupielādes servisā": "Åpner videoadressen i en nedlastingstjeneste",
+  "Cits (adrese ar {url})": "Annen (adresse med {url})",
+  "Cits serviss": "Annen tjeneste",
+  "Lejupielādēt video ar {0}": "Last ned video med {0}",
+  "Tas nav straumes saraksts": "Dette er ikke en strømmespilleliste",
+  "Video lejupielādes serviss": "Tjeneste for videonedlasting",
+  "YouTube un citu vietņu video, ko nevar lejupielādēt tieši, atver šajā servisā (lejupielādes poga adreses joslā)": "Videoer fra YouTube og andre nettsteder som ikke kan lastes ned direkte, åpnes i denne tjenesten (nedlastingsknapp i adressefeltet)",
+  "straume": "strøm",
+  "tiešraidi nevar lejupielādēt": "en direktesending kan ikke lastes ned",
+  "tukša straume": "tom strøm",
+  "Aizsargāts (DRM) saturs netiek atbalstīts.": "Beskyttet (DRM) innhold støttes ikke."
 }

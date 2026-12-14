@@ -165,3 +165,21 @@ public static class UI
         return w;
     }
 }
+
+/// <summary>Cilnes nosaukuma izgaisums pikseļos no labās malas (nevis % no teksta, kas pārplūst): parametrs "sākums,beigas" – cik px no labās malas sāk izgaist un kur jau neredzams.</summary>
+public sealed class FadeRightConverter : System.Windows.Data.IValueConverter
+{
+    public object Convert(object value, System.Type t, object p, System.Globalization.CultureInfo c)
+    {
+        var w = value is double d && d > 0 ? d : 0;
+        var a = (p as string ?? "18,0").Split(',');
+        double from = double.Parse(a[0], System.Globalization.CultureInfo.InvariantCulture), to = double.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
+        if (w <= from) return Brushes.Black;
+        var b = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0, 0), EndPoint = new Point(w, 0) };
+        b.GradientStops.Add(new GradientStop(Colors.Black, (w - from) / w));
+        b.GradientStops.Add(new GradientStop(Colors.Transparent, System.Math.Max(0, w - to) / w));
+        b.Freeze();
+        return b;
+    }
+    public object ConvertBack(object v, System.Type t, object p, System.Globalization.CultureInfo c) => throw new System.NotSupportedException();
+}

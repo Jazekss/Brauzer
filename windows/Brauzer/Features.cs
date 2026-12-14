@@ -574,22 +574,35 @@ public partial class MainWindow
     void UpdateMedia()
     {
         var n = cur?.Media.Count ?? 0;
-        MediaBtn.Visibility = n > 0 && !(cur?.IsInternal ?? true) ? Visibility.Visible : Visibility.Collapsed;
+        var svc = cur != null && !cur.IsInternal && S.ExtOn("media", cur.Incognito) && VideoGrab.Supported(cur.Url);
+        MediaBtn.Visibility = (n > 0 || svc) && !(cur?.IsInternal ?? true) ? Visibility.Visible : Visibility.Collapsed;
         MediaBtn.ToolTip = L.T("Multivide lapā: {0}", n);
         System.Windows.Automation.AutomationProperties.SetName(MediaBtn, L.T("Multivide lapā"));
     }
 
     void Media_Click(object sender, RoutedEventArgs e)
     {
-        if (cur == null || cur.Media.Count == 0) return;
+        if (cur == null) return;
+        var t = cur;
+        var svc = !t.IsInternal && VideoGrab.Supported(t.Url);
+        if (t.Media.Count == 0 && !svc) return;
         var m = new ContextMenu { PlacementTarget = MediaBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        var head = new MenuItem { Header = L.T("Lejupielādēt no šīs lapas"), IsEnabled = false };
-        m.Items.Add(head);
-        foreach (var (url, kind, label) in cur.Media)
+        if (svc)
+        {
+            var s = VideoGrab.Current(S);
+            MI(m, L.T("Lejupielādēt video ar {0}", s.Name), "\uE896", () => OpenTab(VideoGrab.ServiceUrl(S, t.Url), t.Incognito, activate: true, index: Tabs.IndexOf(t) + 1, group: t.Group)).ToolTip = L.T("Atver video adresi lejupielādes servisā; servisu var mainīt iestatījumos (Lejupielādes)");
+            var other = Sub(m, L.T("Cits serviss"), "\uE8AB");
+            foreach (var x in VideoGrab.Services.Where(x => x.Id != s.Id))
+                MI(other, x.Name, "", () => { S.VideoService = x.Id; S.Save(); OpenTab(VideoGrab.ServiceUrl(S, t.Url), t.Incognito, activate: true, index: Tabs.IndexOf(t) + 1, group: t.Group); });
+            if (t.Media.Count > 0) Sep(m);
+        }
+        if (t.Media.Count > 0) m.Items.Add(new MenuItem { Header = L.T("Lejupielādēt no šīs lapas"), IsEnabled = false });
+        foreach (var (url, kind, label) in t.Media.ToList())
         {
             var name = label.Length > 0 ? label : Uri.TryCreate(url, UriKind.Absolute, out var u) ? Path.GetFileName(u.AbsolutePath) is { Length: > 0 } f ? f : u.Host : url;
-            var glyph = kind switch { "video" => "\uE714", "audio" => "\uE8D6", "image" => "\uEB9F", _ => "\uE896" };
-            var mi = MI(m, Short(name, 60), glyph, () => Download(url));
+            if (kind == "hls") name = (label.Length > 0 ? label : t.Title) + " · " + L.T("straume");
+            var glyph = kind switch { "video" or "hls" => "\uE714", "audio" => "\uE8D6", "image" => "\uEB9F", _ => "\uE896" };
+            var mi = MI(m, Short(name, 60), glyph, () => { if (kind == "hls") VideoGrab.DownloadHls(this, t, url, label); else Download(url); });
             mi.ToolTip = url;
         }
         m.IsOpen = true;

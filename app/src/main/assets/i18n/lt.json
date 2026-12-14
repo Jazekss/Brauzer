@@ -434,5 +434,19 @@
   "Ierīces ({0})": "Įrenginiai ({0})",
   "cilnes: {0}": "skirtukai: {0}",
   "redzēta {0}": "matytas {0}",
-  "šī ierīce": "šis įrenginys"
+  "šī ierīce": "šis įrenginys",
+  "(skaņa atsevišķā failā)": "(garsas atskirame faile)",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID": "Adresas, kur {url} – vaizdo įrašo puslapio adresas, {id} – YouTube vaizdo įrašo ID",
+  "Atver video adresi lejupielādes servisā; servisu var mainīt iestatījumos (Lejupielādes)": "Atidaro vaizdo įrašo adresą atsisiuntimo paslaugoje; paslaugą galima pakeisti nustatymuose (Atsisiuntimai)",
+  "Atver video adresi lejupielādes servisā": "Atidaro vaizdo įrašo adresą atsisiuntimo paslaugoje",
+  "Cits (adrese ar {url})": "Kita (adresas su {url})",
+  "Cits serviss": "Kita paslauga",
+  "Lejupielādēt video ar {0}": "Atsisiųsti vaizdo įrašą su {0}",
+  "Tas nav straumes saraksts": "Tai ne srauto grojaraštis",
+  "Video lejupielādes serviss": "Vaizdo įrašų atsisiuntimo paslauga",
+  "YouTube un citu vietņu video, ko nevar lejupielādēt tieši, atver šajā servisā (lejupielādes poga adreses joslā)": "YouTube ir kitų svetainių vaizdo įrašai, kurių negalima atsisiųsti tiesiogiai, atidaromi šioje paslaugoje (atsisiuntimo mygtukas adreso juostoje)",
+  "straume": "srautas",
+  "tiešraidi nevar lejupielādēt": "tiesioginės transliacijos atsisiųsti negalima",
+  "tukša straume": "tuščias srautas",
+  "Aizsargāts (DRM) saturs netiek atbalstīts.": "Apsaugotas (DRM) turinys nepalaikomas."
 }

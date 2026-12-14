@@ -434,5 +434,19 @@
   "Ierīces ({0})": "Устройства ({0})",
   "cilnes: {0}": "вкладки: {0}",
   "redzēta {0}": "была {0}",
-  "šī ierīce": "это устройство"
+  "šī ierīce": "это устройство",
+  "(skaņa atsevišķā failā)": "(звук в отдельном файле)",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID": "Адрес, где {url} – адрес страницы видео, {id} – ID видео YouTube",
+  "Atver video adresi lejupielādes servisā; servisu var mainīt iestatījumos (Lejupielādes)": "Открывает адрес видео в сервисе загрузки; сервис можно сменить в настройках (Загрузки)",
+  "Atver video adresi lejupielādes servisā": "Открывает адрес видео в сервисе загрузки",
+  "Cits (adrese ar {url})": "Другой (адрес с {url})",
+  "Cits serviss": "Другой сервис",
+  "Lejupielādēt video ar {0}": "Скачать видео через {0}",
+  "Tas nav straumes saraksts": "Это не список воспроизведения потока",
+  "Video lejupielādes serviss": "Сервис загрузки видео",
+  "YouTube un citu vietņu video, ko nevar lejupielādēt tieši, atver šajā servisā (lejupielādes poga adreses joslā)": "Видео с YouTube и других сайтов, которые нельзя скачать напрямую, открываются в этом сервисе (кнопка загрузки в адресной строке)",
+  "straume": "поток",
+  "tiešraidi nevar lejupielādēt": "прямую трансляцию нельзя скачать",
+  "tukša straume": "пустой поток",
+  "Aizsargāts (DRM) saturs netiek atbalstīts.": "Защищённый (DRM) контент не поддерживается."
 }

@@ -434,5 +434,19 @@
   "Ierīces ({0})": "Seadmed ({0})",
   "cilnes: {0}": "vahelehti: {0}",
   "redzēta {0}": "nähtud {0}",
-  "šī ierīce": "see seade"
+  "šī ierīce": "see seade",
+  "(skaņa atsevišķā failā)": "(heli eraldi failis)",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID": "Aadress, kus {url} on videolehe aadress ja {id} YouTube'i video ID",
+  "Atver video adresi lejupielādes servisā; servisu var mainīt iestatījumos (Lejupielādes)": "Avab video aadressi allalaadimisteenuses; teenust saab muuta seadetes (Allalaadimised)",
+  "Atver video adresi lejupielādes servisā": "Avab video aadressi allalaadimisteenuses",
+  "Cits (adrese ar {url})": "Muu (aadress koos {url})",
+  "Cits serviss": "Muu teenus",
+  "Lejupielādēt video ar {0}": "Laadi video alla teenusega {0}",
+  "Tas nav straumes saraksts": "See pole voo esitusloend",
+  "Video lejupielādes serviss": "Video allalaadimise teenus",
+  "YouTube un citu vietņu video, ko nevar lejupielādēt tieši, atver šajā servisā (lejupielādes poga adreses joslā)": "YouTube'i ja teiste saitide videod, mida ei saa otse alla laadida, avatakse selles teenuses (allalaadimisnupp aadressiribal)",
+  "straume": "voog",
+  "tiešraidi nevar lejupielādēt": "otseülekannet ei saa alla laadida",
+  "tukša straume": "tühi voog",
+  "Aizsargāts (DRM) saturs netiek atbalstīts.": "Kaitstud (DRM) sisu ei toetata."
 }

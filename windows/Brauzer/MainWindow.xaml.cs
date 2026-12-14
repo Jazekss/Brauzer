@@ -176,7 +176,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             if (t.ReaderUrl.Length > 0 && cw.Source != "about:blank") t.ReaderUrl = "";
             if (!e.IsNewDocument) RecordVisit(t); // lapas iekšēja pāreja (history.pushState)
-            if (e.IsNewDocument) t.Media.Clear();
+            if (e.IsNewDocument) { t.Media.Clear(); t.MediaChildren.Clear(); t.MediaDirs.Clear(); }
             ApplySiteMute(t);
             if (t == cur) { UpdateAddress(); UpdateMedia(); }
         };
@@ -216,6 +216,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
         cw.WebResourceRequested += (_, e) =>
         {
+            if (S.ExtOn("media", t.Incognito) && e.ResourceContext is CoreWebView2WebResourceContext.Media or CoreWebView2WebResourceContext.XmlHttpRequest or CoreWebView2WebResourceContext.Fetch or CoreWebView2WebResourceContext.Other
+                && VideoGrab.Sniff(t, e.Request.Uri) && t == cur) UpdateMedia();
             if (!S.ExtOn("adblock", t.Incognito) || e.ResourceContext == CoreWebView2WebResourceContext.Document) return;
             if (!AdBlock.ShouldBlock(e.Request.Uri, t.Host)) return;
             e.Response = AdSurrogates.For(env, e) ?? env.CreateWebResourceResponse(null, 403, "Blocked", "");
