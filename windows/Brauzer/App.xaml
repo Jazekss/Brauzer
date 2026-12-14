@@ -20,6 +20,7 @@
             <SolidColorBrush x:Key="Dim" Color="#9A9AA6"/>
             <SolidColorBrush x:Key="Divider" Color="#36363E"/>
             <SolidColorBrush x:Key="Accent" Color="#1A8CFF"/>
+            <SolidColorBrush x:Key="Icon" Color="#C9C9D2"/>
             <SolidColorBrush x:Key="Incognito" Color="#8E6BD8"/>
             <SolidColorBrush x:Key="CloseHover" Color="#E81123"/>
             <SolidColorBrush x:Key="Popup" Color="#26262C"/>
@@ -302,7 +303,7 @@
                                 </Trigger>
                                 <Trigger Property="IsChecked" Value="True">
                                     <Setter TargetName="ico" Property="Text" Value="&#xE73E;"/>
-                                    <Setter TargetName="ico" Property="Foreground" Value="{DynamicResource Accent}"/>
+                                    <Setter TargetName="ico" Property="Foreground" Value="{DynamicResource Icon}"/>
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter Property="Opacity" Value="0.4"/>

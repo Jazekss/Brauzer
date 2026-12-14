@@ -38,15 +38,15 @@ public partial class MainWindow
         string name, tip;
         if (e is BmFolder f)
         {
-            sp.Children.Add(BmIcons.Element(f.Glyph.Length > 0 ? f.Glyph : "", 14, "Dim", f.Color.Length > 0 ? BookmarkColors.Brush(f.Color) : null));
+            sp.Children.Add(BmIcons.Element(f.Glyph.Length > 0 ? f.Glyph : "", 16, "Dim", f.Color.Length > 0 ? BookmarkColors.Brush(f.Color) : null));
             name = f.Name; tip = f.Label; // tukšs nosaukums – tikai ikona; "Tikai ikonas" mapes neskar (visām mapēm līdzīga ikona)
         }
         else
         {
             var b = (Bookmark)e;
             sp.Children.Add(BrowserTab.ToImage(b.Icon ?? BmFavicons.Cached(b.Url)) is { } img
-                ? new Image { Source = S.BookmarksMono ? Gray(img) : img, Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center }
-                : UI.Icon("", 14, "Text"));
+                ? BmImage(img, 18)
+                : UI.Icon("", 16, "Text"));
             name = b.Title.Length > 0 ? b.Title : b.Orig.Length > 0 ? "" : b.Url; // nosaukums izdzēsts – tikai ikona
             tip = b.Name + "\n" + b.Url;
         }
@@ -77,8 +77,7 @@ public partial class MainWindow
                 MI(m, L.T("Atvērt visas cilnēs"), "", () => { foreach (var b in Store.BookmarksIn(fo.Id)) OpenTab(b.Url, cur?.Incognito == true, activate: false); });
                 m.IsOpen = true;
             }
-            else if ((Keyboard.Modifiers & ModifierKeys.Control) != 0) OpenTab(((Bookmark)e).Url, cur?.Incognito == true, activate: false);
-            else Navigate(((Bookmark)e).Url);
+            else OpenBookmark(((Bookmark)e).Url);
         };
         btn.PreviewMouseUp += (_, ev) =>
         {
@@ -97,6 +96,7 @@ public partial class MainWindow
                 Sep(m);
                 MI(m, L.T("Pārvaldīt grāmatzīmes"), "", () => OpenSettings("bookmarks"));
                 MI(m, L.T("Grāmatzīmēm tikai ikonas"), "", () => { S.BookmarksIconsOnly = !S.BookmarksIconsOnly; SettingsChanged(); }, check: S.BookmarksIconsOnly);
+                MI(m, L.T("Grāmatzīmes atvērt jaunā cilnē"), "\uE8A7", () => { S.BookmarksNewTab = !S.BookmarksNewTab; S.Save(); }, check: S.BookmarksNewTab);
                 MI(m, L.T("Pelēkas ikonas"), "", () => { S.BookmarksMono = !S.BookmarksMono; SettingsChanged(); }, check: S.BookmarksMono);
                 MI(m, L.T("Paslēpt grāmatzīmju joslu"), "", () => { S.BookmarksBar = false; SettingsChanged(); }, keys: "Ctrl+Shift+B");
                 m.IsOpen = true;
@@ -126,9 +126,8 @@ public partial class MainWindow
             }
             else if (e is Bookmark b)
             {
-                var mi = MI(m, Short(b.Name, 50), "\uE774", () => { if ((Keyboard.Modifiers & ModifierKeys.Control) != 0) OpenTab(b.Url, cur?.Incognito == true, activate: false); else Navigate(b.Url); });
-                if (BrowserTab.ToImage(b.Icon ?? BmFavicons.Cached(b.Url)) is { } img) mi.Icon = new Image { Source = S.BookmarksMono ? Gray(img) : img, Width = 16, Height = 16 };
-                mi.ToolTip = b.Url;
+                var mi = MI(m, Short(b.Name, 50), "\uE774", () => OpenBookmark(b.Url));
+                BookmarkItem(mi, b);
             }
         }
         m.IsOpen = true;
@@ -214,6 +213,37 @@ public partial class MainWindow
     static bool grayDark = Theme.IsDark;
 
     /// <summary>Ikonas pelēkā versija (caurspīdīgums saglabājas)</summary>
+    /// <summary>Grāmatzīmes atvēršana: Ctrl – fona cilnē; iestatījums "jaunā cilnē" – jaunā aktīvā cilnē; citādi pašreizējā</summary>
+    internal void OpenBookmark(string url)
+    {
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0) OpenTab(url, cur?.Incognito == true, activate: false);
+        else if (S.BookmarksNewTab && cur != null && !IsBlank(cur.Url)) OpenTab(url, cur.Incognito, activate: true, index: Tabs.IndexOf(cur) + 1);
+        else Navigate(url);
+    }
+
+    /// <summary>Grāmatzīme izvēlnē: ikona (asa, nedaudz lielāka), adrese uzbraucot, ripulīša klikšķis – fona cilnē</summary>
+    internal void BookmarkItem(MenuItem mi, Bookmark b)
+    {
+        if (BrowserTab.ToImage(b.Icon ?? BmFavicons.Cached(b.Url)) is { } img) mi.Icon = BmImage(img, 18);
+        mi.ToolTip = b.Url;
+        mi.PreviewMouseUp += (_, ev) =>
+        {
+            if (ev.ChangedButton != MouseButton.Middle) return;
+            ev.Handled = true;
+            OpenTab(b.Url, cur?.Incognito == true, activate: false);
+            for (DependencyObject? p = mi; p != null; p = p is FrameworkElement fe ? fe.Parent ?? VisualTreeHelper.GetParent(p) : VisualTreeHelper.GetParent(p))
+                if (p is ContextMenu cm) { cm.IsOpen = false; break; }
+        };
+    }
+
+    /// <summary>Grāmatzīmes ikona: augstas kvalitātes mērogošana, pelēkā versija pēc iestatījuma</summary>
+    Image BmImage(System.Windows.Media.Imaging.BitmapSource img, double size)
+    {
+        var im = new Image { Source = S.BookmarksMono ? Gray(img) : img, Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center, SnapsToDevicePixels = true };
+        RenderOptions.SetBitmapScalingMode(im, BitmapScalingMode.HighQuality);
+        return im;
+    }
+
     internal static System.Windows.Media.Imaging.BitmapSource Gray(System.Windows.Media.Imaging.BitmapSource src)
     {
         if (grayCache.TryGetValue(src, out var c) && grayDark == Theme.IsDark) return c;

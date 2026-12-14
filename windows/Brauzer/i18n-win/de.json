@@ -699,5 +699,8 @@
   "YouTube lejupielādes poga": "YouTube-Download-Taste",
   "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "Fügt auf einer YouTube-Videoseite neben Mag ich/Mag ich nicht (anstelle der YouTube-eigenen Download-Taste) eine «Herunterladen»-Taste hinzu: das Video in der gewählten Qualität oder MP3 für Musik. Ist ein Download möglich, leuchtet die Taste auf und pulsiert ein paar Mal. Erlaubt YouTube keinen direkten Download, wird ein Download-Dienst in einem neuen Tab angeboten.",
   "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube erlaubt gerade keinen direkten Download",
-  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Dieses Windows hat keinen MP3-Encoder – wähle «Nur Audio (M4A)»"
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Dieses Windows hat keinen MP3-Encoder – wähle «Nur Audio (M4A)»",
+  "Ikonas (iekšējās lapas, ķeksīši izvēlnēs)": "Symbole (interne Seiten, Häkchen in Menüs)",
+  "Grāmatzīmes atvērt jaunā cilnē": "Lesezeichen in neuem Tab öffnen",
+  "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Ein Klick auf ein Lesezeichen öffnet es in einem neuen Tab statt im aktuellen. Ein Mittelklick öffnet es immer in einem neuen Hintergrund-Tab."
 }

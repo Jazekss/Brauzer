@@ -89,7 +89,7 @@
                 </MultiDataTrigger>
                 <DataTrigger Binding="{Binding IsInternal}" Value="True">
                     <Setter TargetName="glyph" Property="Text" Value="{Binding Glyph}"/>
-                    <Setter TargetName="glyph" Property="Foreground" Value="{DynamicResource Accent}"/>
+                    <Setter TargetName="glyph" Property="Foreground" Value="{DynamicResource Icon}"/>
                     <Setter TargetName="glyph" Property="Visibility" Value="Visible"/>
                     <Setter TargetName="img" Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>

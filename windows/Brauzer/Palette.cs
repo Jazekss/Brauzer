@@ -10,7 +10,7 @@ public static class Theme
     public static bool IsDark { get; private set; } = true;
 
     /// <summary>Krāsas, ko var mainīt (nosaukums iestatījumos → paskaidrojums)</summary>
-    public static readonly string[] Keys = { "Bg", "Bar", "TabActive", "Hover", "Field", "Text", "Dim", "Divider", "Accent", "Popup", "Selected", "Incognito", "Danger" };
+    public static readonly string[] Keys = { "Bg", "Bar", "TabActive", "Hover", "Field", "Text", "Dim", "Divider", "Accent", "Popup", "Selected", "Incognito", "Danger", "Icon" };
 
     public static bool SystemDark()
     {
@@ -26,13 +26,13 @@ public static class Theme
     {
         ["Bg"] = "#1C1C20", ["Bar"] = "#232328", ["TabActive"] = "#303037", ["Hover"] = "#2E2E35", ["Field"] = "#2B2B31", ["Text"] = "#E8E8EE",
         ["Dim"] = "#9A9AA6", ["Divider"] = "#36363E", ["Accent"] = "#1A8CFF", ["Popup"] = "#26262C", ["Selected"] = "#331A8CFF", ["ScrollThumb"] = "#50FFFFFF",
-        ["Incognito"] = "#8E6BD8", ["Danger"] = "#E5484D",
+        ["Incognito"] = "#8E6BD8", ["Danger"] = "#E5484D", ["Icon"] = "#C9C9D2",
     };
     static readonly Dictionary<string, string> Light = new()
     {
         ["Bg"] = "#F3F3F6", ["Bar"] = "#E6E6EC", ["TabActive"] = "#FFFFFF", ["Hover"] = "#D8D8E0", ["Field"] = "#FFFFFF", ["Text"] = "#1D1D22",
         ["Dim"] = "#61616E", ["Divider"] = "#D2D2DA", ["Accent"] = "#0C64F0", ["Popup"] = "#F7F7FA", ["Selected"] = "#260C64F0", ["ScrollThumb"] = "#40000000",
-        ["Incognito"] = "#7C4DD6", ["Danger"] = "#D93036",
+        ["Incognito"] = "#7C4DD6", ["Danger"] = "#D93036", ["Icon"] = "#55555F",
     };
 
     /// <summary>Gatavās krāsu shēmas (tumšas; izvēloties shēmu, tā aizstāj tēmas krāsas)</summary>
@@ -91,15 +91,15 @@ public static class Palettes
 {
     public static Dictionary<string, string> Secret(bool dark) => dark
         ? new() { ["Bg"] = "#17111F", ["Bar"] = "#211830", ["TabActive"] = "#33264A", ["Hover"] = "#3A2B4F", ["Field"] = "#2C2140", ["Text"] = "#EDE6F7",
-                  ["Dim"] = "#A898BF", ["Divider"] = "#45365C", ["Accent"] = "#B794F6", ["Popup"] = "#241A33", ["Selected"] = "#40B794F6" }
+                  ["Dim"] = "#A898BF", ["Divider"] = "#45365C", ["Accent"] = "#B794F6", ["Popup"] = "#241A33", ["Selected"] = "#40B794F6", ["Icon"] = "#D6CCE6" }
         : new() { ["Bg"] = "#FBF8FF", ["Bar"] = "#EDE3F8", ["TabActive"] = "#FFFFFF", ["Hover"] = "#E2D4F3", ["Field"] = "#FFFFFF", ["Text"] = "#2A1B3D",
-                  ["Dim"] = "#7A6890", ["Divider"] = "#D9CBEA", ["Accent"] = "#7C3AED", ["Popup"] = "#F7F2FD", ["Selected"] = "#307C3AED" };
+                  ["Dim"] = "#7A6890", ["Divider"] = "#D9CBEA", ["Accent"] = "#7C3AED", ["Popup"] = "#F7F2FD", ["Selected"] = "#307C3AED", ["Icon"] = "#5A4A70" };
 
     /// <summary>Inkognito logs: ļoti tumšs, pelēcīgi violets – uzreiz redzams, ka tas nav parastais logs</summary>
     public static Dictionary<string, string> IncognitoWindow() => new()
     {
         ["Bg"] = "#121016", ["Bar"] = "#0E0C12", ["TabActive"] = "#26212E", ["Hover"] = "#221D2A", ["Field"] = "#1C1823", ["Text"] = "#ECE8F2",
-        ["Dim"] = "#9C94A8", ["Divider"] = "#332C3D", ["Accent"] = "#A78BFA", ["Popup"] = "#1A1620", ["Selected"] = "#40A78BFA",
+        ["Dim"] = "#9C94A8", ["Divider"] = "#332C3D", ["Accent"] = "#A78BFA", ["Popup"] = "#1A1620", ["Selected"] = "#40A78BFA", ["Icon"] = "#CFC8DA",
     };
 }
 

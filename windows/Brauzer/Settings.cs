@@ -52,6 +52,8 @@ public class Settings
     public bool BookmarksIconsOnly { get; set; }
     /// <summary>Grāmatzīmju joslas lapu ikonas pelēkas (mierīgāks izskats)</summary>
     public bool BookmarksMono { get; set; }
+    /// <summary>Grāmatzīmes kreisais klikšķis atver jaunā cilnē (nevis aktīvajā)</summary>
+    public bool BookmarksNewTab { get; set; }
     public List<string> MutedSites { get; set; } = new();
     /// <summary>Vietnes, kurās sīkdatņu un uznirstošos logus NEaizver automātiski (piem., lai apstiprinātu Google)</summary>
     public List<string> ConsentAllow { get; set; } = new();

@@ -699,5 +699,8 @@
   "YouTube lejupielādes poga": "YouTube-nedlastingsknapp",
   "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "På en YouTube-videoside legges en «Last ned»-knapp ved siden av Liker/Liker ikke (i stedet for YouTubes egen nedlastingsknapp): videoen i valgt kvalitet eller MP3 for musikk. Når nedlasting er mulig, lyser knappen opp og pulserer noen ganger. Hvis YouTube ikke tillater direkte nedlasting, tilbys en nedlastingstjeneste i en ny fane.",
   "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube tillater ikke direkte nedlasting akkurat nå",
-  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Denne Windows har ingen MP3-koder – velg «Bare lyd (M4A)»"
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Denne Windows har ingen MP3-koder – velg «Bare lyd (M4A)»",
+  "Ikonas (iekšējās lapas, ķeksīši izvēlnēs)": "Ikoner (interne sider, haker i menyer)",
+  "Grāmatzīmes atvērt jaunā cilnē": "Åpne bokmerker i ny fane",
+  "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Et klikk på et bokmerke åpner det i en ny fane i stedet for den gjeldende. Midtklikk åpner alltid i en ny bakgrunnsfane."
 }

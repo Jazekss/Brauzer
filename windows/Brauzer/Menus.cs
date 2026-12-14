@@ -168,8 +168,8 @@ public partial class MainWindow
         }
         foreach (var b in Store.BookmarksIn(folder).Take(40))
         {
-            var mi = MI(parent, Short(b.Name, 50), "", () => Navigate(b.Url));
-            if (BrowserTab.ToImage(b.Icon) is { } img) mi.Icon = new System.Windows.Controls.Image { Source = img, Width = 16, Height = 16 };
+            var mi = MI(parent, Short(b.Name, 50), "", () => OpenBookmark(b.Url));
+            BookmarkItem(mi, b);
         }
     }
 

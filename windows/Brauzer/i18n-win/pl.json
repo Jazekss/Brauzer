@@ -699,5 +699,8 @@
   "YouTube lejupielādes poga": "Przycisk pobierania YouTube",
   "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "Na stronie filmu YouTube dodaje przycisk «Pobierz» obok Lubię/Nie lubię (w miejsce przycisku pobierania YouTube): film w wybranej jakości lub MP3 do muzyki. Gdy pobieranie jest możliwe, przycisk podświetla się i kilka razy pulsuje. Jeśli YouTube nie pozwala pobrać bezpośrednio, proponuje usługę pobierania w nowej karcie.",
   "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube nie pozwala teraz pobrać bezpośrednio",
-  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Ten Windows nie ma kodera MP3 – wybierz «Tylko dźwięk (M4A)»"
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Ten Windows nie ma kodera MP3 – wybierz «Tylko dźwięk (M4A)»",
+  "Ikonas (iekšējās lapas, ķeksīši izvēlnēs)": "Ikony (strony wewnętrzne, znaczniki w menu)",
+  "Grāmatzīmes atvērt jaunā cilnē": "Otwieraj zakładki w nowej karcie",
+  "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Kliknięcie zakładki otwiera ją w nowej karcie zamiast w bieżącej. Kliknięcie środkowym przyciskiem zawsze otwiera w nowej karcie w tle."
 }

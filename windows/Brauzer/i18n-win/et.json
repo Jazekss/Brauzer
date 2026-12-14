@@ -699,5 +699,8 @@
   "YouTube lejupielādes poga": "YouTube'i allalaadimisnupp",
   "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "Lisab YouTube'i videolehel nuppude Meeldib/Ei meeldi kõrvale (YouTube'i enda allalaadimisnupu asemele) nupu «Laadi alla»: video valitud kvaliteedis või MP3 muusikaks. Kui allalaadimine on võimalik, nupp süttib ja vilgub paar korda. Kui YouTube otse allalaadimist ei luba, pakutakse uues vahekaardis allalaadimisteenust.",
   "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube ei luba praegu otse alla laadida",
-  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Selles Windowsis pole MP3-kodeerijat – vali «Ainult heli (M4A)»"
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Selles Windowsis pole MP3-kodeerijat – vali «Ainult heli (M4A)»",
+  "Ikonas (iekšējās lapas, ķeksīši izvēlnēs)": "Ikoonid (sisemised lehed, linnukesed menüüdes)",
+  "Grāmatzīmes atvērt jaunā cilnē": "Ava järjehoidjad uuel vahekaardil",
+  "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Klõps järjehoidjal avab selle uuel vahekaardil, mitte praegusel. Keskmise nupu klõps avab alati uuel taustavahekaardil."
 }

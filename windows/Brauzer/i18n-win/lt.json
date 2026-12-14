@@ -699,5 +699,8 @@
   "YouTube lejupielādes poga": "YouTube atsisiuntimo mygtukas",
   "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "YouTube vaizdo įrašo puslapyje šalia Patinka/Nepatinka (vietoje paties YouTube atsisiuntimo mygtuko) prideda mygtuką «Atsisiųsti»: vaizdo įrašas pasirinkta kokybe arba MP3 muzikai. Kai atsisiųsti galima, mygtukas nusidažo ir kelis kartus sublyksi. Jei YouTube neleidžia atsisiųsti tiesiogiai, naujame skirtuke pasiūlo atsisiuntimo paslaugą.",
   "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube šiuo metu neleidžia atsisiųsti tiesiogiai",
-  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Šiame Windows nėra MP3 kodavimo priemonės – pasirinkite «Tik garsas (M4A)»"
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "Šiame Windows nėra MP3 kodavimo priemonės – pasirinkite «Tik garsas (M4A)»",
+  "Ikonas (iekšējās lapas, ķeksīši izvēlnēs)": "Piktogramos (vidiniai puslapiai, varnelės meniu)",
+  "Grāmatzīmes atvērt jaunā cilnē": "Atidaryti žymes naujame skirtuke",
+  "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Spustelėjus žymę ji atidaroma naujame skirtuke, o ne dabartiniame. Vidurinis spustelėjimas visada atidaro naujame fono skirtuke."
 }

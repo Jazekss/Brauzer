@@ -699,5 +699,8 @@
   "YouTube lejupielādes poga": "YouTube download button",
   "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "On a YouTube video page, adds a «Download» button next to Like/Dislike (in place of YouTube's own download button): the video in the quality you choose, or MP3 for music. When a download is available, the button lights up and pulses a few times. If YouTube does not allow a direct download, it offers a download service in a new tab.",
   "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube does not allow a direct download right now",
-  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "This Windows has no MP3 encoder – choose «Audio only (M4A)»"
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "This Windows has no MP3 encoder – choose «Audio only (M4A)»",
+  "Ikonas (iekšējās lapas, ķeksīši izvēlnēs)": "Icons (internal pages, menu ticks)",
+  "Grāmatzīmes atvērt jaunā cilnē": "Open bookmarks in a new tab",
+  "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Clicking a bookmark opens it in a new tab instead of the current one. A middle-click always opens it in a new background tab."
 }

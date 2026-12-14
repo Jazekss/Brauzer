@@ -699,5 +699,8 @@
   "YouTube lejupielādes poga": "Кнопка завантаження YouTube",
   "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.": "На сторінці відео YouTube додає кнопку «Завантажити» поруч із Подобається/Не подобається (замість власної кнопки завантаження YouTube): відео у вибраній якості або MP3 для музики. Коли завантаження доступне, кнопка підсвічується й кілька разів блимає. Якщо YouTube не дозволяє завантажити напряму, пропонує сервіс завантаження в новій вкладці.",
   "YouTube šobrīd neļauj lejupielādēt tieši": "YouTube зараз не дозволяє завантажити напряму",
-  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "У цій Windows немає кодувальника MP3 – виберіть «Лише аудіо (M4A)»"
+  "Šajā Windows nav MP3 kodētāja – izvēlies «Tikai audio (M4A)»": "У цій Windows немає кодувальника MP3 – виберіть «Лише аудіо (M4A)»",
+  "Ikonas (iekšējās lapas, ķeksīši izvēlnēs)": "Значки (внутрішні сторінки, позначки в меню)",
+  "Grāmatzīmes atvērt jaunā cilnē": "Відкривати закладки в новій вкладці",
+  "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Клацання закладки відкриває її в новій вкладці, а не в поточній. Клацання коліщатком завжди відкриває в новій фоновій вкладці."
 }

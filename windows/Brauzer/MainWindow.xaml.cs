@@ -483,7 +483,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         shownAddress = show;
         AddressHint.Visibility = Address.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         (SiteIcon.Text, SiteIcon.Foreground) =
-            t.IsInternal ? (t.Glyph, (Brush)FindResource("Accent")) :
+            t.IsInternal ? (t.Glyph, (Brush)FindResource("Icon")) :
             t.Incognito ? ("", (Brush)FindResource("Incognito")) :
             IsBlank(u) ? ("", (Brush)FindResource("Dim")) :
             u.StartsWith("https:") ? ("", (Brush)FindResource("Dim")) :

@@ -174,6 +174,8 @@ public partial class SettingsPage : Grid, IDisposable
         Add(a, L.T("Grāmatzīmju josla"), L.T("Josla zem adreses joslas (Ctrl+Shift+B)"), UI.Switch(S.BookmarksBar, v => { S.BookmarksBar = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Grāmatzīmju ikonas"), L.T("Krāsainas – kā vietnē; pelēkas – vienā tonī, labi saskatāmas gan tumšā, gan gaišā tēmā"),
             UI.Combo(new[] { L.T("Krāsainas ikonas"), L.T("Pelēkas ikonas") }, S.BookmarksMono ? 1 : 0, i => { S.BookmarksMono = i == 1; MainWindow.SettingsChanged(); }, 200));
+        Add(a, L.T("Grāmatzīmes atvērt jaunā cilnē"), L.T("Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā."),
+            UI.Switch(S.BookmarksNewTab, v => { S.BookmarksNewTab = v; S.Save(); }));
         Add(a, L.T("Grāmatzīmju joslā tikai ikonas"), L.T("Kompakti: nosaukums redzams, uzbraucot ar peli. Mapēm nosaukums paliek."), UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Pelēkas grāmatzīmju ikonas"), L.T("Mierīgāks izskats – lapu ikonas bez krāsām"), UI.Switch(S.BookmarksMono, v => { S.BookmarksMono = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Rādīt CPU un RAM"), L.T("Blakus paplašinājumu pogai rāda, cik procentu procesora un atmiņas izmanto Brauzer; smagās cilnes iekrāsojas sārtas"), UI.Switch(S.ShowPerf, v => { S.ShowPerf = v; MainWindow.SettingsChanged(); }));
