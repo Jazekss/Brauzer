@@ -712,5 +712,11 @@
   "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Installera tillägget ”{0}” från jkdizains.lv?",
   "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "Filens kontrollsumma stämmer inte – tillägget installerades inte",
   "Atjaunināts: {0}": "Uppdaterat: {0}",
-  "Uzstādīts: {0}": "Installerat: {0}"
+  "Uzstādīts: {0}": "Installerat: {0}",
+  "Pievienot kā paplašinājumu": "Lägg till som tillägg",
+  "Aizstāt paplašinājumu «{0}» ar versiju {1}?": "Ersätta tillägget ”{0}” med version {1}?",
+  "Pievienot paplašinājumu «{0}» {1}?": "Lägga till tillägget ”{0}” {1}?",
+  "Fails: {0}": "Fil: {0}",
+  "Avots: {0}": "Källa: {0}",
+  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "Det här tillägget kommer inte från Brauzers tilläggsbutik. Lägg bara till det om du litar på källan – ett tillägg kan se och ändra sidorna du öppnar."
 }

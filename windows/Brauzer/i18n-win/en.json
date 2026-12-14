@@ -712,5 +712,11 @@
   "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Install the extension “{0}” from jkdizains.lv?",
   "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "The file checksum does not match – the extension was not installed",
   "Atjaunināts: {0}": "Updated: {0}",
-  "Uzstādīts: {0}": "Installed: {0}"
+  "Uzstādīts: {0}": "Installed: {0}",
+  "Pievienot kā paplašinājumu": "Add as extension",
+  "Aizstāt paplašinājumu «{0}» ar versiju {1}?": "Replace the extension “{0}” with version {1}?",
+  "Pievienot paplašinājumu «{0}» {1}?": "Add the extension “{0}” {1}?",
+  "Fails: {0}": "File: {0}",
+  "Avots: {0}": "Source: {0}",
+  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "This extension is not from the Brauzer extension store. Add it only if you trust the source – an extension can see and change the pages you open."
 }

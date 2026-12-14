@@ -28,7 +28,7 @@ public class DlEntry : INotifyPropertyChanged
     public long Received { get; set; }
     /// <summary>0 = notiek, 1 = pabeigta, 2 = neizdevās, 3 = atcelta</summary>
     int state;
-    public int State { get => state; set { state = value; On(); On(nameof(Running)); On(nameof(Done)); } }
+    public int State { get => state; set { state = value; On(); On(nameof(Running)); On(nameof(Done)); On(nameof(IsExt)); } }
     public bool Running => state == 0;
     public bool Done => state == 1;
     bool paused;
@@ -43,6 +43,12 @@ public class DlEntry : INotifyPropertyChanged
 
     ImageSource? icon;
     public ImageSource? Icon { get => icon ??= Downloads.IconFor(this); set { icon = value; On(); } }
+
+    /// <summary>Lejupielādētais fails ir paplašinājums (.zip/.crx ar manifest.json)</summary>
+    ExtFile.Info? ext;
+    public ExtFile.Info? Ext { get => ext; set { ext = value; On(); On(nameof(IsExt)); On(nameof(ExtAction)); } }
+    public bool IsExt => ext != null && state == 1;
+    public string ExtAction => L.T("Pievienot kā paplašinājumu");
 
     /// <summary>Teksts apstrādes laikā (piem., "Pārveido par MP3…") lejupielādes progresa vietā</summary>
     public string? Label { get; set; }
@@ -133,6 +139,12 @@ public static class Downloads
                 Items.Add(new DlEntry { Id = d.Id, Url = d.Url, Path = d.Path, Total = d.Size, Received = d.Size, State = d.State == 0 ? 2 : d.State, Started = d.Started, Ended = d.Ended });
         }
         catch { }
+        // agrāk lejupielādētie paplašinājumi (zip/crx) – poga "Pievienot kā paplašinājumu"
+        var probe = Items.Where(i => i.State == 1 && System.IO.Path.GetExtension(i.Path).ToLowerInvariant() is ".zip" or ".crx").Take(40).ToList();
+        if (probe.Count > 0) _ = Task.Run(() =>
+        {
+            foreach (var i in probe) if (ExtFile.Probe(i.Path) is { } inf) Application.Current.Dispatcher.BeginInvoke(() => i.Ext = inf);
+        });
     }
 
     public static void Hook(MainWindow w, CoreWebView2 cw)
@@ -200,7 +212,20 @@ public static class Downloads
             try { Store.FinishDownload(it.Id, it.Path, it.Total, it.State); } catch { }
             it.Refresh();
             Changed?.Invoke();
-            if (it.State == 1) (App.LastActive ?? w).Toast(L.T("Lejupielādēts: {0}", it.FileName));
+            if (it.State != 1) return;
+            var ext = System.IO.Path.GetExtension(it.Path).ToLowerInvariant();
+            if (ext is ".zip" or ".crx")
+            {
+                // paplašinājums? – uzreiz pajautā, vai pievienot (bez apstiprinājuma nekas netiek uzstādīts)
+                var path = it.Path;
+                _ = Task.Run(() => ExtFile.Probe(path)).ContinueWith(t =>
+                {
+                    if (t.Result is { } inf) { it.Ext = inf; _ = ExtFile.OfferAsync(App.LastActive ?? w, path, it.Url, inf); }
+                    else (App.LastActive ?? w).Toast(L.T("Lejupielādēts: {0}", it.FileName));
+                }, TaskScheduler.FromCurrentSynchronizationContext());
+                return;
+            }
+            (App.LastActive ?? w).Toast(L.T("Lejupielādēts: {0}", it.FileName));
         };
         Changed?.Invoke();
         w.ShowDownloads();
@@ -312,6 +337,7 @@ public static class Downloads
     {
         var m = new ContextMenu();
         MainWindow.MI(m, L.T("Atvērt"), "", () => Open(d), d.Done && File.Exists(d.Path));
+        if (d.IsExt) MainWindow.MI(m, L.T("Pievienot kā paplašinājumu"), "\uEA86", () => _ = ExtFile.OfferAsync(w, d.Path, d.Url, d.Ext));
         MainWindow.MI(m, L.T("Rādīt mapē"), "", () => ShowInFolder(d));
         MainWindow.MI(m, L.T("Kopēt saiti"), "", () => { try { Clipboard.SetText(d.Url); } catch { } });
         MainWindow.MI(m, L.T("Lejupielādēt vēlreiz"), "", () => w.Download(d.Url), !d.Running && d.Url.StartsWith("http"));
@@ -338,6 +364,7 @@ public static class Downloads
                 case "remove": Remove(d); break;
                 case "cancel": d.Op?.Cancel(); break;
                 case "pause": TogglePause(d); break;
+                case "addext": _ = ExtFile.OfferAsync(w, d.Path, d.Url, d.Ext); break;
             }
             after?.Invoke();
         }));

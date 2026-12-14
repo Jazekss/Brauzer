@@ -712,5 +712,11 @@
   "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Kas paigaldada laiendus „{0}“ saidilt jkdizains.lv?",
   "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "Faili kontrollsumma ei klapi – laiendust ei paigaldatud",
   "Atjaunināts: {0}": "Värskendatud: {0}",
-  "Uzstādīts: {0}": "Paigaldatud: {0}"
+  "Uzstādīts: {0}": "Paigaldatud: {0}",
+  "Pievienot kā paplašinājumu": "Lisa laiendusena",
+  "Aizstāt paplašinājumu «{0}» ar versiju {1}?": "Kas asendada laiendus „{0}“ versiooniga {1}?",
+  "Pievienot paplašinājumu «{0}» {1}?": "Kas lisada laiendus „{0}“ {1}?",
+  "Fails: {0}": "Fail: {0}",
+  "Avots: {0}": "Allikas: {0}",
+  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "See laiendus ei ole Brauzeri laienduste poest. Lisa see ainult siis, kui usaldad allikat – laiendus näeb ja saab muuta avatavaid lehti."
 }

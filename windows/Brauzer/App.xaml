@@ -182,6 +182,8 @@
                             <ProgressBar Style="{StaticResource ThinProgress}" Value="{Binding Progress, Mode=OneWay}" IsIndeterminate="{Binding Indeterminate, Mode=OneWay}"
                                          Margin="0,4,0,3" Visibility="{Binding Running, Converter={StaticResource BoolVis}}"/>
                             <TextBlock Text="{Binding Sub}" Foreground="{DynamicResource Dim}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+                            <Button Tag="addext" Style="{DynamicResource LinkBtn}" Content="{Binding ExtAction}" HorizontalAlignment="Left" Margin="0,3,0,0" FontSize="12"
+                                    Visibility="{Binding IsExt, Converter={StaticResource BoolVis}}"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Tag="pause" Style="{StaticResource IconBtn}" Width="28" Height="28" FontSize="12" Content="{Binding PauseGlyph}"

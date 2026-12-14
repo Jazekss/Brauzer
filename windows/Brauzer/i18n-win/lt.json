@@ -712,5 +712,11 @@
   "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Įdiegti plėtinį „{0}“ iš jkdizains.lv?",
   "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "Failo kontrolinė suma nesutampa – plėtinys neįdiegtas",
   "Atjaunināts: {0}": "Atnaujinta: {0}",
-  "Uzstādīts: {0}": "Įdiegta: {0}"
+  "Uzstādīts: {0}": "Įdiegta: {0}",
+  "Pievienot kā paplašinājumu": "Pridėti kaip plėtinį",
+  "Aizstāt paplašinājumu «{0}» ar versiju {1}?": "Pakeisti plėtinį „{0}“ versija {1}?",
+  "Pievienot paplašinājumu «{0}» {1}?": "Pridėti plėtinį „{0}“ {1}?",
+  "Fails: {0}": "Failas: {0}",
+  "Avots: {0}": "Šaltinis: {0}",
+  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "Šis plėtinys ne iš Brauzer plėtinių parduotuvės. Pridėkite tik jei pasitikite šaltiniu – plėtinys gali matyti ir keisti atidaromus puslapius."
 }

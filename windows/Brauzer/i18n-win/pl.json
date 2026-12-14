@@ -712,5 +712,11 @@
   "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Zainstalować rozszerzenie „{0}” z jkdizains.lv?",
   "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "Suma kontrolna pliku się nie zgadza – rozszerzenie nie zostało zainstalowane",
   "Atjaunināts: {0}": "Zaktualizowano: {0}",
-  "Uzstādīts: {0}": "Zainstalowano: {0}"
+  "Uzstādīts: {0}": "Zainstalowano: {0}",
+  "Pievienot kā paplašinājumu": "Dodaj jako rozszerzenie",
+  "Aizstāt paplašinājumu «{0}» ar versiju {1}?": "Zastąpić rozszerzenie „{0}” wersją {1}?",
+  "Pievienot paplašinājumu «{0}» {1}?": "Dodać rozszerzenie „{0}” {1}?",
+  "Fails: {0}": "Plik: {0}",
+  "Avots: {0}": "Źródło: {0}",
+  "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "To rozszerzenie nie pochodzi ze sklepu z rozszerzeniami Brauzer. Dodaj je tylko, jeśli ufasz źródłu – rozszerzenie może widzieć i zmieniać otwierane strony."
 }
