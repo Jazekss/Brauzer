@@ -675,5 +675,10 @@
   "Vai {0} lejupielādēja video?": "{0} скачал видео?",
   "{0} noņemts": "{0} удалён",
   "{0} vairs netiks piedāvāts vietnei {1}": "{0} больше не будет предлагаться для {1}",
-  "Šai vietnei nav strādājoša servisa": "Для этого сайта нет рабочего сервиса"
+  "Šai vietnei nav strādājoša servisa": "Для этого сайта нет рабочего сервиса",
+  "Izvēlies kvalitāti; video un skaņa tiek apvienoti vienā MP4 failā": "Выберите качество; видео и звук объединяются в один файл MP4",
+  "Lejupielādēt video…": "Скачать видео…",
+  "Tikai audio (M4A)": "Только аудио (M4A)",
+  "YouTube nedeva lejupielādējamus failus": "YouTube не вернул файлов для загрузки",
+  "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube сейчас требует войти или подтвердить, что вы не робот – используйте сервис загрузки или попробуйте позже"
 }

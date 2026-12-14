@@ -675,5 +675,10 @@
   "Vai {0} lejupielādēja video?": "Kas {0} laadis video alla?",
   "{0} noņemts": "{0} eemaldatud",
   "{0} vairs netiks piedāvāts vietnei {1}": "{0} ei pakuta enam saidi {1} jaoks",
-  "Šai vietnei nav strādājoša servisa": "Selle saidi jaoks pole töötavat teenust"
+  "Šai vietnei nav strādājoša servisa": "Selle saidi jaoks pole töötavat teenust",
+  "Izvēlies kvalitāti; video un skaņa tiek apvienoti vienā MP4 failā": "Vali kvaliteet; video ja heli ühendatakse üheks MP4-failiks",
+  "Lejupielādēt video…": "Laadi video alla…",
+  "Tikai audio (M4A)": "Ainult heli (M4A)",
+  "YouTube nedeva lejupielādējamus failus": "YouTube ei andnud allalaaditavaid faile",
+  "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube nõuab praegu sisselogimist või kinnitust, et sa pole robot – kasuta allalaadimisteenust või proovi hiljem"
 }

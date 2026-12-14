@@ -1,0 +1,15 @@
+{
+  "comment": "Brauzer (Windows) YouTube lejupielādes klients. Ja YouTube to salauž, pietiek nomainīt šo failu – lietotnes to nolasa no GitHub (ik 12 h).",
+  "client": {
+    "clientName": "ANDROID_VR",
+    "clientVersion": "1.62.27",
+    "deviceMake": "Oculus",
+    "deviceModel": "Quest 3",
+    "androidSdkVersion": 32,
+    "osName": "Android",
+    "osVersion": "12L"
+  },
+  "clientId": "28",
+  "userAgent": "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+  "chunk": 10000000
+}

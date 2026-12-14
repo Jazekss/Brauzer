@@ -643,6 +643,8 @@ public partial class MainWindow
         var svc = !t.IsInternal && VideoGrab.Supported(t.Url);
         if (t.Media.Count == 0 && !svc) return;
         var m = new ContextMenu { PlacementTarget = MediaBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        if (VideoGrab.YouTubeId(t.Url) is { } ytId)
+            MI(m, L.T("Lejupielādēt video…"), "\uE896", () => YouTubeDl.ShowMenu(this, t, ytId)).ToolTip = L.T("Izvēlies kvalitāti; video un skaņa tiek apvienoti vienā MP4 failā");
         if (svc)
         {
             void Go(VideoGrab.Svc x)

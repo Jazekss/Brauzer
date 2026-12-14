@@ -675,5 +675,10 @@
   "Vai {0} lejupielādēja video?": "Laddade {0} ned videon?",
   "{0} noņemts": "{0} borttagen",
   "{0} vairs netiks piedāvāts vietnei {1}": "{0} erbjuds inte längre för {1}",
-  "Šai vietnei nav strādājoša servisa": "Ingen fungerande tjänst för den här webbplatsen"
+  "Šai vietnei nav strādājoša servisa": "Ingen fungerande tjänst för den här webbplatsen",
+  "Izvēlies kvalitāti; video un skaņa tiek apvienoti vienā MP4 failā": "Välj kvalitet; video och ljud slås ihop till en MP4-fil",
+  "Lejupielādēt video…": "Ladda ned video…",
+  "Tikai audio (M4A)": "Endast ljud (M4A)",
+  "YouTube nedeva lejupielādējamus failus": "YouTube gav inga nedladdningsbara filer",
+  "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube ber just nu om inloggning eller bekräftelse på att du inte är en robot – använd en nedladdningstjänst eller försök senare"
 }
