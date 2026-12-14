@@ -57,6 +57,7 @@ public partial class MainWindow
         await Add(OverlayScript, "popups");
         if (!t.Incognito) await Add(PasswordScript, "passwords"); // slepenajā režīmā – sava paroļu glabātuve
         await Add(MediaScript, "media");
+        await cw.AddScriptToExecuteOnDocumentCreatedAsync(ExtStore.Script);
         if ((ytdlScript ??= ReadScript("ytdl.js")) is { } yd) await Add("window.__bzYtLabel=" + JsonSerializer.Serialize(L.T("Lejupielādēt")) + ";" + yd, "ytdl");
         if ((eyeScript ??= ReadScript("pweye.js")) is { } eye) await cw.AddScriptToExecuteOnDocumentCreatedAsync(eye);
         if ((fixScript ??= ReadScript("sitefix.js")) is { } fix) await cw.AddScriptToExecuteOnDocumentCreatedAsync(fix);
@@ -121,6 +122,7 @@ public partial class MainWindow
             }
             if (kind == "adtap") { AdTap(t, e.Source, r); return; }
             if (kind is "ytdl" or "ytready") { OnYtMessage(t, e.Source, r, kind); return; }
+            if (kind is "extinstall" or "extlist") { ExtStore.OnMessage(this, t, e.Source, r, kind); return; }
             if (kind == "cookie" && t == cur && cookieToastHosts.Add(t.Host)) Toast(L.T("Sīkdatnes noraidītas"));
             else if (kind == "overlay" && t == cur) Toast(L.T("Paslēpts uznirstošais logs"));
         }

@@ -128,10 +128,12 @@ public static class Extensions
     }
 
     /// <summary>Pievieno Chrome paplašinājumu no mapes, .crx vai .zip faila. Atgriež kļūdas tekstu vai null.</summary>
-    public static async Task<string?> InstallAsync(string source)
+    public static async Task<string?> InstallAsync(string source, string? fixedId = null)
     {
         try
         {
+            // no veikala: tā paša paplašinājuma vecā versija tiek aizstāta
+            if (fixedId != null && S.Exts.ContainsKey(fixedId)) await RemoveAsync(fixedId);
             Directory.CreateDirectory(Dir);
             var name = Path.GetFileNameWithoutExtension(source.TrimEnd('\\', '/'));
             var target = Path.Combine(Dir, MainWindow.MakeFileName(name) + "_" + DateTime.Now.Ticks.ToString()[^6..]);
@@ -155,7 +157,7 @@ public static class Extensions
             if (manifest == null) { TryDelete(target); return L.T("Tas nav paplašinājums: nav atrasts manifest.json"); }
             var root = Path.GetDirectoryName(manifest)!;
             var (n, v, d) = ReadManifest(root);
-            var id = "user:" + Path.GetFileName(target);
+            var id = fixedId ?? "user:" + Path.GetFileName(target);
             S.Exts[id] = new ExtPref { Path = root, Name = n, Version = v, Description = d, Normal = true, Incognito = true };
             S.Save();
             await ApplyAsync(id);
@@ -361,6 +363,12 @@ public partial class MainWindow
         {
             using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(e.Path, "manifest.json")));
             var r = doc.RootElement;
+            // veikala paplašinājumi: poga darbojas aktīvajā lapā (WebView2 neatbalsta chrome.action.onClicked)
+            if (r.TryGetProperty("brauzer_action", out var ba) && ba.GetString() is { Length: > 0 } act)
+            {
+                if (cur?.Web.CoreWebView2 is { } cw) _ = cw.ExecuteScriptAsync("window.postMessage({bzExtAction:" + System.Text.Json.JsonSerializer.Serialize(act) + "},'*')");
+                return;
+            }
             foreach (var k in new[] { "action", "browser_action", "page_action" })
                 if (r.TryGetProperty(k, out var a) && a.TryGetProperty("default_popup", out var p) && p.GetString() is { Length: > 0 } pp) { page = pp; break; }
             if (page.Length == 0 && r.TryGetProperty("options_ui", out var ou) && ou.TryGetProperty("page", out var op)) page = op.GetString() ?? "";
@@ -432,7 +440,11 @@ public partial class MainWindow
 
         var foot = new DockPanel { Margin = new Thickness(8, 2, 8, 8) };
         var add = new Button { Style = (Style)FindResource("LinkBtn"), Content = L.T("Pievienot paplašinājumu…") };
+        var store = new Button { Style = (Style)FindResource("LinkBtn"), Content = L.T("Paplašinājumu veikals") };
+        store.Click += (_, _) => { extPopup.IsOpen = false; OpenTab(ExtStore.Url); };
+        DockPanel.SetDock(store, Dock.Right);
         root.Children.Add(foot);
+        foot.Children.Add(store);
         foot.Children.Add(add);
         extPopup = MakeFlyout(root, ExtensionsBtn);
         manage.Click += (_, _) => { extPopup.IsOpen = false; OpenSettings("extensions"); };
