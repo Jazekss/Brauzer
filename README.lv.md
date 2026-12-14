@@ -11,6 +11,11 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 
 ## Jaunumi
 
+**Android 0.9.13 · Windows 0.2.17**
+- **Ukraiņu valoda** telefonā un datorā.
+- **Mierīgāks atjauninājuma paziņojums**: neliels burbulis pie atjauninājuma pogas logu vietā (vienreiz katrai versijai), pēc tam tikai mierīgi pulsējoša poga. Ja viens atjauninājums palaists garām un iznāk nākamais, burbulis par to pasaka vēlreiz.
+- Telefonā atjauninājuma punkts vairs nepazūd pēc valodas vai tēmas maiņas.
+
 **Android 0.9.12 · Windows 0.2.16**
 - **YouTube lejupielāde datorā bez servisa**: izvēlies kvalitāti (144p–2160p vai tikai audio); video un skaņa tiek apvienoti vienā MP4 bez pārkodēšanas.
 - **Iebūvēts URLguard** (Windows): brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām; atjaunojas pats no GitHub.
@@ -31,7 +36,7 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 - Windows: atjauninājumu pārbaude (vienreiz logs, tad pulsējoša ikona rīkjoslā).
 
 **0.6.0**
-- 9 valodas: angļu, latviešu, lietuviešu, igauņu, krievu, poļu, vācu, zviedru un norvēģu. Valoda seko sistēmai, to var mainīt Iestatījumi → Valoda.
+- 10 valodas: angļu, latviešu, lietuviešu, igauņu, ukraiņu, krievu, poļu, vācu, zviedru un norvēģu. Valoda seko sistēmai, to var mainīt Iestatījumi → Valoda.
 
 **0.5.0**
 - Pavelc lapu uz sāniem, lai ietu atpakaļ vai uz priekšu.

@@ -16,6 +16,11 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.13 · Windows 0.2.17**
+- **Ukrainian language** on phone and PC.
+- **Gentler update notice**: a small bubble by the update button instead of a window (once per version), then only a softly pulsing button. If you skipped one update and another comes out, the bubble tells you once more.
+- Phone: the update dot no longer disappears after changing the language or theme.
+
 **Android 0.9.12 · Windows 0.2.16**
 - **YouTube download on Windows without any service**: pick the quality (144p–2160p or audio only); video and sound are joined into one MP4 without re-encoding.
 - **URLguard built in** (Windows): warns about scam links and fake login pages; updates itself from GitHub.
@@ -36,7 +41,7 @@ A private browser for **Android and Windows** that does a little more than it sh
 - Windows: update check (once a dialog, then a pulsing icon in the toolbar).
 
 **0.6.0**
-- 9 languages: English, Latvian, Lithuanian, Estonian, Russian, Polish, German, Swedish and Norwegian. The app follows the system language; you can change it in Settings → Language.
+- 10 languages: English, Latvian, Lithuanian, Estonian, Ukrainian, Russian, Polish, German, Swedish and Norwegian. The app follows the system language; you can change it in Settings → Language.
 
 **0.5.0**
 - Swipe the page sideways to go back or forward.
