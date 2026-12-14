@@ -680,5 +680,6 @@
   "Lejupielādēt video…": "Ladda ned video…",
   "Tikai audio (M4A)": "Endast ljud (M4A)",
   "YouTube nedeva lejupielādējamus failus": "YouTube gav inga nedladdningsbara filer",
-  "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube ber just nu om inloggning eller bekräftelse på att du inte är en robot – använd en nedladdningstjänst eller försök senare"
+  "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube ber just nu om inloggning eller bekräftelse på att du inte är en robot – använd en nedladdningstjänst eller försök senare",
+  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Ännu en version har kommit – den förra uppdateringen installerades inte. Du har {0}."
 }

@@ -14,7 +14,7 @@ object L {
     /** Valodas: kods → nosaukums tās pašas valodā */
     val LANGS = linkedMapOf(
         "lv" to "Latviešu", "en" to "English", "lt" to "Lietuvių", "et" to "Eesti", "ru" to "Русский",
-        "pl" to "Polski", "de" to "Deutsch", "sv" to "Svenska", "nb" to "Norsk",
+        "uk" to "Українська", "pl" to "Polski", "de" to "Deutsch", "sv" to "Svenska", "nb" to "Norsk",
     )
     @Volatile var code = "lv"; private set
     private var map: Map<String, String> = emptyMap()

@@ -680,5 +680,6 @@
   "Lejupielādēt video…": "Video herunterladen…",
   "Tikai audio (M4A)": "Nur Audio (M4A)",
   "YouTube nedeva lejupielādējamus failus": "YouTube hat keine herunterladbaren Dateien geliefert",
-  "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube verlangt gerade eine Anmeldung oder Bestätigung, dass du kein Bot bist – nutze einen Download-Dienst oder versuche es später"
+  "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube verlangt gerade eine Anmeldung oder Bestätigung, dass du kein Bot bist – nutze einen Download-Dienst oder versuche es später",
+  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Eine weitere Version ist erschienen – das vorherige Update wurde nicht installiert. Du hast {0}."
 }

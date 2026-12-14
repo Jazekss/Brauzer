@@ -680,5 +680,6 @@
   "Lejupielādēt video…": "Atsisiųsti vaizdo įrašą…",
   "Tikai audio (M4A)": "Tik garsas (M4A)",
   "YouTube nedeva lejupielādējamus failus": "YouTube nepateikė atsisiunčiamų failų",
-  "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube šiuo metu prašo prisijungti arba patvirtinti, kad nesi robotas – naudok atsisiuntimo paslaugą arba bandyk vėliau"
+  "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube šiuo metu prašo prisijungti arba patvirtinti, kad nesi robotas – naudok atsisiuntimo paslaugą arba bandyk vėliau",
+  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Išleista dar viena versija – ankstesnis naujinys nebuvo įdiegtas. Turi {0}."
 }

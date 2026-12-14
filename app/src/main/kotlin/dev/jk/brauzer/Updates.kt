@@ -2,7 +2,7 @@ package dev.jk.brauzer
 
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
-import android.app.AlertDialog
+import android.view.Gravity
 import android.view.View
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -96,8 +96,11 @@ object Updates {
                         a.prefs.updatePage = rel.apk ?: rel.page
                         showDot(a)
                         if (manual || a.prefs.updateSeen != rel.version) {
+                            // jau bija paziņots par citu jaunu versiju, kas netika uzstādīta → "vēl viena versija"
+                            val seen = a.prefs.updateSeen
+                            val skipped = !manual && seen.isNotBlank() && seen != rel.version && newer(seen, current)
                             a.prefs.updateSeen = rel.version
-                            offer(a, rel.version)
+                            offer(a, rel.version, skipped)
                         }
                     }
                 }
@@ -108,19 +111,52 @@ object Updates {
     fun available(a: BrowserActivity): String? =
         a.prefs.updateAvail.takeIf { it.isNotBlank() && newer(it, a.appVersion()) }
 
-    fun offer(a: BrowserActivity, ver: String) {
+    private var bubble: android.widget.PopupWindow? = null
+
+    private fun install(a: BrowserActivity) {
         val link = a.prefs.updatePage
-        AlertDialog.Builder(a, a.dialogTheme())
-            .setTitle(tr("Pieejama jauna versija {0}", ver))
-            .setMessage(tr("Tev ir Brauzer {0}. Lejupielādē jauno versiju un atver failu, lai instalētu.", a.appVersion()))
-            .setPositiveButton(tr("Lejupielādēt")) { _, _ ->
-                val t = a.cur
-                if (link.endsWith(".apk") && t != null) a.startDownload(t, link, null, null, "application/vnd.android.package-archive")
-                else a.newTab(PAGE, false, focus = false)
-            }
-            .setNeutralButton(tr("Atvērt lapu")) { _, _ -> a.newTab(PAGE, false, focus = false) }
-            .setNegativeButton(tr("Vēlāk"), null)
-            .show()
+        val t = a.cur
+        if (link.endsWith(".apk") && t != null) a.startDownload(t, link, null, null, "application/vnd.android.package-archive")
+        else a.newTab(PAGE, false, focus = false)
+    }
+
+    /**
+     * Neuzbāzīgs burbulis virs izvēlnes pogas (nevis logs): lapu var lietot tālāk, pazūd pats pēc 15 s.
+     * skipped – iepriekšējā paziņotā versija arī netika uzstādīta.
+     */
+    fun offer(a: BrowserActivity, ver: String, skipped: Boolean = false) {
+        bubble?.dismiss()
+        val p = a.pal
+        val box = a.column().apply {
+            background = rounded(p.bar, a.dp(14).toFloat(), 1, p.divider)
+            setPadding(a.dp(14), a.dp(12), a.dp(10), a.dp(8))
+        }
+        box.addView(a.label(tr("Pieejama jauna versija {0}", ver), p.text, 15f, bold = true))
+        box.addView(a.label(
+            if (skipped) tr("Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.", a.appVersion())
+            else tr("Tev ir Brauzer {0}. Lejupielādē jauno versiju un atver failu, lai instalētu.", a.appVersion()),
+            p.dim, 13f, lines = 0).apply { setPadding(0, a.dp(4), 0, a.dp(4)) })
+        val row = a.row().apply { gravity = Gravity.END }
+        fun btn(text: String, color: Int, bold: Boolean, onClick: () -> Unit) = a.label(text, color, 14f, bold = bold).apply {
+            gravity = Gravity.CENTER
+            setPadding(a.dp(10), a.dp(8), a.dp(10), a.dp(8))
+            background = ripple(0, withAlpha(color, 0x2A), a.dp(8).toFloat())
+            setOnClickListener { bubble?.dismiss(); onClick() }
+        }
+        row.addView(btn(tr("Vēlāk"), p.dim, false) {})
+        row.addView(btn(tr("Atvērt lapu"), p.text, false) { a.newTab(PAGE, false, focus = false) })
+        row.addView(btn(tr("Lejupielādēt"), p.accent, true) { install(a) })
+        box.addView(row)
+        val w = (a.resources.displayMetrics.widthPixels - a.dp(16)).coerceAtMost(a.dp(380))
+        val pw = android.widget.PopupWindow(box, w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, false).apply {
+            elevation = a.dp(10).toFloat()
+            setBackgroundDrawable(transparent())
+            isOutsideTouchable = false
+            animationStyle = android.R.style.Animation_Toast
+        }
+        bubble = pw
+        runCatching { pw.showAtLocation(a.root, Gravity.BOTTOM or Gravity.END, a.dp(8), a.root.paddingBottom + a.bar.height + a.dp(4)) }
+        a.root.postDelayed({ if (bubble === pw) { pw.dismiss(); bubble = null } }, 15_000)
     }
 
     /** Mierīgi pulsējošs punkts uz izvēlnes pogas, kamēr ir neinstalēts atjauninājums. */

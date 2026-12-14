@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Documents;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
@@ -95,8 +96,10 @@ public static class Updates
         Changed?.Invoke();
         if (manual || S.UpdateSeen != rel.Version)
         {
+            // jau bija paziņots par citu (vecāku) jaunu versiju, kas netika uzstādīta → "vēl viena versija"
+            var skipped = !manual && S.UpdateSeen.Length > 0 && S.UpdateSeen != rel.Version && Newer(S.UpdateSeen, Current);
             S.UpdateSeen = rel.Version; S.Save();
-            if (w != null) ShowDialog(w);
+            if (w != null) await w.Dispatcher.InvokeAsync(() => ShowBubble(w, skipped));
         }
     }
 
@@ -111,61 +114,71 @@ public static class Updates
                 btn.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, 0.35, TimeSpan.FromSeconds(1.1)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() });
             else btn.BeginAnimation(UIElement.OpacityProperty, null);
         }
+        buttons[w] = btn;
+        w.Closed += (_, _) => buttons.Remove(w);
         Changed += () => w.Dispatcher.BeginInvoke(Upd);
-        btn.Click += (_, _) => ShowDialog(w);
+        btn.Click += (_, _) => ShowBubble(w);
         Upd();
     }
 
-    public static void ShowDialog(MainWindow owner)
+    static readonly Dictionary<MainWindow, Button> buttons = new();
+    static System.Windows.Controls.Primitives.Popup? bubble;
+
+    /// <summary>
+    /// Neuzbāzīgs burbulis pie atjauninājuma pogas (nevis logs, kas bloķē). skipped – iepriekšējā paziņotā versija
+    /// arī netika uzstādīta. Pazūd pats pēc 15 s (ja pele nav virs tā) vai ar "Vēlāk".
+    /// </summary>
+    public static void ShowBubble(MainWindow owner, bool skipped = false)
     {
         var rel = Available;
-        if (rel == null) return;
-        var w = new Window
-        {
-            Title = "Brauzer", Width = 460, SizeToContent = SizeToContent.Height, Owner = owner, ResizeMode = ResizeMode.NoResize,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, WindowStyle = WindowStyle.None,
-            AllowsTransparency = true, Background = Brushes.Transparent, FontFamily = owner.FontFamily, FontSize = 13,
-        };
-        var card = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(12), Padding = new Thickness(22, 18, 22, 16),
-            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 18, ShadowDepth = 3, Opacity = 0.35 } };
+        if (rel == null || !buttons.TryGetValue(owner, out var btn)) return;
+        bubble?.SetValue(System.Windows.Controls.Primitives.Popup.IsOpenProperty, false);
+        var card = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Margin = new Thickness(10), Padding = new Thickness(16, 12, 16, 12), Width = 400,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 16, ShadowDepth = 3, Opacity = 0.35 } };
         card.SetResourceReference(Border.BackgroundProperty, "Popup");
         card.SetResourceReference(Border.BorderBrushProperty, "Divider");
+        TextElement.SetFontFamily(card, owner.FontFamily);   // uznirstošais logs nav loga kokā – šriftu nemanto
+        TextElement.SetFontSize(card, 13);
         var st = new StackPanel();
-        st.Children.Add(UI.Text(L.T("Pieejama jauna versija {0}", rel.Version), 16, "Text", FontWeights.SemiBold));
-        st.Children.Add(UI.Text(L.T("Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.", Current), 12.5, "Dim", wrap: true, margin: new Thickness(0, 6, 0, 10)));
-        var notes = Regex.Replace(rel.Notes, @"(?m)^#+\s*", "").Replace("**", "").Trim();
-        if (notes.Length > 0)
-        {
-            var sv = new ScrollViewer { MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = UI.Text(notes.Length > 1500 ? notes[..1500] + "…" : notes, 12.5, "Text", wrap: true) };
-            st.Children.Add(sv);
-        }
-        var status = UI.Text("", 12, "Dim", wrap: true, margin: new Thickness(0, 8, 0, 0));
+        st.Children.Add(UI.Text(L.T("Pieejama jauna versija {0}", rel.Version), 14, "Text", FontWeights.SemiBold));
+        st.Children.Add(UI.Text(skipped
+            ? L.T("Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.", Current)
+            : L.T("Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.", Current), 12, "Dim", wrap: true, margin: new Thickness(0, 4, 0, 0)));
+        var status = UI.Text("", 12, "Dim", wrap: true, margin: new Thickness(0, 6, 0, 0));
         st.Children.Add(status);
+        var pop = new System.Windows.Controls.Primitives.Popup
+        {
+            PlacementTarget = btn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, HorizontalOffset = -360,
+            AllowsTransparency = true, StaysOpen = true, PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.Fade, Child = card,
+        };
+        var hide = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        hide.Tick += (_, _) => { if (!card.IsMouseOver) { hide.Stop(); pop.IsOpen = false; } };
         Button? install = null;
         install = UI.Button(L.T("Lejupielādēt un uzstādīt"), async () =>
         {
-            if (rel.Exe == null) { Open(rel.Page); w.Close(); return; }
-            install!.IsEnabled = false;
+            if (rel.Exe == null) { Open(rel.Page); pop.IsOpen = false; return; }
+            hide.Stop(); install!.IsEnabled = false;
             status.Text = L.T("Lejupielādē…");
             try
             {
-                var path = await DownloadAsync(rel, p => w.Dispatcher.BeginInvoke(() => status.Text = L.T("Lejupielādē… {0}%", p)));
+                var path = await DownloadAsync(rel, p => owner.Dispatcher.BeginInvoke(() => status.Text = L.T("Lejupielādē… {0}%", p)));
                 status.Text = L.T("Palaiž jauno versiju…");
                 Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
                 foreach (var x in App.Windows.ToList()) x.Close();
                 Application.Current.Shutdown();
             }
             catch (Exception ex) { App.Log(ex); status.Text = L.T("Neizdevās: {0}", ex.Message); install.IsEnabled = true; }
-        }, "AccentBtn", "");
-        var btns = UI.HStack(8, install, UI.Button(L.T("Atvērt lapu"), () => { Open(rel.Page); w.Close(); }), UI.Button(L.T("Vēlāk"), () => w.Close()));
-        btns.HorizontalAlignment = HorizontalAlignment.Right;
-        btns.Margin = new Thickness(0, 14, 0, 0);
+        }, "AccentBtn", "\uE896");
+        var btns = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
+        foreach (var b in new[] { install, UI.Button(L.T("Atvērt lapu"), () => { Open(rel.Page); pop.IsOpen = false; }), UI.Button(L.T("Vēlāk"), () => pop.IsOpen = false) })
+        { b.Margin = new Thickness(0, 0, 6, 6); btns.Children.Add(b); }
         st.Children.Add(btns);
         card.Child = st;
-        w.Content = card;
-        w.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) w.Close(); };
         MainWindow.ShareWindowPalette(card);
-        w.ShowDialog();
+        pop.Closed += (_, _) => { hide.Stop(); if (bubble == pop) bubble = null; };
+        bubble = pop;
+        pop.IsOpen = true;
+        hide.Start();
     }
 
     static void Open(string url) { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { } }

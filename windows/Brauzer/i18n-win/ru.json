@@ -680,5 +680,6 @@
   "Lejupielādēt video…": "Скачать видео…",
   "Tikai audio (M4A)": "Только аудио (M4A)",
   "YouTube nedeva lejupielādējamus failus": "YouTube не вернул файлов для загрузки",
-  "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube сейчас требует войти или подтвердить, что вы не робот – используйте сервис загрузки или попробуйте позже"
+  "YouTube šobrīd prasa pieteikties vai apstiprināt, ka neesi robots – izmanto lejupielādes servisu vai mēģini vēlāk": "YouTube сейчас требует войти или подтвердить, что вы не робот – используйте сервис загрузки или попробуйте позже",
+  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Вышла ещё одна версия – предыдущее обновление не было установлено. У вас {0}."
 }

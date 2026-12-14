@@ -13,7 +13,7 @@ public static class L
     public static readonly (string Code, string Name)[] Langs =
     {
         ("lv", "Latviešu"), ("en", "English"), ("lt", "Lietuvių"), ("et", "Eesti"), ("ru", "Русский"),
-        ("pl", "Polski"), ("de", "Deutsch"), ("sv", "Svenska"), ("nb", "Norsk"),
+        ("uk", "Українська"), ("pl", "Polski"), ("de", "Deutsch"), ("sv", "Svenska"), ("nb", "Norsk"),
     };
 
     public static string Code { get; private set; } = "lv";
