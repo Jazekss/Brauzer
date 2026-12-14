@@ -16,6 +16,14 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.12 · Windows 0.2.16**
+- **YouTube download on Windows without any service**: pick the quality (144p–2160p or audio only); video and sound are joined into one MP4 without re-encoding.
+- **URLguard built in** (Windows): warns about scam links and fake login pages; updates itself from GitHub.
+- Video ads: «Skip» is now pressed with a real click/tap.
+- Download services: add your own, rate them with 👍/👎 in the address bar and hide the ones that don't work.
+- Tab close button appears smoothly over a fading background, so long titles no longer cover it.
+- Windows: option to give every window its own taskbar icon; links to the website and GitHub in About.
+
 **Android 0.9.11 · Windows 0.2.14**
 - **Windows version**: tabs with colour groups and split view, bookmarks bar, history, passwords (Windows DPAPI), downloads, extensions, task manager, reader mode, import from Chrome, Edge, Opera, Brave and Firefox.
 - **Sync between phone and PC**: bookmarks, passwords, hidden elements and open tabs, end-to-end encrypted (AES-256-GCM) – the server only stores data it cannot read. Pair devices with a QR code; the device manager shows each device and can disconnect it.

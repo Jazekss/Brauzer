@@ -11,6 +11,14 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 
 ## Jaunumi
 
+**Android 0.9.12 · Windows 0.2.16**
+- **YouTube lejupielāde datorā bez servisa**: izvēlies kvalitāti (144p–2160p vai tikai audio); video un skaņa tiek apvienoti vienā MP4 bez pārkodēšanas.
+- **Iebūvēts URLguard** (Windows): brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām; atjaunojas pats no GitHub.
+- Video reklāmām «Izlaist» tagad tiek nospiests ar īstu klikšķi/pieskārienu.
+- Lejupielādes servisi: var pievienot savus, novērtēt ar 👍/👎 adreses joslā un paslēpt nestrādājošos.
+- Cilnes aizvēršanas poga parādās vienmērīgi uz izgaistoša fona, garš nosaukums to vairs neaizsedz.
+- Windows: iespēja katram logam sava ikona uzdevumjoslā; saites uz mājaslapu un GitHub sadaļā „Par”.
+
 **Android 0.9.11 · Windows 0.2.14**
 - **Windows versija**: cilnes ar krāsainām grupām un dalīto ekrānu, grāmatzīmju josla, vēsture, paroles (Windows DPAPI), lejupielādes, paplašinājumi, uzdevumu pārvaldnieks, lasīšanas režīms, imports no Chrome, Edge, Opera, Brave un Firefox.
 - **Sinhronizācija starp telefonu un datoru**: grāmatzīmes, paroles, paslēptie elementi un atvērtās cilnes, šifrēti no ierīces līdz ierīcei (AES-256-GCM) – serveris glabā tikai nesalasāmus datus. Ierīces savieno ar QR kodu; ierīču pārvaldniekā redzama katra ierīce, un to var atslēgt.
