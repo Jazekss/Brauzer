@@ -11,6 +11,14 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 
 ## Jaunumi
 
+**Windows 0.2.19**
+- **Paplašinājumu veikals**: [jkdizains.lv/apps/brauzer/extensions](https://jkdizains.lv/apps/brauzer/extensions/) – uzstādīšana ar vienu klikšķi (Brauzer vienmēr vispirms pajautā un pārbauda faila SHA-256). Pirmie rīki: JSON skatītājs, krāsu pipete, fontu noteicējs, lapas krātuve (sīkdatnes/localStorage), formu aizpildītājs. Darbojas tikai tavā datorā.
+- **YouTube lejupielādes poga** pie Patīk/Nepatīk (iebūvēts paplašinājums, var izslēgt): iekrāsojas un pulsē, kad video var lejupielādēt; ja YouTube bloķē, atveras lejupielādes serviss. **MP3** mūzikai (ar izpildītāja/nosaukuma tagu).
+- Grāmatzīmju josla: **»** izvēlne grāmatzīmēm, kas neietilpst, pārkārtošana velkot, trūkstošās vietņu ikonas ielādē no pašas vietnes un saglabā, krāsainas vai pelēkas ikonas.
+- **Sava ikona jebkurai grāmatzīmei** (SVG vai simpleicons.org), ripulīša klikšķis izvēlnēs atver fona cilnē, iestatījums grāmatzīmes atvērt jaunā cilnē.
+- Dzēšot mapi, grāmatzīmes paliek mapes vietā; sarkanais **«Dzēst mapi ar visu saturu»**.
+- Iekšējām lapām un ķeksīšiem izvēlnēs sava ikonu krāsa (noklusēti gaiši pelēka).
+
 **Windows 0.2.18**
 - **Instalētājs**: `Brauzer_<versija>_windows-setup_<datums>.exe` uzstāda Brauzer mapē `Program Files\JKapps\Brauzer` ar saīsni izvēlnē Sākt (un, ja vēlies, uz darbvirsmas) un parastu atinstalēšanu; portatīvais `.exe` joprojām pieejams.
 - Instalētā versija atjauninās ar jauno instalētāju; Brauzer tagad ir sava programmas ikona.

@@ -16,6 +16,14 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Windows 0.2.19**
+- **Extension store**: [jkdizains.lv/apps/brauzer/extensions](https://jkdizains.lv/apps/brauzer/extensions/) – install with one click (Brauzer always asks first and checks the file's SHA-256). First tools: JSON Viewer, Color Picker, Font Inspector, Page Storage (cookies/localStorage), Form Filler. They work only on your computer.
+- **YouTube download button** next to Like/Dislike (built-in extension, can be switched off): it lights up and pulses when the video can be downloaded; if YouTube blocks it, a download service opens instead. **MP3** option for music (with artist/title tag).
+- Bookmarks bar: **»** menu for bookmarks that don't fit, drag to reorder, missing site icons are fetched from the site itself and kept, colored or gray icons.
+- **Your own icon for any bookmark** (SVG or simpleicons.org), middle-click opens bookmarks from menus in a background tab, option to open bookmarks in a new tab.
+- Deleting a folder keeps its bookmarks in the folder's place; red **«Delete folder with all contents»**.
+- Internal pages and menu check marks have their own icon color (light gray by default).
+
 **Windows 0.2.18**
 - **Installer**: `Brauzer_<version>_windows-setup_<date>.exe` installs Brauzer into `Program Files\JKapps\Brauzer` with a Start menu (and optional desktop) shortcut and a normal uninstall; the portable `.exe` is still available.
 - The installed version updates itself with the new installer; Brauzer now has its own program icon.
