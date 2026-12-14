@@ -888,8 +888,7 @@ public partial class SettingsPage : Grid, IDisposable
             var group = "bm" + GetHashCode();
             void AddFolder(long id, string name, string glyph, string color, int depth)
             {
-                var icon = UI.Icon(glyph.Length > 0 ? glyph : "", 15, "Dim");
-                if (color.Length > 0) icon.Foreground = BookmarkColors.Brush(color);
+                var icon = BmIcons.Element(glyph.Length > 0 ? glyph : "", 15, "Dim", color.Length > 0 ? BookmarkColors.Brush(color) : null);
                 var r = new RadioButton { GroupName = group, IsChecked = bmFolder == id && bmQuery.Length == 0, Content = UI.HStack(10, icon, UI.Text(name, 13.5)), AllowDrop = true, Tag = id };
                 r.SetResourceReference(StyleProperty, "NavItem");
                 r.Margin = new Thickness(depth * 16, 0, 0, 0);
@@ -995,9 +994,7 @@ public partial class SettingsPage : Grid, IDisposable
         string name, sub;
         if (e is BmFolder f)
         {
-            var i = UI.Icon(f.Glyph.Length > 0 ? f.Glyph : "", 18, "Dim");
-            if (f.Color.Length > 0) i.Foreground = BookmarkColors.Brush(f.Color);
-            icon = i; name = f.Label;
+            icon = BmIcons.Element(f.Glyph.Length > 0 ? f.Glyph : "", 18, "Dim", f.Color.Length > 0 ? BookmarkColors.Brush(f.Color) : null); name = f.Label;
             sub = L.T("Mape · {0} ieraksti", Store.BookmarksIn(f.Id).Count + Store.Folders(f.Id).Count);
         }
         else
@@ -1144,6 +1141,12 @@ public partial class SettingsPage : Grid, IDisposable
         MainWindow.MI(m, L.T("Pārdēvēt"), "", () => { var n = win.Prompt(L.T("Mapes nosaukums"), f.Name, L.T("Atstāj tukšu – joslā būs tikai ikona, sākotnējais nosaukums saglabāsies")); if (n != null) { Store.UpdateFolder(f.Id, n, f.Glyph, f.Color); reload(); MainWindow.SettingsChanged(); } });
         // Ikona
         var ic = MainWindow.Sub(m, L.T("Ikona"), f.Glyph.Length > 0 ? f.Glyph : "");
+        MainWindow.MI(ic, L.T("Vairāk ikonu… (SVG, simpleicons.org)"), "\uE8B9", () =>
+        {
+            m.IsOpen = false;
+            if (IconPicker.Show(win, f.Glyph) is { } g) { Store.UpdateFolder(f.Id, f.Name, g, f.Color); reload(); MainWindow.SettingsChanged(); }
+        });
+        MainWindow.Sep(ic);
         var groups = new StackPanel { Width = 8 * 36 + 6 };
         foreach (var (cat, glyphs) in BookmarkColors.GlyphGroups)
         {

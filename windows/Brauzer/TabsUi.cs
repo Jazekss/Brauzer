@@ -10,7 +10,8 @@ public partial class MainWindow
 {
     internal static MenuItem MI(ItemsControl parent, string text, string icon, Action a, bool enabled = true, string keys = "", bool? check = null)
     {
-        var mi = new MenuItem { Header = text, Tag = icon, InputGestureText = keys, IsEnabled = enabled };
+        var mi = new MenuItem { Header = text, Tag = BmIcons.IsSvg(icon) ? "" : icon, InputGestureText = keys, IsEnabled = enabled };
+        if (BmIcons.IsSvg(icon)) mi.Icon = BmIcons.Element(icon, 14, "Text");
         if (check != null) { mi.IsCheckable = false; mi.IsChecked = check.Value; }
         mi.Click += (_, _) => a();
         parent.Items.Add(mi);
@@ -18,7 +19,8 @@ public partial class MainWindow
     }
     internal static MenuItem Sub(ItemsControl parent, string text, string icon)
     {
-        var mi = new MenuItem { Header = text, Tag = icon };
+        var mi = new MenuItem { Header = text, Tag = BmIcons.IsSvg(icon) ? "" : icon };
+        if (BmIcons.IsSvg(icon)) mi.Icon = BmIcons.Element(icon, 14, "Text");
         parent.Items.Add(mi);
         return mi;
     }

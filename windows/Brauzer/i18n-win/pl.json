@@ -633,5 +633,16 @@
   "Šī ierīce ir atslēgta no sinhronizācijas": "To urządzenie zostało odłączone od synchronizacji",
   "Ielādē…": "Ładowanie…",
   "Ierīces": "Urządzenia",
-  "Nav atsūtītu saišu": "Brak otrzymanych linków"
+  "Nav atsūtītu saišu": "Brak otrzymanych linków",
+  "Atrastas: {0} – klikšķini, lai izvēlētos": "Znaleziono: {0} – kliknij, aby wybrać",
+  "Ielādēt SVG failu…": "Wczytaj plik SVG…",
+  "Manas ikonas": "Moje ikony",
+  "Mapes ikona": "Ikona folderu",
+  "Meklēt simpleicons.org (piem., gmail, github)": "Szukaj w simpleicons.org (np. gmail, github)",
+  "Meklē…": "Szukanie…",
+  "Neizdevās ielādēt {0}": "Nie udało się wczytać {0}",
+  "Neizdevās nolasīt {0}": "Nie udało się odczytać {0}",
+  "Nekas nav atrasts": "Nic nie znaleziono",
+  "Simple Icons – zīmolu ikonas (CC0), simpleicons.org. Logo ir to īpašnieku preču zīmes.": "Simple Icons – ikony marek (CC0), simpleicons.org. Logo są znakami towarowymi ich właścicieli.",
+  "Vairāk ikonu… (SVG, simpleicons.org)": "Więcej ikon… (SVG, simpleicons.org)"
 }

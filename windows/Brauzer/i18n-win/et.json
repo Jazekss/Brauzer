@@ -633,5 +633,16 @@
   "Šī ierīce ir atslēgta no sinhronizācijas": "See seade on sünkroonimisest lahti ühendatud",
   "Ielādē…": "Laadimine…",
   "Ierīces": "Seadmed",
-  "Nav atsūtītu saišu": "Saadud linke pole"
+  "Nav atsūtītu saišu": "Saadud linke pole",
+  "Atrastas: {0} – klikšķini, lai izvēlētos": "Leitud: {0} – klõpsa valimiseks",
+  "Ielādēt SVG failu…": "Laadi SVG-fail…",
+  "Manas ikonas": "Minu ikoonid",
+  "Mapes ikona": "Kausta ikoon",
+  "Meklēt simpleicons.org (piem., gmail, github)": "Otsi simpleicons.org-ist (nt gmail, github)",
+  "Meklē…": "Otsin…",
+  "Neizdevās ielādēt {0}": "{0} laadimine ebaõnnestus",
+  "Neizdevās nolasīt {0}": "{0} lugemine ebaõnnestus",
+  "Nekas nav atrasts": "Midagi ei leitud",
+  "Simple Icons – zīmolu ikonas (CC0), simpleicons.org. Logo ir to īpašnieku preču zīmes.": "Simple Icons – brändiikoonid (CC0), simpleicons.org. Logod on nende omanike kaubamärgid.",
+  "Vairāk ikonu… (SVG, simpleicons.org)": "Rohkem ikoone… (SVG, simpleicons.org)"
 }

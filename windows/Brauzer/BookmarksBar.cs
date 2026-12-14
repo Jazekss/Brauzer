@@ -35,9 +35,7 @@ public partial class MainWindow
         string name, tip;
         if (e is BmFolder f)
         {
-            var i = UI.Icon(f.Glyph.Length > 0 ? f.Glyph : "", 14, "Dim");
-            if (f.Color.Length > 0) i.Foreground = BookmarkColors.Brush(f.Color);
-            sp.Children.Add(i);
+            sp.Children.Add(BmIcons.Element(f.Glyph.Length > 0 ? f.Glyph : "", 14, "Dim", f.Color.Length > 0 ? BookmarkColors.Brush(f.Color) : null));
             name = f.Name; tip = f.Label; // tukšs nosaukums – tikai ikona; "Tikai ikonas" mapes neskar (visām mapēm līdzīga ikona)
         }
         else
