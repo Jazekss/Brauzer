@@ -705,5 +705,12 @@
   "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Ett klick på ett bokmärke öppnar det i en ny flik i stället för den aktuella. Mittenklick öppnar alltid i en ny bakgrundsflik.",
   "Ikona…": "Ikon…",
   "Vietnes ikona": "Webbplatsens ikon",
-  "Grāmatzīmes ikona": "Bokmärkesikon"
+  "Grāmatzīmes ikona": "Bokmärkesikon",
+  "Paplašinājumu veikals": "Tilläggsbutik",
+  "Nederīgs paplašinājums": "Ogiltigt tillägg",
+  "Atjaunināt paplašinājumu «{0}»?": "Uppdatera tillägget ”{0}”?",
+  "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Installera tillägget ”{0}” från jkdizains.lv?",
+  "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "Filens kontrollsumma stämmer inte – tillägget installerades inte",
+  "Atjaunināts: {0}": "Uppdaterat: {0}",
+  "Uzstādīts: {0}": "Installerat: {0}"
 }

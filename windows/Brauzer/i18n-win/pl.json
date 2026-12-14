@@ -705,5 +705,12 @@
   "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Kliknięcie zakładki otwiera ją w nowej karcie zamiast w bieżącej. Kliknięcie środkowym przyciskiem zawsze otwiera w nowej karcie w tle.",
   "Ikona…": "Ikona…",
   "Vietnes ikona": "Ikona strony",
-  "Grāmatzīmes ikona": "Ikona zakładki"
+  "Grāmatzīmes ikona": "Ikona zakładki",
+  "Paplašinājumu veikals": "Sklep z rozszerzeniami",
+  "Nederīgs paplašinājums": "Nieprawidłowe rozszerzenie",
+  "Atjaunināt paplašinājumu «{0}»?": "Zaktualizować rozszerzenie „{0}”?",
+  "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Zainstalować rozszerzenie „{0}” z jkdizains.lv?",
+  "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "Suma kontrolna pliku się nie zgadza – rozszerzenie nie zostało zainstalowane",
+  "Atjaunināts: {0}": "Zaktualizowano: {0}",
+  "Uzstādīts: {0}": "Zainstalowano: {0}"
 }

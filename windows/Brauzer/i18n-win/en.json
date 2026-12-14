@@ -705,5 +705,12 @@
   "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Clicking a bookmark opens it in a new tab instead of the current one. A middle-click always opens it in a new background tab.",
   "Ikona…": "Icon…",
   "Vietnes ikona": "Site icon",
-  "Grāmatzīmes ikona": "Bookmark icon"
+  "Grāmatzīmes ikona": "Bookmark icon",
+  "Paplašinājumu veikals": "Extension store",
+  "Nederīgs paplašinājums": "Invalid extension",
+  "Atjaunināt paplašinājumu «{0}»?": "Update the extension “{0}”?",
+  "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Install the extension “{0}” from jkdizains.lv?",
+  "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "The file checksum does not match – the extension was not installed",
+  "Atjaunināts: {0}": "Updated: {0}",
+  "Uzstādīts: {0}": "Installed: {0}"
 }

@@ -705,5 +705,12 @@
   "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Клацання закладки відкриває її в новій вкладці, а не в поточній. Клацання коліщатком завжди відкриває в новій фоновій вкладці.",
   "Ikona…": "Значок…",
   "Vietnes ikona": "Значок сайту",
-  "Grāmatzīmes ikona": "Значок закладки"
+  "Grāmatzīmes ikona": "Значок закладки",
+  "Paplašinājumu veikals": "Магазин розширень",
+  "Nederīgs paplašinājums": "Недійсне розширення",
+  "Atjaunināt paplašinājumu «{0}»?": "Оновити розширення «{0}»?",
+  "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Встановити розширення «{0}» з jkdizains.lv?",
+  "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "Контрольна сума файлу не збігається – розширення не встановлено",
+  "Atjaunināts: {0}": "Оновлено: {0}",
+  "Uzstādīts: {0}": "Встановлено: {0}"
 }

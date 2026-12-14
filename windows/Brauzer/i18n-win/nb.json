@@ -705,5 +705,12 @@
   "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Et klikk på et bokmerke åpner det i en ny fane i stedet for den gjeldende. Midtklikk åpner alltid i en ny bakgrunnsfane.",
   "Ikona…": "Ikon…",
   "Vietnes ikona": "Nettstedets ikon",
-  "Grāmatzīmes ikona": "Bokmerkeikon"
+  "Grāmatzīmes ikona": "Bokmerkeikon",
+  "Paplašinājumu veikals": "Utvidelsesbutikk",
+  "Nederīgs paplašinājums": "Ugyldig utvidelse",
+  "Atjaunināt paplašinājumu «{0}»?": "Oppdatere utvidelsen «{0}»?",
+  "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Installere utvidelsen «{0}» fra jkdizains.lv?",
+  "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "Filens kontrollsum stemmer ikke – utvidelsen ble ikke installert",
+  "Atjaunināts: {0}": "Oppdatert: {0}",
+  "Uzstādīts: {0}": "Installert: {0}"
 }

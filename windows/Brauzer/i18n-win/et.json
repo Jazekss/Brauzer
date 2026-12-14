@@ -705,5 +705,12 @@
   "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Klõps järjehoidjal avab selle uuel vahekaardil, mitte praegusel. Keskmise nupu klõps avab alati uuel taustavahekaardil.",
   "Ikona…": "Ikoon…",
   "Vietnes ikona": "Saidi ikoon",
-  "Grāmatzīmes ikona": "Järjehoidja ikoon"
+  "Grāmatzīmes ikona": "Järjehoidja ikoon",
+  "Paplašinājumu veikals": "Laienduste pood",
+  "Nederīgs paplašinājums": "Vigane laiendus",
+  "Atjaunināt paplašinājumu «{0}»?": "Kas värskendada laiendust „{0}“?",
+  "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Kas paigaldada laiendus „{0}“ saidilt jkdizains.lv?",
+  "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "Faili kontrollsumma ei klapi – laiendust ei paigaldatud",
+  "Atjaunināts: {0}": "Värskendatud: {0}",
+  "Uzstādīts: {0}": "Paigaldatud: {0}"
 }

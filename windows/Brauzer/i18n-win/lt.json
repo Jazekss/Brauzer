@@ -705,5 +705,12 @@
   "Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā.": "Spustelėjus žymę ji atidaroma naujame skirtuke, o ne dabartiniame. Vidurinis spustelėjimas visada atidaro naujame fono skirtuke.",
   "Ikona…": "Piktograma…",
   "Vietnes ikona": "Svetainės piktograma",
-  "Grāmatzīmes ikona": "Žymės piktograma"
+  "Grāmatzīmes ikona": "Žymės piktograma",
+  "Paplašinājumu veikals": "Plėtinių parduotuvė",
+  "Nederīgs paplašinājums": "Netinkamas plėtinys",
+  "Atjaunināt paplašinājumu «{0}»?": "Atnaujinti plėtinį „{0}“?",
+  "Uzstādīt paplašinājumu «{0}» no jkdizains.lv?": "Įdiegti plėtinį „{0}“ iš jkdizains.lv?",
+  "Faila kontrolsumma nesakrīt – paplašinājums netika uzstādīts": "Failo kontrolinė suma nesutampa – plėtinys neįdiegtas",
+  "Atjaunināts: {0}": "Atnaujinta: {0}",
+  "Uzstādīts: {0}": "Įdiegta: {0}"
 }
