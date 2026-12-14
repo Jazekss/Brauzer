@@ -125,6 +125,7 @@ object Updates {
         } else {
             pulse?.cancel(); pulse = null
             dot.visibility = View.GONE
+            a.refreshSyncDot()
         }
     }
 }

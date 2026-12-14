@@ -154,10 +154,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.Settings.IsPasswordAutosaveEnabled = false; // paroles glabā pats Brauzer (sinhronizācijai ar telefonu)
         cw.Settings.IsGeneralAutofillEnabled = !t.Incognito; // slepenajam režīmam savs profils – tā formu atmiņa nesajaucas ar parasto
         // Lapas konteksta izvēlnē – elementu bloķētājs
-        cw.ContextMenuRequested += (_, e) =>
+        cw.ContextMenuRequested += async (_, e) =>
         {
             if (t.IsInternal) return;
-            try { BuildPageMenu(t, cw, e); } catch (Exception ex) { App.Log(ex); }
+            var def = e.GetDeferral();
+            try
+            {
+                // attēls, kuru sedz saite vai caurspīdīgs slānis (Dribbble, Pinterest u.c.) – WebView2 to neredz, meklējam zem peles
+                string? probe = null;
+                var tg = e.ContextMenuTarget;
+                if (!(tg.HasSourceUri && tg.Kind == CoreWebView2ContextMenuTargetKind.Image) && tg.Kind is not (CoreWebView2ContextMenuTargetKind.Video or CoreWebView2ContextMenuTargetKind.Audio) && !tg.IsEditable && !tg.HasSelection)
+                    probe = await ImageAtAsync(cw, e.Location.X / Math.Max(0.25, t.Web.ZoomFactor), e.Location.Y / Math.Max(0.25, t.Web.ZoomFactor));
+                BuildPageMenu(t, cw, e, probe);
+            }
+            catch (Exception ex) { App.Log(ex); }
+            finally { def.Complete(); }
         };
         try { await Extensions.SyncProfileAsync(cw.Profile, t.Incognito, o.ProfileName); } catch { }
 
@@ -184,6 +195,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (t == cur && panelKind == "dev") { devPick = null; DevRefresh(); }
             if (t.Icon == null) _ = t.LoadFaviconAsync(); // FaviconChanged ne vienmēr pienāk – vēlreiz pēc ielādes
             if (t == cur) { EndProgress(); UpdateNav(); UpdateAddress(); }
+            if (e.IsSuccess && t == cur && !t.Incognito && !t.Secret && !t.IsInternal) Sync.Touch();
         };
         cw.DocumentTitleChanged += (_, _) => { if (t.ReaderUrl.Length == 0) t.Title = cw.DocumentTitle; RecordTitle(t); if (t == cur) UpdateAddress(); };
         cw.FaviconChanged += async (_, _) => await t.LoadFaviconAsync();
@@ -539,6 +551,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         Address.SelectAll();
         AddressHint.Visibility = Visibility.Collapsed;
+        ShowSyncSuggestions();
+        Sync.Kick();
     }
     void Address_PreviewMouseDown(object sender, MouseButtonEventArgs e)
     {

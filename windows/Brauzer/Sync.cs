@@ -31,6 +31,24 @@ public static class Sync
         public long Last { get; set; }
         public string LastError { get; set; } = "";
         public Dictionary<string, Item> Items { get; set; } = new();
+        public List<Recv> Received { get; set; } = new();
+    }
+
+    /// <summary>Atsūtīta saite (no telefona) – glabājas, līdz to atver vai noņem; bez paziņojumiem</summary>
+    public sealed class Recv { public string Key { get; set; } = ""; public string Title { get; set; } = ""; public string Url { get; set; } = ""; public string From { get; set; } = ""; public long Time { get; set; } public bool Seen { get; set; } }
+
+    public static List<Recv> Received => Load()?.Received.ToList() ?? new();
+    public static int Unseen => Load()?.Received.Count(r => !r.Seen) ?? 0;
+    public static void MarkSeen() { var s = Load(); if (s != null && s.Received.Any(r => !r.Seen)) { s.Received.ForEach(r => r.Seen = true); Save(); RefreshDots(); Changed?.Invoke(); } }
+    public static void RemoveReceived(string? key) { var s = Load(); if (s == null) return; if (key == null) s.Received.Clear(); else s.Received.RemoveAll(r => r.Key == key); Save(); RefreshDots(); Changed?.Invoke(); }
+
+    static DateTime lastTouch;
+    /// <summary>Lapa atvērta: pēc brīža nosūta cilnes, lai otrā ierīcē "pēdējā atvērtā" būtu aktuāla (ne biežāk kā 15 s)</summary>
+    public static void Touch()
+    {
+        if (Load() == null || DateTime.Now - lastTouch < TimeSpan.FromSeconds(15)) return;
+        lastTouch = DateTime.Now;
+        _ = Task.Delay(4000).ContinueWith(_ => Application.Current.Dispatcher.InvokeAsync(() => { lastKick = DateTime.Now; _ = NowAsync(); }));
     }
 
     static string FilePath => Path.Combine(Settings.Root, "sync.dat");
@@ -45,10 +63,17 @@ public static class Sync
     public static long LastSync => Load()?.Last ?? 0;
     public static string LastError => Load()?.LastError ?? "";
     public static string DeviceName => Load()?.Name ?? Environment.MachineName;
+    public static string DeviceId => Load()?.Device ?? "";
     public static event Action? Changed;
+    /// <summary>Punkts uz izvēlnes pogas visos logos, ja ir neredzētas atsūtītās saites</summary>
+    public static void RefreshDots()
+    {
+        var n = Unseen;
+        foreach (var w in App.Windows) w.SyncDot.Visibility = n > 0 && !w.SecretMode ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     /// <summary>Citu ierīču atvērtās cilnes (no kolekcijas tabs)</summary>
-    public static List<(string Device, string Name, string Platform, long Time, List<(string Url, string Title)> Tabs)> OtherTabs { get; } = new();
+    public static List<(string Device, string Name, string Platform, long Time, List<(string Url, string Title)> Tabs, (string Url, string Title)? Cur)> OtherTabs { get; } = new();
 
     static State? Load()
     {
@@ -158,7 +183,7 @@ public static class Sync
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Delete, s.Endpoint + "/v1/" + Acct(k));
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(k));
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(k)); req.Headers.TryAddWithoutValidation("X-Device", s.Device);
             using var res = await Http.SendAsync(req);
             if (!res.IsSuccessStatusCode) return "HTTP " + (int)res.StatusCode;
         }
@@ -321,11 +346,49 @@ public static class Sync
             var part = recs.Skip(i).Take(200).Select(r => new { r.id, r.coll, r.data });
             using var req = new HttpRequestMessage(HttpMethod.Post, s.Endpoint + "/v1/" + Acct(k) + "/push")
             { Content = new StringContent(JsonSerializer.Serialize(new { records = part }), Encoding.UTF8, "application/json") };
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(k));
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(k)); req.Headers.TryAddWithoutValidation("X-Device", s.Device);
             using var res = await Http.SendAsync(req);
             if (!res.IsSuccessStatusCode) { s.LastError = "push HTTP " + (int)res.StatusCode + " " + await res.Content.ReadAsStringAsync(); return false; }
         }
         return true;
+    }
+
+    // ---------- Ierīces (serveris: kad redzēta, aptuvenā vieta) ----------
+    public sealed record DevInfo(string Dev, long First, long Last, string City, string Country, bool Revoked);
+
+    public static async Task<List<DevInfo>?> DevicesAsync()
+    {
+        var s = Load(); if (s == null) return null;
+        var k = KeyBytes(s);
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, s.Endpoint + "/v1/" + Acct(k) + "/devices");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(k)); req.Headers.TryAddWithoutValidation("X-Device", s.Device);
+            using var res = await Http.SendAsync(req);
+            if (!res.IsSuccessStatusCode) return null;
+            var j = JsonNode.Parse(await res.Content.ReadAsStringAsync())!;
+            return j["devices"]!.AsArray().Select(d => new DevInfo((string)d!["dev"]!, (long?)d["first"] ?? 0, (long?)d["last"] ?? 0, (string?)d["city"] ?? "", (string?)d["country"] ?? "", ((long?)d["revoked"] ?? 0) != 0)).ToList();
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Atslēdz citu ierīci: serveris to vairs nelaiž, tās cilnes tiek dzēstas</summary>
+    public static async Task<string?> RevokeAsync(string dev)
+    {
+        var s = Load(); if (s == null) return null;
+        var k = KeyBytes(s);
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Delete, s.Endpoint + "/v1/" + Acct(k) + "/devices/" + dev);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token(k)); req.Headers.TryAddWithoutValidation("X-Device", s.Device);
+            using var res = await Http.SendAsync(req);
+            if (!res.IsSuccessStatusCode) return "HTTP " + (int)res.StatusCode;
+            await PushAsync(s, k, new() { MakeRec(k, "tabs", dev, new JsonObject { ["c"] = "tabs", ["k"] = dev, ["t"] = NowMs(), ["d"] = 1 }) });
+            lock (OtherTabs) OtherTabs.RemoveAll(x => x.Device == dev);
+            Changed?.Invoke();
+            return null;
+        }
+        catch (Exception ex) { return ex.Message; }
     }
 
     // ---------- Galvenais cikls ----------
@@ -347,9 +410,10 @@ public static class Sync
             for (int guard = 0; guard < 200; guard++)
             {
                 using var req = new HttpRequestMessage(HttpMethod.Get, s.Endpoint + "/v1/" + acct + "/pull?since=" + seq + "&limit=500");
-                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token); req.Headers.TryAddWithoutValidation("X-Device", s.Device);
                 using var res = await Http.SendAsync(req);
                 var body = await res.Content.ReadAsStringAsync();
+                if ((int)res.StatusCode == 403 && body.Contains("revoked")) { Disable(); Application.Current.Dispatcher.BeginInvoke(() => Changed?.Invoke()); return L.T("Šī ierīce ir atslēgta no sinhronizācijas"); }
                 if (!res.IsSuccessStatusCode) { s.LastError = "pull HTTP " + (int)res.StatusCode + " " + body; Save(); return s.LastError; }
                 var j = JsonNode.Parse(body)!;
                 foreach (var r in j["records"]!.AsArray())
@@ -390,7 +454,8 @@ public static class Sync
                 {
                     OtherTabs.RemoveAll(x => x.Device == dev);
                     var list = (v["tabs"] as JsonArray ?? new()).Select(x => ((string?)x!["u"] ?? "", (string?)x["t"] ?? "")).Where(x => x.Item1.StartsWith("http")).ToList();
-                    OtherTabs.Add((dev, (string?)v["name"] ?? "?", (string?)v["platform"] ?? "", (long?)v["time"] ?? 0, list));
+                    (string, string)? curTab = v["cur"] is JsonObject co && ((string?)co["u"] ?? "").StartsWith("http") ? ((string)co["u"]!, (string?)co["t"] ?? "") : null;
+                    OtherTabs.Add((dev, (string?)v["name"] ?? "?", (string?)v["platform"] ?? "", (long?)v["time"] ?? 0, list, curTab));
                 }
 
                 // sūtījumi šai ierīcei
@@ -398,7 +463,7 @@ public static class Sync
                 {
                     var to = (string?)v["to"] ?? "";
                     if ((string?)v["fromDevice"] == s.Device || (to != Platform && to != s.Device && to != "any")) continue;
-                    if (Deliver(v)) pushes.Add(MakeRec(k, "inbox", key, new JsonObject { ["c"] = "inbox", ["k"] = key, ["t"] = NowMs(), ["d"] = 1 }));
+                    if (Deliver(s, key, v)) pushes.Add(MakeRec(k, "inbox", key, new JsonObject { ["c"] = "inbox", ["k"] = key, ["t"] = NowMs(), ["d"] = 1 }));
                 }
 
                 // 3) Augšup: kas mainījies kopš pēdējās reizes
@@ -430,8 +495,11 @@ public static class Sync
                 foreach (var w in App.Windows)
                     foreach (var t in w.Tabs.Where(t => !t.Incognito && !t.Secret && !t.IsInternal && t.Url.StartsWith("http")).Take(100))
                         mine.Add(new JsonObject { ["u"] = t.Url, ["t"] = t.Title });
+                var active = (App.LastActive ?? App.Windows.FirstOrDefault())?.Current;
+                var curObj = active != null && !active.Incognito && !active.Secret && !active.IsInternal && active.Url.StartsWith("http") ? new JsonObject { ["u"] = active.Url, ["t"] = active.Title } : null;
                 var tv = new JsonObject { ["name"] = s.Name, ["platform"] = Platform, ["time"] = now, ["tabs"] = mine };
-                var th = Hash(new JsonObject { ["tabs"] = mine.DeepClone() });
+                if (curObj != null) tv["cur"] = curObj;
+                var th = Hash(new JsonObject { ["tabs"] = mine.DeepClone(), ["cur"] = curObj?.DeepClone() });
                 if (!s.Items.TryGetValue("tabs\n" + s.Device, out var pt) || pt.H != th || now - pt.T > 3600_000)
                 {
                     s.Items["tabs\n" + s.Device] = new Item { T = now, H = th };
@@ -442,7 +510,7 @@ public static class Sync
             if (pushes.Count > 0 && !await PushAsync(s, k, pushes)) { Save(); return s.LastError; }
             s.Seq = seq; s.Last = NowMs(); s.LastError = "";
             Save();
-            Application.Current.Dispatcher.BeginInvoke(() => Changed?.Invoke());
+            Application.Current.Dispatcher.BeginInvoke(() => { RefreshDots(); Changed?.Invoke(); });
             return null;
         }
         catch (Exception ex)
@@ -455,7 +523,7 @@ public static class Sync
     }
 
     /// <summary>Sūtījums šai ierīcei: Note+ / AniSprite (caur inbox mapi) vai cilne. true = apstrādāts (dzēst no servera)</summary>
-    static bool Deliver(JsonObject v)
+    static bool Deliver(State s, string key, JsonObject v)
     {
         var app = (string?)v["app"] ?? ""; var title = (string?)v["title"] ?? ""; var text = (string?)v["text"] ?? ""; var url = (string?)v["url"] ?? "";
         var from = (string?)v["from"] ?? "";
@@ -465,9 +533,10 @@ public static class Sync
             switch (app)
             {
                 case "tab":
-                    if (w == null || !url.StartsWith("http")) return false;
-                    w.OpenTab(url, activate: false);
-                    w.Toast(L.T("No {0}: {1}", from, title.Length > 0 ? title : url));
+                    // bez paziņojuma: buferī "Atsūtītās saites" (izvēlnē un adreses joslā, kad tā tukša)
+                    if (!url.StartsWith("http")) return true;
+                    if (!s.Received.Any(r => r.Key == key)) s.Received.Insert(0, new Recv { Key = key, Title = title, Url = url, From = from, Time = NowMs() });
+                    if (s.Received.Count > 50) s.Received.RemoveRange(50, s.Received.Count - 50);
                     return true;
                 case Inbox.NotePlus:
                     if (!Inbox.Has(Inbox.NotePlus)) { w?.Toast(L.T("Note+ nav šajā datorā – sūtījums gaida citā ierīcē")); return false; }

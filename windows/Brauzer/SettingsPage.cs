@@ -256,6 +256,35 @@ public partial class SettingsPage : Grid, IDisposable
             UI.HStack(10, UI.Button(L.T("Atjaunināt sarakstus"), async () => { await AdBlock.UpdateAsync(S, force: true); Refresh(); }),
                 UI.Switch(S.ExtOn("adblock", false), v => Extensions.Set("adblock", false, v))));
         Add(pr, L.T("Sīkdatņu logu noraidītājs"), L.T("Sīkdatņu paziņojumos izvēlas «Noraidīt visu»"), UI.Switch(S.ExtOn("cookies", false), v => Extensions.Set("cookies", false, v)));
+        {
+            var ex = new StackPanel();
+            void FillEx()
+            {
+                ex.Children.Clear();
+                if (S.ConsentAllow.Count == 0) ex.Children.Add(UI.Text(L.T("Nav izņēmumu"), 12.5, "Dim"));
+                foreach (var h in S.ConsentAllow.OrderBy(x => x).ToList())
+                {
+                    var hh = h;
+                    ex.Children.Add(UI.HStack(6, UI.IconButton("\uE711", () => { S.ConsentAllow.Remove(hh); S.Save(); foreach (var w in App.Windows) foreach (var x in w.Tabs) _ = w.UpdateOffScriptAsync(x); FillEx(); }, L.T("Noņemt")), UI.Text(hh, 13)));
+                }
+                var (box, input) = UI.Search(L.T("Pievienot vietni (piem., google.com)"), _ => { }, 240);
+                input.KeyDown += (_, e) =>
+                {
+                    if (e.Key != System.Windows.Input.Key.Enter) return;
+                    var v = input.Text.Trim().ToLowerInvariant();
+                    if (Uri.TryCreate(v.Contains("://") ? v : "https://" + v, UriKind.Absolute, out var u) && u.Host.Contains('.'))
+                    {
+                        var host = u.Host.StartsWith("www.") ? u.Host[4..] : u.Host;
+                        if (!S.ConsentAllow.Contains(host)) { S.ConsentAllow.Add(host); S.Save(); foreach (var w in App.Windows) foreach (var x in w.Tabs) _ = w.UpdateOffScriptAsync(x); }
+                        FillEx();
+                    }
+                };
+                box.Margin = new Thickness(0, 6, 0, 0);
+                ex.Children.Add(box);
+            }
+            FillEx();
+            Add(pr, L.T("Izņēmumi: neaizvērt logus"), L.T("Šajās vietnēs sīkdatņu un uznirstošos logus atstāj – vari tos apstiprināt pats. Ātri: labais klikšķis lapā."), ex);
+        }
         Add(pr, L.T("Uznirstošo logu aizvērējs"), L.T("Aizver logus, kas aizsedz lapu"), UI.Switch(S.ExtOn("popups", false), v => Extensions.Set("popups", false, v)));
         Add(pr, L.T("Notīrīt pārlūkošanas datus"), L.T("Dzēš sīkdatnes, kešatmiņu un vietņu datus parastajā režīmā (vēsture, grāmatzīmes un paroles paliek)"),
             UI.Button(L.T("Notīrīt…"), ClearData));
@@ -283,24 +312,65 @@ public partial class SettingsPage : Grid, IDisposable
             var last = Sync.LastSync > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(Sync.LastSync).LocalDateTime.ToString("dd.MM. HH:mm") : "—";
             Add(sy, L.T("Sinhronizācija ieslēgta"), L.T("Pēdējo reizi: {0}", last) + (Sync.LastError.Length > 0 ? "  ·  ⚠ " + Sync.LastError : "") + "\n" + Sync.Endpoint,
                 UI.Button(L.T("Sinhronizēt tagad"), async () => { var e = await Sync.NowAsync(); win.Toast(e == null ? L.T("Sinhronizēts") : L.T("Neizdevās: {0}", e)); Refresh(); }, glyph: "\uE895"));
-            // ierīces: šī + tās, kas sūtījušas savas cilnes (katra ierīce to dara vismaz reizi stundā)
+            // ierīču pārvaldnieks: nosaukums/platforma/cilnes (šifrēti, no ierīcēm) + kad pievienota, redzēta un aptuvenā vieta (no servera)
             var devs = new StackPanel();
-            void Dev(string glyph, string text)
+            static string When(long ms) => ms > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(ms).LocalDateTime.ToString("dd.MM.yyyy HH:mm") : "—";
+            void Dev(string glyph, string title, string sub, string? revokeId)
             {
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 2) };
-                var g = UI.Text(glyph, 14, "Text", margin: new Thickness(0, 1, 8, 0));
-                g.FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"); g.VerticalAlignment = VerticalAlignment.Center;
+                var row = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var g = UI.Text(glyph, 16, "Text", margin: new Thickness(0, 2, 10, 0));
+                g.FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"); g.VerticalAlignment = VerticalAlignment.Top;
                 row.Children.Add(g);
-                row.Children.Add(UI.Text(text, 13, "Text"));
+                var col = new StackPanel();
+                col.Children.Add(UI.Text(title, 13, "Text", FontWeights.SemiBold));
+                col.Children.Add(UI.Text(sub, 11.5, "Dim", wrap: true));
+                Grid.SetColumn(col, 1); row.Children.Add(col);
+                if (revokeId != null)
+                {
+                    var btn = UI.Button(L.T("Atslēgt"), async () =>
+                    {
+                        if (MessageBox.Show(win, L.T("Atslēgt ierīci \"{0}\" no sinhronizācijas? Tā vairs nesaņems un nesūtīs datus. Ja ierīce ir pazaudēta, labāk izdzēs visu no servera un pāro ierīces no jauna – tad vecais kods vairs neder.", title), "Brauzer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+                        var e = await Sync.RevokeAsync(revokeId); win.Toast(e == null ? L.T("Ierīce atslēgta") : L.T("Neizdevās: {0}", e)); Refresh();
+                    }, glyph: "\uE711");
+                    btn.VerticalAlignment = VerticalAlignment.Center; btn.Margin = new Thickness(8, 0, 0, 0);
+                    Grid.SetColumn(btn, 2); row.Children.Add(btn);
+                }
                 devs.Children.Add(row);
             }
-            Dev("\uE7F8", Sync.DeviceName + "  ·  " + L.T("šī ierīce"));
-            foreach (var d in Sync.OtherTabs.OrderByDescending(x => x.Time))
+            void FillDevs(List<Sync.DevInfo>? info)
             {
-                var when = d.Time > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(d.Time).LocalDateTime.ToString("dd.MM. HH:mm") : "—";
-                Dev(d.Platform == "android" ? "\uE8EA" : "\uE7F8", d.Name + "  ·  " + L.T("redzēta {0}", when) + "  ·  " + L.T("cilnes: {0}", d.Tabs.Count));
+                devs.Children.Clear();
+                string Place(Sync.DevInfo? i) => i == null ? "" : string.Join(", ", new[] { i.City, i.Country }.Where(x => x.Length > 0));
+                string Sub(Sync.DevInfo? i, long seen, int tabs)
+                {
+                    var parts = new List<string>();
+                    if (i != null) parts.Add(L.T("pievienota {0}", When(i.First)));
+                    parts.Add(L.T("redzēta {0}", When(Math.Max(seen, i?.Last ?? 0))));
+                    var pl = Place(i); if (pl.Length > 0) parts.Add(pl);
+                    if (tabs >= 0) parts.Add(L.T("cilnes: {0}", tabs));
+                    return string.Join("  ·  ", parts);
+                }
+                var me = Sync.DeviceId;
+                var mine = info?.FirstOrDefault(i => i.Dev == me);
+                Dev("\uE7F8", Sync.DeviceName + "  (" + L.T("šī ierīce") + ")", Sub(mine, Sync.LastSync, -1), null);
+                var shown = new HashSet<string> { me };
+                foreach (var d in Sync.OtherTabs.OrderByDescending(x => x.Time))
+                {
+                    shown.Add(d.Device);
+                    var i = info?.FirstOrDefault(x => x.Dev == d.Device);
+                    if (i?.Revoked == true) continue;
+                    Dev(d.Platform == "android" ? "\uE8EA" : "\uE7F8", d.Name, Sub(i, d.Time, d.Tabs.Count), d.Device);
+                }
+                // serverim zināmas, bet vēl bez ciļņu ieraksta (piem., tikko pievienotas)
+                foreach (var i in info?.Where(x => !shown.Contains(x.Dev) && !x.Revoked) ?? Enumerable.Empty<Sync.DevInfo>())
+                    Dev("\uE8B7", L.T("Nezināma ierīce"), Sub(i, 0, -1), i.Dev);
             }
-            Add(sy, L.T("Ierīces ({0})", Sync.OtherTabs.Count + 1), L.T("Ierīce parādās pēc pirmās sinhronizācijas"), devs);
+            FillDevs(null);
+            _ = Sync.DevicesAsync().ContinueWith(t => Dispatcher.BeginInvoke(() => { if (t.Result != null) FillDevs(t.Result); }));
+            Add(sy, L.T("Ierīces ({0})", Sync.OtherTabs.Count + 1), L.T("Vieta ir aptuvena (pēc IP adreses, ko nosaka Cloudflare); pati IP adrese netiek glabāta"), devs);
             var qr = new Image { Width = 280, Height = 280, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 0) };
             RenderOptions.SetBitmapScalingMode(qr, BitmapScalingMode.NearestNeighbor);
             var pair = new StackPanel();

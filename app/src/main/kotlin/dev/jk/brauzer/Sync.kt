@@ -31,11 +31,14 @@ object Sync {
     const val DEFAULT_ENDPOINT = "https://brauzer-sync.urlguard-relay.workers.dev"
     const val PLATFORM = "android"
 
-    data class Device(val id: String, val name: String, val platform: String, val time: Long, val tabs: List<Pair<String, String>>)
+    data class Device(val id: String, val name: String, val platform: String, val time: Long, val tabs: List<Pair<String, String>>, val cur: Pair<String, String>? = null)
+    /** Atsūtīta saite (no datora): glabājas, līdz to atver vai noņem – bez paziņojumiem */
+    data class Recv(val key: String, val title: String, val url: String, val from: String, val time: Long, var seen: Boolean)
 
     private class Item(val t: Long, val h: String, val d: Boolean, val v: JSONObject?)
     private class State(var k: String = "", var endpoint: String = DEFAULT_ENDPOINT, var device: String = "", var name: String = "",
-                        var seq: Long = 0, var last: Long = 0, var lastError: String = "", val items: HashMap<String, Item> = HashMap())
+                        var seq: Long = 0, var last: Long = 0, var lastError: String = "", val items: HashMap<String, Item> = HashMap(),
+                        val received: ArrayList<Recv> = ArrayList())
 
     @Volatile private var st: State? = null
     private val lock = Any()
@@ -68,6 +71,8 @@ object Sync {
                     val j = JSONObject(String(c.doFinal(all, 12, all.size - 12), Charsets.UTF_8))
                     s.k = j.optString("k"); s.endpoint = j.optString("endpoint", DEFAULT_ENDPOINT); s.device = j.optString("device")
                     s.name = j.optString("name"); s.seq = j.optLong("seq"); s.last = j.optLong("last"); s.lastError = j.optString("lastError")
+                    j.optJSONArray("received")?.let { arr -> for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { o ->
+                        s.received += Recv(o.optString("k"), o.optString("t"), o.optString("u"), o.optString("f"), o.optLong("time"), o.optBoolean("seen")) } }
                     val it = j.optJSONObject("items") ?: JSONObject()
                     for (key in it.keys()) {
                         val o = it.getJSONObject(key)
@@ -87,6 +92,7 @@ object Sync {
             for ((k, v) in s.items) items.put(k, JSONObject().put("t", v.t).put("h", v.h).put("d", v.d).apply { v.v?.let { put("v", it) } })
             val j = JSONObject().put("k", s.k).put("endpoint", s.endpoint).put("device", s.device).put("name", s.name)
                 .put("seq", s.seq).put("last", s.last).put("lastError", s.lastError).put("items", items)
+                .put("received", JSONArray().apply { s.received.forEach { r -> put(JSONObject().put("k", r.key).put("t", r.title).put("u", r.url).put("f", r.from).put("time", r.time).put("seen", r.seen)) } })
             val c = Cipher.getInstance("AES/GCM/NoPadding")
             c.init(Cipher.ENCRYPT_MODE, ksKey())
             val ct = c.doFinal(j.toString().toByteArray(Charsets.UTF_8))
@@ -97,6 +103,23 @@ object Sync {
     }
 
     fun on(ctx: Context) = load(ctx) != null
+    fun deviceId(ctx: Context) = load(ctx)?.device ?: ""
+    fun received(ctx: Context): List<Recv> = load(ctx)?.received?.toList() ?: emptyList()
+    fun unseen(ctx: Context) = load(ctx)?.received?.count { !it.seen } ?: 0
+    fun markSeen(ctx: Context) { val s = load(ctx) ?: return; if (s.received.any { !it.seen }) { s.received.forEach { it.seen = true }; save(ctx) } }
+    fun removeReceived(ctx: Context, key: String?) { val s = load(ctx) ?: return; if (key == null) s.received.clear() else s.received.removeAll { it.key == key }; save(ctx) }
+    /** Pēc kādas darbības ar saitēm (citās ierīcēs, kas tikko sinhronizētas) – UI atjauno sevi */
+    var onChanged: (() -> Unit)? = null
+
+    private var lastTouch = 0L
+    /** Lapa atvērta: pēc brīža nosūta savas cilnes, lai otrā ierīcē "pēdējā atvērtā" ir aktuāla (ne biežāk kā 15 s) */
+    fun touch(a: BrowserActivity) {
+        if (!on(a)) return
+        val now = System.currentTimeMillis()
+        if (now - lastTouch < 15_000) return
+        lastTouch = now
+        Handler(Looper.getMainLooper()).postDelayed({ lastKick = System.currentTimeMillis(); now(a) }, 4000)
+    }
     fun lastSync(ctx: Context) = load(ctx)?.last ?: 0L
     fun lastError(ctx: Context) = load(ctx)?.lastError ?: ""
     fun endpoint(ctx: Context) = load(ctx)?.endpoint ?: DEFAULT_ENDPOINT
@@ -163,6 +186,7 @@ object Sync {
         val c = URL(url).openConnection() as HttpURLConnection
         c.requestMethod = method; c.connectTimeout = 15000; c.readTimeout = 30000
         c.setRequestProperty("Authorization", "Bearer $tok")
+        st?.device?.takeIf { it.isNotEmpty() }?.let { c.setRequestProperty("X-Device", it) }
         if (body != null) {
             c.doOutput = true; c.setRequestProperty("Content-Type", "application/json")
             c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
@@ -253,17 +277,19 @@ object Sync {
         // atvērtās cilnes jāsavāc UI pavedienā
         val mine = JSONArray()
         a.tabs[Mode.NORMAL]!!.filter { !it.incognito && it.url.startsWith("http") }.take(100).forEach { mine.put(JSONObject().put("u", it.url).put("t", it.title)) }
+        val curTab = a.current[Mode.NORMAL]?.takeIf { !it.incognito && it.url.startsWith("http") }
+        val curObj = curTab?.let { JSONObject().put("u", it.url).put("t", it.title) }
         Thread {
-            val err = runCatching { cycle(a, s, mine, ui) }.getOrElse { it.message ?: it.toString() }
+            val err = runCatching { cycle(a, s, mine, curObj, ui) }.getOrElse { it.message ?: it.toString() }
             s.lastError = err ?: ""
             if (err == null) s.last = System.currentTimeMillis()
             save(a)
             running = false
-            ui.post { done?.invoke(err) }
+            ui.post { if (revoked) { revoked = false; disable(a) }; onChanged?.invoke(); done?.invoke(err) }
         }.start()
     }
 
-    private fun cycle(a: BrowserActivity, s: State, mine: JSONArray, ui: Handler): String? {
+    private fun cycle(a: BrowserActivity, s: State, mine: JSONArray, curObj: JSONObject?, ui: Handler): String? {
         val k = keyBytes(s); val ek = encKey(k); val mk = macKey(k); val acct = acct(k); val tok = token(k)
         val cs = colls(a).associateBy { it.name }
         val incoming = ArrayList<Triple<String, String, JSONObject?>>()
@@ -272,6 +298,7 @@ object Sync {
         var seq = s.seq
         for (guard in 0 until 200) {
             val (code, body) = http("GET", s.endpoint + "/v1/" + acct + "/pull?since=" + seq + "&limit=500", tok)
+            if (code == 403 && body.contains("revoked")) { revoked = true; return tr("Šī ierīce ir atslēgta no sinhronizācijas") }
             if (code !in 200..299) return "pull HTTP $code $body"
             val j = JSONObject(body)
             val arr = j.getJSONArray("records")
@@ -306,7 +333,8 @@ object Sync {
                 if (v == null) continue
                 val list = ArrayList<Pair<String, String>>()
                 v.optJSONArray("tabs")?.let { for (i in 0 until it.length()) it.optJSONObject(i)?.let { o -> if (o.optString("u").startsWith("http")) list += o.optString("u") to o.optString("t") } }
-                otherTabs += Device(dev, v.optString("name", "?"), v.optString("platform"), v.optLong("time"), list)
+                val c = v.optJSONObject("cur")?.let { o -> o.optString("u") to o.optString("t") }?.takeIf { it.first.startsWith("http") }
+                otherTabs += Device(dev, v.optString("name", "?"), v.optString("platform"), v.optLong("time"), list, c)
             }
         }
 
@@ -317,8 +345,9 @@ object Sync {
             val to = v.optString("to")
             if (v.optString("fromDevice") == s.device || (to != PLATFORM && to != s.device && to != "any")) continue
             if (v.optString("app") == "tab" && v.optString("url").startsWith("http")) {
-                val url = v.optString("url"); val title = v.optString("title"); val from = v.optString("from")
-                ui.post { a.cur?.let { a.openInBackground(it, url) } ?: a.newTab(url, false, focus = false); a.toast(tr("No {0}: {1}", from, title.ifBlank { url })) }
+                // bez paziņojuma: nonāk buferī "Atsūtītās saites" (punkts pie izvēlnes, adreses joslas ieteikumos)
+                if (s.received.none { it.key == key }) s.received.add(0, Recv(key, v.optString("title"), v.optString("url"), v.optString("from"), now, false))
+                while (s.received.size > 50) s.received.removeAt(s.received.size - 1)
                 pushes += makeRec(k, "inbox", key, JSONObject().put("c", "inbox").put("k", key).put("t", now).put("d", 1))
             }
         }
@@ -343,12 +372,12 @@ object Sync {
                 pushes += makeRec(k, c.name, key, JSONObject().put("c", c.name).put("k", key).put("t", now).put("d", 1))
             }
         }
-        val th = hash(JSONObject().put("tabs", mine))
+        val th = hash(JSONObject().put("tabs", mine).put("cur", curObj ?: JSONObject()))
         val pt = s.items["tabs\n" + s.device]
         if (pt == null || pt.h != th || now - pt.t > 3_600_000) {
             s.items["tabs\n" + s.device] = Item(now, th, false, null)
             pushes += makeRec(k, "tabs", s.device, JSONObject().put("c", "tabs").put("k", s.device).put("t", now).put("d", 0)
-                .put("v", JSONObject().put("name", s.name).put("platform", PLATFORM).put("time", now).put("tabs", mine)))
+                .put("v", JSONObject().put("name", s.name).put("platform", PLATFORM).put("time", now).put("tabs", mine).apply { curObj?.let { put("cur", it) } }))
         }
         if (pushes.isNotEmpty() && !push(s, k, pushes)) return s.lastError
         s.seq = seq
@@ -369,6 +398,42 @@ object Sync {
                 push(s, k, listOf(makeRec(k, "inbox", key, JSONObject().put("c", "inbox").put("k", key).put("t", System.currentTimeMillis()).put("d", 0).put("v", v))))
             }.getOrDefault(false)
             ui.post { done(ok) }
+        }.start()
+    }
+
+    @Volatile private var revoked = false
+    data class DevInfo(val dev: String, val first: Long, val last: Long, val city: String, val country: String, val revoked: Boolean)
+
+    fun devices(a: BrowserActivity, done: (List<DevInfo>?) -> Unit) {
+        val s = load(a) ?: return done(null)
+        val ui = Handler(Looper.getMainLooper())
+        Thread {
+            val r = runCatching {
+                val k = keyBytes(s)
+                val (code, body) = http("GET", s.endpoint + "/v1/" + acct(k) + "/devices", token(k))
+                if (code !in 200..299) null else JSONObject(body).getJSONArray("devices").let { arr ->
+                    (0 until arr.length()).map { i -> arr.getJSONObject(i).let { o -> DevInfo(o.optString("dev"), o.optLong("first"), o.optLong("last"), o.optString("city"), o.optString("country"), o.optInt("revoked") != 0) } }
+                }
+            }.getOrNull()
+            ui.post { done(r) }
+        }.start()
+    }
+
+    /** Atslēdz citu ierīci: serveris to vairs nelaiž, tās cilnes tiek dzēstas */
+    fun revoke(a: BrowserActivity, dev: String, done: (String?) -> Unit) {
+        val s = load(a) ?: return done(null)
+        val ui = Handler(Looper.getMainLooper())
+        Thread {
+            val err = runCatching {
+                val k = keyBytes(s)
+                val (code, _) = http("DELETE", s.endpoint + "/v1/" + acct(k) + "/devices/" + dev, token(k))
+                if (code !in 200..299) "HTTP $code" else {
+                    push(s, k, listOf(makeRec(k, "tabs", dev, JSONObject().put("c", "tabs").put("k", dev).put("t", System.currentTimeMillis()).put("d", 1))))
+                    synchronized(otherTabs) { otherTabs.removeAll { it.id == dev } }
+                    null
+                }
+            }.getOrElse { it.message }
+            ui.post { done(err) }
         }.start()
     }
 

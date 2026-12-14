@@ -53,6 +53,9 @@ public class Settings
     /// <summary>Grāmatzīmju joslas lapu ikonas pelēkas (mierīgāks izskats)</summary>
     public bool BookmarksMono { get; set; }
     public List<string> MutedSites { get; set; } = new();
+    /// <summary>Vietnes, kurās sīkdatņu un uznirstošos logus NEaizver automātiski (piem., lai apstiprinātu Google)</summary>
+    public List<string> ConsentAllow { get; set; } = new();
+    public bool ConsentAllowed(string host) => ConsentAllow.Any(h => host == h || host.EndsWith("." + h));
 
     // Taupīšana un veiktspēja
     /// <summary>0 = izslēgts, 1 = līdzsvarots (iemidzina fona cilnes pēc SleepMinutes), 2 = maksimālais (arī mazāk atmiņas)</summary>

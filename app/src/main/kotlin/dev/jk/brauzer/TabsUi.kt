@@ -56,7 +56,7 @@ fun BrowserActivity.dropThumb(t: Tab) {
     runCatching { thumbFile(t).delete() }
 }
 
-private fun BrowserActivity.thumbOf(t: Tab): Bitmap? {
+internal fun BrowserActivity.thumbOf(t: Tab): Bitmap? {
     if (t.thumb == null && !t.incognito && !isInternal(t.url)) {
         val f = thumbFile(t)
         if (f.exists()) t.thumb = runCatching { BitmapFactory.decodeFile(f.path) }.getOrNull()

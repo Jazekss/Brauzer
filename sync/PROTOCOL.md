@@ -62,3 +62,10 @@ node scripts/wrangler.mjs d1 create brauzer-sync   # database_id → wrangler.to
 node scripts/wrangler.mjs d1 execute brauzer-sync --remote --file schema.sql
 node scripts/wrangler.mjs deploy
 ```
+
+## Ierīces (no 2026-12-14)
+- Katrs pieprasījums sūta galveni `X-Device: <ierīces id>` (nejaušs, 32 hex). Serveris tabulā `devices` glabā tikai: kad ierīce redzēta pirmo un pēdējo reizi un aptuveno vietu (`cf.city`, `cf.country`). IP adrese netiek glabāta. Nosaukums un platforma paliek šifrēti `tabs` ierakstā.
+- `GET /v1/:acct/devices` → `{devices:[{dev,first,last,city,country,revoked}]}`.
+- `DELETE /v1/:acct/devices/:dev` atzīmē ierīci kā atslēgtu. Tās pieprasījumi saņem `403 {"error":"revoked"}`, un klients pats izslēdz sinhronizāciju. Tas ir godīgo klientu atslēgšanas mehānisms. Pret nozagtu atslēgu palīdz tikai `DELETE /v1/:acct` un jauna pārošana.
+- `tabs` ieraksta `v.cur = {u,t}` ir ierīces aktīvā cilne. Otra ierīce to rāda adreses joslā kā „Atvērts ierīcē …”.
+- Ienākošs `inbox` ar `app:"tab"` vairs neatver cilni un nerāda paziņojumu. Tas nonāk lokālā buferī „Atsūtītās saites”, kas redzams izvēlnē (ar punktu uz izvēlnes pogas) un tukšas adreses joslas ieteikumos.

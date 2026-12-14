@@ -48,7 +48,8 @@ public partial class MainWindow
         async Task Add(string? js, string id)
         {
             if (js == null) return;
-            await cw.AddScriptToExecuteOnDocumentCreatedAsync("if(!window.__bzOff||!window.__bzOff['" + id + "'])" + "{" + js + "}");
+            var allow = id is "cookies" or "popups" ? "&&!(window.__bzCa&&window.__bzCa(location.hostname))" : "";
+            await cw.AddScriptToExecuteOnDocumentCreatedAsync("if((!window.__bzOff||!window.__bzOff['" + id + "'])" + allow + ")" + "{" + js + "}");
         }
         await UpdateOffScriptAsync(t);
         await UpdateHideScriptAsync(t);
@@ -77,9 +78,22 @@ public partial class MainWindow
         try
         {
             if (offScripts.TryGetValue(t, out var old)) cw.RemoveScriptToExecuteOnDocumentCreated(old);
-            offScripts[t] = await cw.AddScriptToExecuteOnDocumentCreatedAsync("window.__bzOff=" + OffJson(t.Incognito) + ";");
+            offScripts[t] = await cw.AddScriptToExecuteOnDocumentCreatedAsync("window.__bzOff=" + OffJson(t.Incognito) + ";window.__bzCa=function(h){var l=" + JsonSerializer.Serialize(S.ConsentAllow) + ";return l.some(function(x){return h===x||h.endsWith('.'+x)})};");
         }
         catch { }
+    }
+
+    /// <summary>Sīkdatņu/uznirstošo logu aizvērējs šajā vietnē ieslēgts vai izslēgts (izņēmums)</summary>
+    internal async void ToggleConsentAllow(string host, BrowserTab? reload = null)
+    {
+        if (host.Length == 0) return;
+        if (host.StartsWith("www.")) host = host[4..];
+        var had = S.ConsentAllow.RemoveAll(h => h == host || host.EndsWith("." + h)) > 0;
+        if (!had) S.ConsentAllow.Add(host);
+        S.Save();
+        foreach (var w in App.Windows) foreach (var x in w.Tabs) await w.UpdateOffScriptAsync(x);
+        Toast(had ? L.T("Sīkdatņu logus vietnē {0} atkal aizvērs automātiski", host) : L.T("Vietnē {0} sīkdatņu un uznirstošos logus vairs neaizvērs", host));
+        reload?.Web.CoreWebView2?.Reload();
     }
 
     static string? adSkipScript;
@@ -182,6 +196,26 @@ public partial class MainWindow
         Suggest.IsOpen = items.Count > 1;
     }
 
+    /// <summary>Adreses josla fokusā, nekas nav rakstīts: atsūtītās saites un citu ierīču pēdējās atvērtās lapas</summary>
+    void ShowSyncSuggestions()
+    {
+        if (!Sync.On || SecretMode || cur?.Incognito == true) return;
+        var items = new List<PanelItem>();
+        foreach (var r in Sync.Received.Take(6))
+            items.Add(new PanelItem { Glyph = "\uE896", Title = r.Title.Length > 0 ? r.Title : r.Url, Sub = L.T("Atsūtīts no {0}", r.From) + " · " + r.Url, Url = r.Url, Data = r });
+        foreach (var d in Sync.OtherTabs.OrderByDescending(x => x.Time))
+        {
+            var c = d.Cur ?? (d.Tabs.Count > 0 ? d.Tabs[0] : null);
+            if (c is not { } ct) continue;
+            items.Add(new PanelItem { Glyph = d.Platform == "android" ? "\uE8EA" : "\uE7F8", Title = ct.Title.Length > 0 ? ct.Title : ct.Url, Sub = L.T("Atvērts ierīcē {0}", d.Name) + " · " + ct.Url, Url = ct.Url });
+        }
+        Sync.MarkSeen();
+        if (items.Count == 0) return;
+        SuggestList.ItemsSource = items;
+        SuggestList.SelectedIndex = -1;
+        Suggest.IsOpen = true;
+    }
+
     string EngineName => S.Engine switch { 1 => "DuckDuckGo", 2 => "Bing", _ => "Google" };
     bool LooksLikeUrl(string s) => !ToUrl(s).StartsWith(S.SearchUrl("").Split('?')[0]);
 
@@ -194,7 +228,7 @@ public partial class MainWindow
         else if (e.Key == Key.Escape) { Suggest.IsOpen = false; e.Handled = true; }
         else if (e.Key == Key.Enter && SuggestList.SelectedItem is PanelItem { Url.Length: > 0 } it)
         {
-            Suggest.IsOpen = false; Navigate(it.Url); e.Handled = true;
+            Suggest.IsOpen = false; if (it.Data is Sync.Recv r) Sync.RemoveReceived(r.Key); Navigate(it.Url); e.Handled = true;
         }
         else if (e.Key == Key.Enter) Suggest.IsOpen = false;
     }
@@ -212,6 +246,7 @@ public partial class MainWindow
     {
         if ((e.OriginalSource as FrameworkElement)?.DataContext is not PanelItem it) return;
         Suggest.IsOpen = false;
+        if (it.Data is Sync.Recv r) Sync.RemoveReceived(r.Key);
         if (it.Url.Length > 0) Navigate(it.Url); else Go(it.Title);
     }
 

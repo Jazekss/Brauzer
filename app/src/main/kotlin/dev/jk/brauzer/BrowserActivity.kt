@@ -64,7 +64,7 @@ class BrowserActivity : Activity() {
     val tabs = hashMapOf(Mode.NORMAL to ArrayList<Tab>(), Mode.SECRET to ArrayList())
     val groups = hashMapOf(Mode.NORMAL to LinkedHashMap<String, TabGroup>(), Mode.SECRET to LinkedHashMap())
     private val loaded = HashSet<Mode>()
-    private val current = HashMap<Mode, Tab?>()
+    val current = HashMap<Mode, Tab?>()
     val cur: Tab? get() = current[mode]
 
     val multiProfile by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }
@@ -84,6 +84,7 @@ class BrowserActivity : Activity() {
     lateinit var root: FrameLayout
     private lateinit var column: LinearLayout
     private lateinit var webHolder: FrameLayout
+    private lateinit var splash: LinearLayout
     lateinit var bar: LinearLayout
     private lateinit var fieldBox: LinearLayout
     private lateinit var siteIcon: ImageView
@@ -216,7 +217,9 @@ class BrowserActivity : Activity() {
         Usage.resetBaseline()
         WatchJob.schedule(this)
         root.post(usageTicker)
+        Sync.onChanged = { refreshSyncDot() }
         Sync.kick(this)
+        refreshSyncDot()
         root.removeCallbacks(syncTicker); root.postDelayed(syncTicker, 180_000)
     }
 
@@ -278,6 +281,15 @@ class BrowserActivity : Activity() {
         root.addView(column, FrameLayout.LayoutParams(-1, -1))
 
         webHolder = FrameLayout(this)
+        // Kamēr lapa vēl nav uzzīmēta (palaižot pārlūku) – logo un nosaukums, nevis tukšs pelēks laukums
+        splash = column().apply {
+            gravity = Gravity.CENTER
+            addView(ImageView(this@BrowserActivity).apply { setImageResource(R.drawable.ic_launcher_fg); scaleType = ImageView.ScaleType.FIT_CENTER },
+                LinearLayout.LayoutParams(dp(132), dp(132)))
+            addView(label("Brauzer", 0, 26f).apply { gravity = Gravity.CENTER; letterSpacing = 0.08f }, lp())
+            setPadding(0, 0, 0, dp(120))
+        }
+        webHolder.addView(splash, FrameLayout.LayoutParams(-1, -1))
         val webArea = FrameLayout(this)
         webArea.addView(webHolder, FrameLayout.LayoutParams(-1, -1))
         buildMediaButton(webArea)
@@ -340,6 +352,7 @@ class BrowserActivity : Activity() {
             setOnClickListener { openTabs() }
         }
         tabsBtn.setOnClickListener { openTabs() }
+        attachTabSwipe(address, fieldBox, tabsWrap, tabsBtn)
         // Ilgi turot ciļņu pogu – ātri paslēpt (neredzama funkcija)
         tabsBtn.setOnLongClickListener { if (mode == Mode.SECRET || cur?.incognito == true) { panic(); true } else false }
         tabsWrap.setOnLongClickListener { tabsBtn.performLongClick() }
@@ -418,6 +431,7 @@ class BrowserActivity : Activity() {
         pal = newPal
         root.setBackgroundColor(pal.bar)
         webHolder.setBackgroundColor(pal.bg)
+        (splash.getChildAt(1) as? TextView)?.setTextColor(pal.text)
         bar.setBackgroundColor(pal.bar)
         fieldBox.background = rounded(pal.field, dp(21).toFloat(), 1, pal.divider)
         address.setTextColor(pal.text)
@@ -707,7 +721,8 @@ class BrowserActivity : Activity() {
         val ctx = ContextThemeWrapper(this, if (dark) R.style.Web_Dark else R.style.Web_Light)
         val w = BzWebView(ctx)
         if (multiProfile) WebViewCompat.setProfile(w, profileName(t))
-        w.setBackgroundColor(Palette.of(t.base, t.incognito, dark).bg)
+        // caurspīdīgs, līdz lapa parādās (zem tā – logo); pēc tam lapas fona krāsa
+        w.setBackgroundColor(0)
         w.isVerticalScrollBarEnabled = false
         applySettings(w, t)
         // Slepenajā režīmā / inkognito sistēmas Autofill (Google, Samsung Pass u.c.) neredz šīs lapas.
@@ -839,8 +854,13 @@ class BrowserActivity : Activity() {
             if (t === cur) updateBar()
         }
 
+        override fun onPageCommitVisible(view: WebView, url: String) {
+            view.setBackgroundColor(Palette.of(t.base, t.incognito, t.incognito || isDark()).bg)
+        }
+
         override fun onPageFinished(view: WebView, url: String) {
             t.url = url
+            view.setBackgroundColor(Palette.of(t.base, t.incognito, t.incognito || isDark()).bg)
             view.title?.let { if (it.isNotBlank() && !isInternal(url)) t.title = it }
             if (t.desktop) view.evaluateJavascript(Scripts.DESKTOP, null)
             if (!docStart) injectPw(view)
@@ -848,6 +868,7 @@ class BrowserActivity : Activity() {
             if (t === cur) view.postDelayed({ if (t === cur && t.web === view) captureThumb(t) }, 1200)
             if (!isInternal(url)) scheduleSave(t.base)
             if (t === cur) updateBar()
+            if (t === cur && t.base == Mode.NORMAL && !t.incognito && !isInternal(url)) Sync.touch(this@BrowserActivity)
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {

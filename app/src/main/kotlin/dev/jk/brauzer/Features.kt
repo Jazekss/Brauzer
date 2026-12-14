@@ -262,6 +262,19 @@ fun BrowserActivity.showSuggestions(q: String) {
         suggestBox.addView(suggestRow(if (isSearch) R.drawable.ic_search else R.drawable.ic_globe,
             if (isSearch) tr("Meklēt: {0}", text) else text, if (isSearch) null else tr("Atvērt")) { go(text) })
     }
+    // nekas vēl nav rakstīts: atsūtītās saites un citu ierīču pēdējās atvērtās lapas
+    if (mode == Mode.NORMAL && t?.incognito != true && Sync.on(this) && (text.isEmpty() || text == t?.url)) {
+        Sync.received(this).take(6).forEach { r ->
+            suggestBox.addView(suggestRow(R.drawable.ic_download, r.title.ifBlank { r.url }, tr("Atsūtīts no {0}", r.from) + " · " + r.url) {
+                Sync.removeReceived(this, r.key); refreshSyncDot(); go(r.url)
+            })
+        }
+        Sync.markSeen(this); refreshSyncDot()
+        synchronized(Sync.otherTabs) { Sync.otherTabs.sortedByDescending { it.time }.toList() }.forEach { d ->
+            val c = d.cur ?: d.tabs.firstOrNull() ?: return@forEach
+            suggestBox.addView(suggestRow(R.drawable.ic_desktop, c.second.ifBlank { c.first }, tr("Atvērts ierīcē {0}", d.name) + " · " + c.first) { go(c.first) })
+        }
+    }
     items.forEach { h -> suggestBox.addView(suggestRow(R.drawable.ic_history, h.title.ifBlank { h.url }, h.url) { go(h.url) }) }
     suggestScroll.visibility = if (suggestBox.childCount > 0) View.VISIBLE else View.GONE
     suggestScroll.scrollTo(0, 0)

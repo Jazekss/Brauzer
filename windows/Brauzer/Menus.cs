@@ -107,6 +107,20 @@ public partial class MainWindow
         MI(m, L.T("Atvērt aizvērto cilni"), "", ReopenClosed, CanReopen, "Ctrl+Shift+T");
         Sep(m);
         MI(m, L.T("Vēsture"), "", () => TogglePanel("history"), keys: "Ctrl+H");
+        if (Sync.On && !SecretMode && Sync.Received.Count > 0)
+        {
+            var unseen = Sync.Unseen;
+            var rs = Sub(m, L.T("Atsūtītās saites") + (unseen > 0 ? "  ● " + unseen : ""), "\uE896");
+            foreach (var r in Sync.Received)
+            {
+                var rr = r;
+                var ti = rr.Title.Length > 0 ? rr.Title : rr.Url;
+                MI(rs, (ti.Length > 60 ? ti[..57] + "…" : ti) + "  ·  " + rr.From, "", () => { Sync.RemoveReceived(rr.Key); OpenTab(rr.Url); });
+            }
+            Sep(rs);
+            MI(rs, L.T("Notīrīt"), "", () => Sync.RemoveReceived(null));
+            Sync.MarkSeen();
+        }
         if (Sync.On && !SecretMode && Sync.OtherTabs.Count > 0)
         {
             var ot = Sub(m, L.T("Cilnes citās ierīcēs"), "");

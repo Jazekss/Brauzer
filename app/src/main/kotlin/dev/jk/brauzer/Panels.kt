@@ -1,5 +1,6 @@
 package dev.jk.brauzer
 
+import android.os.Build
 import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.ClipData
@@ -100,6 +101,11 @@ fun BrowserActivity.openMenu() {
         (getChildAt(0) as ImageView).layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(16); leftMargin = dp(3) }
         setOnClickListener { popup?.dismiss(); openTabs() }
     })
+    if (mode != Mode.SECRET && Sync.on(this) && Sync.received(this).isNotEmpty())
+        box.addView(menuItem(R.drawable.ic_download, tr("Atsūtītās saites"), badge = Sync.unseen(this).takeIf { it > 0 }?.let { "● $it" }).apply {
+            if (childCount > 2) (getChildAt(childCount - 1) as android.widget.TextView).setTextColor(p.accent)
+            setOnClickListener { popup?.dismiss(); openReceived() }
+        })
     if (mode != Mode.SECRET && Sync.on(this) && synchronized(Sync.otherTabs) { Sync.otherTabs.isNotEmpty() })
         box.addView(menuItem(R.drawable.ic_desktop, tr("Cilnes citās ierīcēs")).apply { setOnClickListener { popup?.dismiss(); openOtherTabs() } })
     box.addView(menuItem(R.drawable.ic_download, tr("Lejupielādes")).apply { setOnClickListener { popup?.dismiss(); openDownloads() } })
@@ -236,6 +242,7 @@ fun BrowserActivity.openSettings() {
         box.addView(buttonRow(tr("Sinhronizēt tagad")) {
             Sync.now(this) { e -> toast(if (e == null) tr("Sinhronizēts") else tr("Neizdevās: {0}", e)); if (popup?.isShowing == true) openSettings() }
         })
+        box.addView(buttonRow(tr("Ierīces")) { openDevices() })
         box.addView(buttonRow(tr("Kopēt kodu citai ierīcei")) {
             getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("sync", Sync.pairCode(this)))
             toast(tr("Kods nokopēts – nerādi to citiem"))
@@ -767,4 +774,81 @@ fun BrowserActivity.openOtherTabs() {
         .setItems(rows.map { it.first }.toTypedArray()) { _, i -> rows[i].second?.let { newTab(it, false) } }
         .setNegativeButton(tr("Aizvērt"), null)
         .show()
+}
+
+/** Neuzkrītošs punkts uz izvēlnes pogas, ja ir neredzētas atsūtītas saites (bez sistēmas paziņojumiem) */
+fun BrowserActivity.refreshSyncDot() {
+    if (Updates.available(this) != null) return // atjauninājuma punkts svarīgāks
+    val n = if (mode == Mode.NORMAL && Sync.on(this)) Sync.unseen(this) else 0
+    updateDot.background = rounded(pal.accent, dp(5).toFloat())
+    updateDot.alpha = 1f
+    updateDot.visibility = if (n > 0) View.VISIBLE else View.GONE
+}
+
+fun BrowserActivity.openReceived() {
+    val list = Sync.received(this)
+    Sync.markSeen(this); refreshSyncDot()
+    if (list.isEmpty()) { toast(tr("Nav atsūtītu saišu")); return }
+    val fmt = java.text.SimpleDateFormat("dd.MM. HH:mm", java.util.Locale.ROOT)
+    AlertDialog.Builder(this, dialogTheme())
+        .setTitle(tr("Atsūtītās saites"))
+        .setItems(list.map { (it.title.ifBlank { it.url }) + "\n" + it.from + " · " + fmt.format(java.util.Date(it.time)) }.toTypedArray()) { _, i ->
+            Sync.removeReceived(this, list[i].key); newTab(list[i].url, false)
+        }
+        .setNeutralButton(tr("Notīrīt")) { _, _ -> Sync.removeReceived(this, null) }
+        .setNegativeButton(tr("Aizvērt"), null)
+        .show()
+}
+
+/** Ierīču pārvaldnieks: nosaukums (šifrēts, no ierīcēm) + kad pievienota/redzēta un aptuvenā vieta (no servera) */
+fun BrowserActivity.openDevices() {
+    toast(tr("Ielādē…"))
+    Sync.devices(this) { info ->
+        val fmt = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", java.util.Locale.ROOT)
+        fun w(ms: Long) = if (ms > 0) fmt.format(java.util.Date(ms)) else "—"
+        fun place(i: Sync.DevInfo?) = listOfNotNull(i?.city?.takeIf { it.isNotEmpty() }, i?.country?.takeIf { it.isNotEmpty() }).joinToString(", ")
+        fun sub(i: Sync.DevInfo?, seen: Long, tabs: Int): String {
+            val p = ArrayList<String>()
+            if (i != null) p += tr("pievienota {0}", w(i.first))
+            p += tr("redzēta {0}", w(maxOf(seen, i?.last ?: 0)))
+            place(i).takeIf { it.isNotEmpty() }?.let { p += it }
+            if (tabs >= 0) p += tr("cilnes: {0}", tabs)
+            return p.joinToString(" · ")
+        }
+        val me = Sync.deviceId(this)
+        val rows = ArrayList<Triple<String, String, String?>>() // virsraksts, apraksts, atslēdzamās ierīces id
+        rows += Triple(Build.MODEL + " (" + tr("šī ierīce") + ")", sub(info?.firstOrNull { it.dev == me }, Sync.lastSync(this), -1), null)
+        val shown = hashSetOf(me)
+        synchronized(Sync.otherTabs) { Sync.otherTabs.sortedByDescending { it.time }.toList() }.forEach { d ->
+            shown += d.id
+            val i = info?.firstOrNull { it.dev == d.id }
+            if (i?.revoked != true) rows += Triple(d.name, sub(i, d.time, d.tabs.size), d.id)
+        }
+        info?.filter { it.dev !in shown && !it.revoked }?.forEach { rows += Triple(tr("Nezināma ierīce"), sub(it, 0, -1), it.dev) }
+
+        val box = column().apply { setPadding(dp(20), dp(8), dp(20), dp(4)) }
+        var dlg: AlertDialog? = null
+        rows.forEach { (title, s, id) ->
+            val r = row().apply { setPadding(0, dp(8), 0, dp(8)) }
+            val col = column()
+            col.addView(label(title, pal.text, 15f, bold = true))
+            col.addView(label(s, pal.dim, 12.5f, lines = 3))
+            r.addView(col, lp(0, -2, 1f))
+            if (id != null) r.addView(label(tr("Atslēgt"), pal.accent, 14f, bold = true).apply {
+                setPadding(dp(12), dp(8), 0, dp(8))
+                setOnClickListener {
+                    confirm(tr("Atslēgt ierīci \"{0}\" no sinhronizācijas? Tā vairs nesaņems un nesūtīs datus. Ja ierīce ir pazaudēta, labāk izdzēs visu no servera un pāro ierīces no jauna – tad vecais kods vairs neder.", title)) {
+                        Sync.revoke(this@openDevices, id) { e -> toast(if (e == null) tr("Ierīce atslēgta") else tr("Neizdevās: {0}", e)); dlg?.dismiss(); if (e == null) openDevices() }
+                    }
+                }
+            })
+            box.addView(r)
+        }
+        box.addView(label(tr("Vieta ir aptuvena (pēc IP adreses, ko nosaka Cloudflare); pati IP adrese netiek glabāta"), pal.dim, 11.5f, lines = 3).apply { setPadding(0, dp(8), 0, 0) })
+        dlg = AlertDialog.Builder(this, dialogTheme())
+            .setTitle(tr("Ierīces ({0})", rows.size))
+            .setView(android.widget.ScrollView(this).apply { addView(box) })
+            .setNegativeButton(tr("Aizvērt"), null)
+            .show()
+    }
 }

@@ -8,7 +8,26 @@ public partial class MainWindow
     /// Lapas labā klikšķa izvēlne: noņem "Copy link to highlight" un "More tools", pievieno Brauzer punktus
     /// (Note+ / AniSprite – tikai ja tās ir datorā), "Inspect" – pašās beigās.
     /// </summary>
-    void BuildPageMenu(BrowserTab t, CoreWebView2 cw, CoreWebView2ContextMenuRequestedEventArgs e)
+    /// <summary>Attēla adrese punktā (x, y): img, picture vai CSS fons, arī zem citiem elementiem</summary>
+    static async Task<string?> ImageAtAsync(CoreWebView2 cw, double x, double y)
+    {
+        var js = @"((x,y)=>{try{for(const el of document.elementsFromPoint(x,y)){const t=el.tagName;
+if(t==='IMG'&&(el.currentSrc||el.src))return el.currentSrc||el.src;
+if(t==='PICTURE'){const i=el.querySelector('img');if(i&&(i.currentSrc||i.src))return i.currentSrc||i.src;}
+if(t==='VIDEO'||t==='CANVAS'||t==='IFRAME')return null;
+const bg=getComputedStyle(el).backgroundImage;const m=bg&&bg!=='none'&&/url\(/.test(bg)&&bg.match(/url\([""']?(.*?)[""']?\)/);
+if(m)return new URL(m[1],location.href).href;
+if(t==='BODY'||t==='HTML')break;}}catch(e){}return null;})(" + x.ToString(System.Globalization.CultureInfo.InvariantCulture) + "," + y.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
+        try
+        {
+            var r = await cw.ExecuteScriptAsync(js);
+            var s = System.Text.Json.JsonSerializer.Deserialize<string?>(r);
+            return s != null && (s.StartsWith("http") || s.StartsWith("data:image/")) ? s : null;
+        }
+        catch { return null; }
+    }
+
+    void BuildPageMenu(BrowserTab t, CoreWebView2 cw, CoreWebView2ContextMenuRequestedEventArgs e, string? probedImage = null)
     {
         var env = cw.Environment;
         var items = e.MenuItems;
@@ -34,7 +53,7 @@ public partial class MainWindow
         // Sūtīt uz manām lietotnēm
         var send = new List<CoreWebView2ContextMenuItem>();
         // attēls (arī saitē – tad WebView2 to sauc par saiti, bet SourceUri ir attēla adrese)
-        var imgSrc = tg.HasSourceUri && tg.Kind is not (CoreWebView2ContextMenuTargetKind.Video or CoreWebView2ContextMenuTargetKind.Audio) ? tg.SourceUri : null;
+        var imgSrc = tg.HasSourceUri && tg.Kind is not (CoreWebView2ContextMenuTargetKind.Video or CoreWebView2ContextMenuTargetKind.Audio) ? tg.SourceUri : probedImage;
         if (Inbox.Has(Inbox.NotePlus))
         {
             if (tg.HasSelection && tg.SelectionText.Trim().Length > 0)
@@ -79,9 +98,19 @@ public partial class MainWindow
             else if (tg.Kind == CoreWebView2ContextMenuTargetKind.Page && !tg.HasSelection)
                 send.Add(Cmd(L.T("Sūtīt lapu uz telefonu"), () => SendToPhone("tab", title, "", page)));
         }
+        if (Sync.On && !t.Secret && !t.Incognito && imgSrc != null && imgSrc.StartsWith("http"))
+        {
+            var isrc = imgSrc;
+            send.Add(Cmd(L.T("Sūtīt attēlu uz telefonu"), () => SendToPhone("tab", title, "", isrc)));
+        }
         if (send.Count > 0) { Sep(); foreach (var s in send) items.Add(s); }
 
         Sep();
+        if (tg.Kind == CoreWebView2ContextMenuTargetKind.Page && t.Host.Length > 0 && (S.ExtOn("cookies", t.Incognito) || S.ExtOn("popups", t.Incognito)))
+        {
+            var host = t.Host;
+            items.Add(Cmd(S.ConsentAllowed(host) ? L.T("Aizvērt sīkdatņu logus šajā vietnē") : L.T("Neaizvērt sīkdatņu logus šajā vietnē"), () => ToggleConsentAllow(host, t)));
+        }
         items.Add(Cmd(L.T("Bloķēt elementu"), () => { if (cur == t) StartPicker(); }));
         items.Add(Cmd(L.T("Kopīgot ar QR kodu"), () => { if (cur == t) ShareQr(t); }));
         items.Add(Cmd(L.T("Izstrādātāja rīki"), () => { if (cur == t) _ = ToggleDevBoxAsync(t); }));

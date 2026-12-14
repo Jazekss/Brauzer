@@ -16,3 +16,15 @@ CREATE TABLE IF NOT EXISTS records (
   PRIMARY KEY (acct, id)
 );
 CREATE INDEX IF NOT EXISTS records_seq ON records (acct, seq);
+-- Ierīces: tikai nejaušs ierīces id, kad pirmo/pēdējo reizi redzēta un aptuvena vieta (Cloudflare pēc IP; IP netiek glabāta).
+-- Nosaukums un platforma glabājas šifrēti (tabs ierakstā) – serveris tos neredz.
+CREATE TABLE IF NOT EXISTS devices (
+  acct TEXT NOT NULL,
+  dev TEXT NOT NULL,
+  first INTEGER NOT NULL,
+  last INTEGER NOT NULL,
+  city TEXT NOT NULL DEFAULT '',
+  country TEXT NOT NULL DEFAULT '',
+  revoked INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (acct, dev)
+);
