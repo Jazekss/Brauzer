@@ -64,6 +64,7 @@ public partial class App : Application
             Theme.Apply(S.Theme);
         }
         var urls = e.Args.Where(a => a.StartsWith("http", StringComparison.OrdinalIgnoreCase) || a.StartsWith("brauzer:", StringComparison.OrdinalIgnoreCase)).ToList();
+        UrlGuard.EnsureLocal();
         var w = new MainWindow { Restore = true };
         Sync.Start();
         Updates.Start();

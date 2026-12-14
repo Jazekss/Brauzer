@@ -36,6 +36,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         InitializeComponent();
         Updates.Bind(this, UpdateBtn);
+        SourceInitialized += (_, _) => TaskbarId.Apply(this);
         HoldForSecret(NewTabBtn);
         InitTabDrag();
         InitKeyMute();
@@ -288,7 +289,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (t.Group?.Collapsed == true) { t.Group.Collapsed = false; UpdateTabWidth(); }
         LayoutPages();
         if (!t.IsInternal && t.Web.CoreWebView2 == null) _ = InitTabAsync(t);
-        UpdateAddress(); UpdateNav(); UpdateBlocked(); UpdateMedia();
+        UpdateAddress(); UpdateNav(); UpdateBlocked(); UpdateMedia(); UpdateSvcRate();
         DevRefresh();
         if (t.Loading) StartProgress(); else EndProgress(instant: true);
         if (!focus) return;

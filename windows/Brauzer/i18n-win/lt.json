@@ -659,5 +659,21 @@
   "Lejupielādē… {0}%": "Atsisiunčiama… {0}%",
   "Palaiž jauno versiju…": "Paleidžiama nauja versija…",
   "Pārbaudīt atjauninājumus": "Tikrinti naujinius",
-  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Turi {0}. Nauja versija bus atsisiųsta šalia dabartinės ir paleista; senoji užsidarys."
+  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Turi {0}. Nauja versija bus atsisiųsta šalia dabartinės ir paleista; senoji užsidarys.",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID. Servisu, kas nestrādā, var atzīmēt ar 👎 adreses joslā.": "Adresas, kur {url} – vaizdo įrašo puslapio adresas, {id} – YouTube vaizdo įrašo ID. Neveikiančią paslaugą galima pažymėti 👎 adreso juostoje.",
+  "Adresē jābūt {url} vai {id}": "Adrese turi būti {url} arba {id}",
+  "Atjaunot paslēptos ({0})": "Atkurti paslėptas ({0})",
+  "Atver video adresi lejupielādes servisā. Ja serviss nestrādā, atzīmē to ar 👎 adreses joslā.": "Atidaro vaizdo įrašo adresą atsisiuntimo paslaugoje. Jei paslauga neveikia, pažymėk ją 👎 adreso juostoje.",
+  "Izslēgts – visi Brauzer logi ir zem vienas ikonas, kā citiem pārlūkiem": "Išjungta – visi Brauzer langai po viena piktograma, kaip kitose naršyklėse",
+  "Katram logam sava ikona uzdevumjoslā": "Kiekvienam langui atskira piktograma užduočių juostoje",
+  "Mājaslapa": "Svetainė",
+  "Nerādīt {0} vietnei {1}": "Nerodyti {0} svetainei {1}",
+  "Noņemt {0} pavisam": "Visiškai pašalinti {0}",
+  "Paldies! Serviss paliek sarakstā": "Ačiū! Paslauga lieka sąraše",
+  "Pievienot servisu…": "Pridėti paslaugą…",
+  "Savi video servisi": "Savos vaizdo paslaugos",
+  "Vai {0} lejupielādēja video?": "Ar {0} atsisiuntė vaizdo įrašą?",
+  "{0} noņemts": "{0} pašalinta",
+  "{0} vairs netiks piedāvāts vietnei {1}": "{0} nebebus siūloma svetainei {1}",
+  "Šai vietnei nav strādājoša servisa": "Šiai svetainei nėra veikiančios paslaugos"
 }

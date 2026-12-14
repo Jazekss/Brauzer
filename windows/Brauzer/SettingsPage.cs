@@ -164,6 +164,8 @@ public partial class SettingsPage : Grid, IDisposable
         var a = Sec("appearance", L.T("Izskats"), "");
         Add(a, L.T("Tēma"), L.T("Sistēmas tēma seko Windows iestatījumiem"),
             UI.Chips(new[] { L.T("Sistēma"), L.T("Gaišā"), L.T("Tumšā") }, S.Theme, i => { S.Theme = i; Theme.Apply(i); MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Katram logam sava ikona uzdevumjoslā"), L.T("Izslēgts – visi Brauzer logi ir zem vienas ikonas, kā citiem pārlūkiem"),
+            UI.Switch(S.TaskbarSeparate, v => { S.TaskbarSeparate = v; S.Save(); TaskbarId.ApplyAll(); }));
         Add(a, L.T("Ciļņu rindas"), L.T("Kad ciļņu ir daudz, tās vispirms saspiežas līdz 65 % platuma, tad sāk jaunu rindu (pirmā rinda – parastā, pārējās – papildu)"),
             UI.Combo(new[] { L.T("Viena rinda"), L.T("Līdz 2 rindām"), L.T("Līdz 3 rindām"), L.T("Līdz 4 rindām") }, Math.Clamp(S.TabRows, 1, 4) - 1,
                 i => { S.TabRows = i + 1; MainWindow.SettingsChanged(); }, 180));
@@ -414,18 +416,28 @@ public partial class SettingsPage : Grid, IDisposable
         }));
         Add(dl, L.T("Vienmēr jautāt, kur saglabāt"), L.T("Pirms katras lejupielādes atver saglabāšanas logu"), UI.Switch(S.AskWhereToSave, v => { S.AskWhereToSave = v; S.Save(); }));
         {
-            var svcNames = VideoGrab.Services.Select(x => x.Name).Append(L.T("Cits (adrese ar {url})")).ToList();
-            var idx = Array.FindIndex(VideoGrab.Services, x => x.Id == S.VideoService);
-            if (idx < 0) idx = S.VideoService.Contains('{') ? svcNames.Count - 1 : 0;
-            ComboBox? cb = null;
-            cb = UI.Combo(svcNames, idx, i =>
+            var all = VideoGrab.All(S);
+            var curId = S.VideoService.Contains('{') ? "c:" + S.VideoService : S.VideoService;
+            var cb = UI.Combo(all.Select(x => x.Name), Math.Max(0, all.FindIndex(x => x.Id == curId)), i =>
             {
-                if (i < VideoGrab.Services.Length) { S.VideoService = VideoGrab.Services[i].Id; S.Save(); return; }
-                var v = win.Prompt(L.T("Video lejupielādes serviss"), S.VideoService.Contains('{') ? S.VideoService : "https://example.com/?u={url}", L.T("Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID"));
-                if (v != null && v.StartsWith("http") && (v.Contains("{url}") || v.Contains("{id}"))) { S.VideoService = v.Trim(); S.Save(); }
-                else cb!.SelectedIndex = Math.Max(0, Array.FindIndex(VideoGrab.Services, x => x.Id == S.VideoService));
+                var x = all[i]; S.VideoService = x.Id.StartsWith("c:") ? x.Template : x.Id; S.Save();
             });
             Add(dl, L.T("Video lejupielādes serviss"), L.T("YouTube un citu vietņu video, ko nevar lejupielādēt tieši, atver šajā servisā (lejupielādes poga adreses joslā)"), cb);
+            var bad = S.VideoBad.Where(b => b != "cobalt|youtube.com").ToList();
+            Add(dl, L.T("Savi video servisi"), L.T("Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID. Servisu, kas nestrādā, var atzīmēt ar 👎 adreses joslā."),
+                UI.HStack(8,
+                    UI.Button(L.T("Pievienot…"), () =>
+                    {
+                        var v = win.Prompt(L.T("Video lejupielādes serviss"), "https://example.com/?u={url}", L.T("Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID"))?.Trim();
+                        if (v == null) return;
+                        if (!VideoGrab.ValidTemplate(v)) { win.Toast(L.T("Adresē jābūt {url} vai {id}")); return; }
+                        if (!S.VideoCustom.Contains(v)) S.VideoCustom.Add(v);
+                        S.VideoBad.RemoveAll(b => b.StartsWith("c:" + v + "|"));
+                        S.VideoService = v; S.Save(); Refresh();
+                    }),
+                    UI.Button(L.T("Atjaunot paslēptos ({0})", bad.Count), () => { S.VideoBad.RemoveAll(b => b != "cobalt|youtube.com"); S.Save(); Refresh(); })));
+            foreach (var x in all.Where(x => x.Id.StartsWith("c:")))
+                Add(dl, x.Name, x.Template, UI.Button(L.T("Noņemt"), () => { S.VideoCustom.Remove(x.Template); S.Save(); Refresh(); }));
         }
 
         // --- Taupīšana ---
@@ -447,8 +459,8 @@ public partial class SettingsPage : Grid, IDisposable
         var ab = Sec("about", L.T("Par Brauzer"), "");
         var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3);
         Add(ab, "Brauzer " + ver, L.T("Privāts pārlūks bez reklāmām. Izstrādāja {0}", "Jazekss · JKapps"),
-            UI.HStack(8, UI.Button("GitHub", () => Open("https://github.com/Jazekss/Brauzer"), glyph: ""),
-                UI.Button(L.T("Uzsauc kafiju"), () => Open("https://buymeacoffee.com/jazeknom"), "AccentBtn", "")));
+            UI.HStack(8, UI.Button(L.T("Mājaslapa"), () => win.OpenTab("https://jkdizains.lv/apps/"), glyph: "\uE774"), UI.Button("GitHub", () => win.OpenTab("https://github.com/Jazekss"), glyph: ""),
+                UI.Button(L.T("Uzsauc kafiju"), () => win.OpenTab("https://buymeacoffee.com/jazeknom"), "AccentBtn", "")));
         Add(ab, L.T("Pārbaudīt atjauninājumus"), L.T("15 sekundes pēc palaišanas un ik 12 stundas (GitHub)"),
             UI.HStack(8, UI.Button(L.T("Pārbaudīt tagad"), async () => await Updates.CheckAsync(manual: true)), UI.Switch(S.UpdateCheck, v => { S.UpdateCheck = v; S.Save(); })));
         Add(ab, "WebView2", Environment.OSVersion.VersionString + " · WebView2 " + SafeVersion(), null);

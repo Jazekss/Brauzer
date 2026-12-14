@@ -16,6 +16,8 @@ object Updates {
     const val REPO = "Jazekss/Brauzer"
     const val PAGE = "https://github.com/$REPO/releases/latest"
     const val COFFEE_URL = "https://buymeacoffee.com/jazeknom"
+    const val SITE_URL = "https://jkdizains.lv/apps/"
+    const val GITHUB_URL = "https://github.com/Jazekss"
     const val AUTHOR = "Jazekss"
     private const val FIRST_DELAY = 15_000L
     private const val INTERVAL = 12 * 3600_000L

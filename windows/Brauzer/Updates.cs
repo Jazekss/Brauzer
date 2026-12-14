@@ -48,7 +48,7 @@ public static class Updates
         timer.Tick += async (_, _) =>
         {
             timer.Interval = TimeSpan.FromHours(12);
-            if (S.UpdateCheck) await CheckAsync(manual: false);
+            if (S.UpdateCheck) { await CheckAsync(manual: false); await UrlGuard.UpdateAsync(); }
         };
         timer.Start();
     }

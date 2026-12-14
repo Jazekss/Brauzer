@@ -74,6 +74,10 @@ public class Settings
     public bool AskWhereToSave { get; set; }
     /// <summary>Video lejupielādes serviss (VideoGrab.Services id vai paša adrese ar {url}/{id})</summary>
     public string VideoService { get; set; } = "cobalt";
+    /// <summary>Paša pievienotie video servisi (adreses ar {url}/{id})</summary>
+    public List<string> VideoCustom { get; set; } = new();
+    /// <summary>Nestrādājoši servisi: "id|vietne" (vietne "*" – noņemts pavisam). cobalt.tools YouTube video vairs neapstrādā.</summary>
+    public List<string> VideoBad { get; set; } = new() { "cobalt|youtube.com" };
 
     public ExtPref Ext(string id) => Exts.TryGetValue(id, out var e) ? e : Exts[id] = new ExtPref();
     /// <summary>Vai paplašinājums ieslēgts režīmā (katram režīmam savs slēdzis; paroles inkognito režīmā nedarbojas nekad)</summary>
@@ -90,6 +94,10 @@ public class Settings
     public bool UpdateCheck { get; set; } = true;
     /// <summary>Versija, par kuru jau parādīts atjauninājuma logs (nerādīt atkārtoti)</summary>
     public string UpdateSeen { get; set; } = "";
+    /// <summary>Katram logam sava ikona uzdevumjoslā (nevis visi zem vienas)</summary>
+    public bool TaskbarSeparate { get; set; }
+    /// <summary>Lietotājs noņēma iebūvēto URLguard – vairs neuzstādīt</summary>
+    public bool UrlguardRemoved { get; set; }
     public List<SavedTab> Tabs { get; set; } = new();
     public List<SavedGroup> Groups { get; set; } = new();
     public int CurrentTab { get; set; }

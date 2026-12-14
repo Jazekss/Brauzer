@@ -13,6 +13,7 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="Vis"/>
         <local:FadeRightConverter x:Key="FadeR"/>
+        <local:FadeBgConverter x:Key="FadeBg"/>
 
         <DataTemplate x:Key="TabTemplate" DataType="{x:Type local:BrowserTab}">
             <!-- Grupas rāmis: augšmala un sāni grupas krāsā, apakšā vaļā (lai aktīvā cilne savienojas ar adreses joslu) -->
@@ -59,8 +60,12 @@
                                            OpacityMask="{Binding ActualWidth, RelativeSource={RelativeSource Self}, Converter={StaticResource FadeR}, ConverterParameter='16,0'}"/>
                             </Grid>
                             <!-- Aizvēršanas poga: redzama tikai, uzbraucot ar peli; pārklāj teksta galu, nevis to nobīda -->
-                            <Button x:Name="close" Style="{StaticResource IconBtn}" Width="20" Height="20" FontSize="8.5" Content="&#xE8BB;" Visibility="Hidden"
-                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" Click="CloseTab_Click"/>
+                            <!-- Ar izgaistošu cilnes krāsas fonu, kas aizsedz teksta galu; parādās ar animāciju -->
+                            <Border x:Name="closeBox" HorizontalAlignment="Right" Width="48" Opacity="0" IsHitTestVisible="False" CornerRadius="0,7,0,0"
+                                    Background="{Binding Background, ElementName=tab, Converter={StaticResource FadeBg}}">
+                                <Button x:Name="close" Style="{StaticResource IconBtn}" Width="20" Height="20" FontSize="8.5" Content="&#xE8BB;"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" Click="CloseTab_Click"/>
+                            </Border>
                             <Border x:Name="incLine" Height="2" VerticalAlignment="Top" Margin="8,0" CornerRadius="1" Background="{DynamicResource Incognito}" Visibility="Collapsed"/>
                         </Grid>
                     </Border>
@@ -162,13 +167,18 @@
                 </MultiDataTrigger>
                 <!-- Uzbraucot: parādās X, teksta gals izbalē (teksts nepārvietojas) -->
                 <DataTrigger Binding="{Binding IsMouseOver, ElementName=tab}" Value="True">
-                    <Setter TargetName="close" Property="Visibility" Value="Visible"/>
-                    <Setter TargetName="title" Property="OpacityMask" Value="{Binding ActualWidth, ElementName=title, Converter={StaticResource FadeR}, ConverterParameter='38,21'}"/>
+                    <Setter TargetName="closeBox" Property="IsHitTestVisible" Value="True"/>
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="closeBox" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3"/></Storyboard></BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="closeBox" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.3"/></Storyboard></BeginStoryboard>
+                    </DataTrigger.ExitActions>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Pinned}" Value="True">
                     <Setter TargetName="tab" Property="Width" Value="42"/>
                     <Setter TargetName="title" Property="Visibility" Value="Collapsed"/>
-                    <Setter TargetName="close" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="closeBox" Property="Visibility" Value="Collapsed"/>
                     <Setter TargetName="audio" Property="Visibility" Value="Collapsed"/>
                     <Setter TargetName="body" Property="Margin" Value="13,0,0,0"/>
                 </DataTrigger>
@@ -273,6 +283,10 @@
                             <TextBlock x:Name="AddressHint" IsHitTestVisible="False" Foreground="{DynamicResource Dim}" FontSize="14" VerticalAlignment="Center" Margin="2,0,0,0"/>
                         </Grid>
                         <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="0,0,6,0">
+                            <StackPanel x:Name="SvcRateBox" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,2,0">
+                                <Button Style="{StaticResource IconBtn}" Width="28" Height="26" FontSize="13" Content="&#xE8E1;" Click="SvcGood_Click" AutomationProperties.Name="Serviss strādā"/>
+                                <Button Style="{StaticResource IconBtn}" Width="28" Height="26" FontSize="13" Content="&#xE8E0;" Click="SvcBad_Click" AutomationProperties.Name="Serviss nestrādā"/>
+                            </StackPanel>
                             <Button x:Name="MediaBtn" Style="{StaticResource IconBtn}" Width="28" Height="26" FontSize="13" Content="&#xE8B2;" Click="Media_Click" Visibility="Collapsed"/>
                             <Button x:Name="ReaderBtn" Style="{StaticResource IconBtn}" Width="28" Height="26" FontSize="13" Content="&#xE736;" Click="Reader_Click" Visibility="Collapsed"/>
                             <Border x:Name="BlockedBadge" CornerRadius="9" Padding="7,1" Margin="0,0,4,0" VerticalAlignment="Center" Background="{DynamicResource Hover}" Visibility="Collapsed">

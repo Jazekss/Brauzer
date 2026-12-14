@@ -12,6 +12,12 @@ function isAdVideo(v){if(v.closest('[data-bz-ad]'))return true;var e=v,n=0;
 // YouTube: tas pats <video> rāda gan reklāmu, gan īsto video; reklāma ir tikai tad, ja atskaņotājam ir klase ad-showing
 // (ad-created u.c. paliek arī pēc reklāmas – tāpēc vispārīgā pārbaude te nederētu un pārtītu īsto video uz beigām).
 var YT=/(^|\.)youtube(-nocookie)?\.com$/.test(location.hostname);
+// YouTube neņem vērā skripta click() uz "Izlaist" – pārlūks nospiež pogu ar īstu klikšķi (tikai galvenajā rāmī)
+function post(o){try{var s=JSON.stringify(o);if(window.chrome&&window.chrome.webview)window.chrome.webview.postMessage(s);else if(window.BzExt)window.BzExt.postMessage(s)}catch(e){}}
+var lastTap=0;
+function tapSkip(b){if(window.top!==window||Date.now()-lastTap<1200)return;var r=b.getBoundingClientRect();
+ if(r.width<8||r.height<8||r.bottom<0||r.top>innerHeight)return;var cs=getComputedStyle(b);if(cs.visibility==='hidden'||cs.display==='none'||+cs.opacity<0.1)return;
+ lastTap=Date.now();post({t:'adtap',x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)})}
 function ytTick(){
  var p=document.querySelector('#movie_player,.html5-video-player');var v=p&&p.querySelector('video');if(!v)return;
  var ad=/(^|\s)(ad-showing|ad-interrupting)(\s|$)/.test(p.className);
@@ -19,7 +25,7 @@ function ytTick(){
   v.muted=true;try{v.playbackRate=16}catch(e){}
   if(isFinite(v.duration)&&v.duration>0&&v.currentTime<v.duration-0.3){try{v.currentTime=v.duration-0.1}catch(e){}}
   if(v.paused&&v.readyState>1){var q=v.play();q&&q.catch&&q.catch(function(){})}
-  document.querySelectorAll('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-slot button,.ytm-skip-ad-button,[class*=skip-ad] button,button[class*=skip-ad]').forEach(function(b){try{b.click()}catch(e){}});
+  document.querySelectorAll('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-ad-skip-button-slot button,.ytm-skip-ad-button,[class*=skip-ad] button,button[class*=skip-ad]').forEach(function(b){try{b.click()}catch(e){}tapSkip(b)});
   document.querySelectorAll('.ytp-ad-overlay-close-button').forEach(function(b){try{b.click()}catch(e){}});
  }else if(v.dataset.bzAd){delete v.dataset.bzAd;v.muted=v.dataset.bzMuted==='1';try{v.playbackRate=parseFloat(v.dataset.bzRate)||1}catch(e){}}
 }

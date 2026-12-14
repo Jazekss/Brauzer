@@ -659,5 +659,21 @@
   "Lejupielādē… {0}%": "Laadin alla… {0}%",
   "Palaiž jauno versiju…": "Käivitan uut versiooni…",
   "Pārbaudīt atjauninājumus": "Otsi uuendusi",
-  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Sul on {0}. Uus versioon laaditakse praeguse kõrvale alla ja käivitatakse; vana suletakse."
+  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Sul on {0}. Uus versioon laaditakse praeguse kõrvale alla ja käivitatakse; vana suletakse.",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID. Servisu, kas nestrādā, var atzīmēt ar 👎 adreses joslā.": "Aadress, kus {url} on videolehe aadress ja {id} YouTube'i video ID. Mittetöötava teenuse saab aadressiribal märkida 👎-ga.",
+  "Adresē jābūt {url} vai {id}": "Aadressis peab olema {url} või {id}",
+  "Atjaunot paslēptos ({0})": "Taasta peidetud ({0})",
+  "Atver video adresi lejupielādes servisā. Ja serviss nestrādā, atzīmē to ar 👎 adreses joslā.": "Avab video aadressi allalaadimisteenuses. Kui teenus ei tööta, märgi see aadressiribal 👎-ga.",
+  "Izslēgts – visi Brauzer logi ir zem vienas ikonas, kā citiem pārlūkiem": "Väljas – kõik Brauzeri aknad on ühe ikooni all, nagu teistel brauseritel",
+  "Katram logam sava ikona uzdevumjoslā": "Igal aknal oma ikoon tegumiribal",
+  "Mājaslapa": "Koduleht",
+  "Nerādīt {0} vietnei {1}": "Ära näita {0} saidi {1} jaoks",
+  "Noņemt {0} pavisam": "Eemalda {0} täielikult",
+  "Paldies! Serviss paliek sarakstā": "Aitäh! Teenus jääb nimekirja",
+  "Pievienot servisu…": "Lisa teenus…",
+  "Savi video servisi": "Oma videoteenused",
+  "Vai {0} lejupielādēja video?": "Kas {0} laadis video alla?",
+  "{0} noņemts": "{0} eemaldatud",
+  "{0} vairs netiks piedāvāts vietnei {1}": "{0} ei pakuta enam saidi {1} jaoks",
+  "Šai vietnei nav strādājoša servisa": "Selle saidi jaoks pole töötavat teenust"
 }

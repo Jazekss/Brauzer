@@ -118,8 +118,28 @@ public partial class MainWindow
                 if (t == cur) UpdateMedia();
                 return;
             }
+            if (kind == "adtap") { AdTap(t, e.Source, r); return; }
             if (kind == "cookie" && t == cur && cookieToastHosts.Add(t.Host)) Toast(L.T("Sīkdatnes noraidītas"));
             else if (kind == "overlay" && t == cur) Toast(L.T("Paslēpts uznirstošais logs"));
+        }
+        catch { }
+    }
+
+    DateTime lastAdTap;
+
+    /// <summary>Īsts klikšķis uz YouTube reklāmas pogas "Izlaist" (skripta click() YouTube neņem vērā)</summary>
+    async void AdTap(BrowserTab t, string source, JsonElement r)
+    {
+        try
+        {
+            if (!S.ExtOn("adblock", t.Incognito) || (DateTime.Now - lastAdTap).TotalMilliseconds < 1000) return;
+            if (!Uri.TryCreate(source, UriKind.Absolute, out var u) || !System.Text.RegularExpressions.Regex.IsMatch(u.Host, @"(^|\.)youtube\.com$")) return;
+            var cw = t.Web.CoreWebView2; if (cw == null) return;
+            double x = r.GetProperty("x").GetDouble(), y = r.GetProperty("y").GetDouble();
+            lastAdTap = DateTime.Now;
+            string Ev(string type) => JsonSerializer.Serialize(new { type, x, y, button = "left", clickCount = 1 });
+            await cw.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", Ev("mousePressed"));
+            await cw.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", Ev("mouseReleased"));
         }
         catch { }
     }
@@ -571,6 +591,42 @@ public partial class MainWindow
     //  Multivide lapā (video / audio / attēli lejupielādei)
     // ================================================================
 
+    /// <summary>👍/👎 adreses joslā cilnei, kas atvērta video servisā</summary>
+    void UpdateSvcRate()
+    {
+        var r = cur?.SvcRate;
+        SvcRateBox.Visibility = r != null ? Visibility.Visible : Visibility.Collapsed;
+        if (r == null) return;
+        var name = VideoGrab.All(S).FirstOrDefault(x => r.StartsWith(x.Id + "|"))?.Name ?? "";
+        SvcRateBox.ToolTip = L.T("Vai {0} lejupielādēja video?", name);
+    }
+
+    void SvcGood_Click(object sender, RoutedEventArgs e)
+    {
+        if (cur?.SvcRate == null) return;
+        cur.SvcRate = null; UpdateSvcRate();
+        Toast(L.T("Paldies! Serviss paliek sarakstā"));
+    }
+
+    void SvcBad_Click(object sender, RoutedEventArgs e)
+    {
+        if (cur?.SvcRate is not { } r) return;
+        var t = cur;
+        var i = r.LastIndexOf('|'); var id = r[..i]; var site = r[(i + 1)..];
+        var name = VideoGrab.All(S).FirstOrDefault(x => x.Id == id)?.Name ?? id;
+        var m = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        void Done(string key, string msg) { if (!S.VideoBad.Contains(key)) S.VideoBad.Add(key); S.Save(); t.SvcRate = null; UpdateSvcRate(); Toast(msg); }
+        if (site.Length > 0)
+            MI(m, L.T("Nerādīt {0} vietnei {1}", name, site), "\uE8E0", () => Done(id + "|" + site, L.T("{0} vairs netiks piedāvāts vietnei {1}", name, site)));
+        MI(m, L.T("Noņemt {0} pavisam", name), "\uE74D", () =>
+        {
+            if (id.StartsWith("c:")) { S.VideoCustom.Remove(id[2..]); S.Save(); t.SvcRate = null; UpdateSvcRate(); Toast(L.T("{0} noņemts", name)); }
+            else Done(id + "|*", L.T("{0} noņemts", name));
+        });
+        MI(m, L.T("Atcelt"), "", () => { });
+        m.IsOpen = true;
+    }
+
     void UpdateMedia()
     {
         var n = cur?.Media.Count ?? 0;
@@ -589,11 +645,29 @@ public partial class MainWindow
         var m = new ContextMenu { PlacementTarget = MediaBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         if (svc)
         {
-            var s = VideoGrab.Current(S);
-            MI(m, L.T("Lejupielādēt video ar {0}", s.Name), "\uE896", () => OpenTab(VideoGrab.ServiceUrl(S, t.Url), t.Incognito, activate: true, index: Tabs.IndexOf(t) + 1, group: t.Group)).ToolTip = L.T("Atver video adresi lejupielādes servisā; servisu var mainīt iestatījumos (Lejupielādes)");
+            void Go(VideoGrab.Svc x)
+            {
+                S.VideoService = x.Id.StartsWith("c:") ? x.Template : x.Id; S.Save();
+                var nt = OpenTab(VideoGrab.ServiceUrl(x, t.Url), t.Incognito, activate: true, index: Tabs.IndexOf(t) + 1, group: t.Group);
+                nt.SvcRate = x.Id + "|" + VideoGrab.SiteKey(t.Url);
+                UpdateSvcRate();
+            }
+            var list = VideoGrab.ForPage(S, t.Url);
+            var s = VideoGrab.Current(S, t.Url);
+            if (s != null)
+                MI(m, L.T("Lejupielādēt video ar {0}", s.Name), "\uE896", () => Go(s)).ToolTip = L.T("Atver video adresi lejupielādes servisā. Ja serviss nestrādā, atzīmē to ar 👎 adreses joslā.");
+            else m.Items.Add(new MenuItem { Header = L.T("Šai vietnei nav strādājoša servisa"), IsEnabled = false });
             var other = Sub(m, L.T("Cits serviss"), "\uE8AB");
-            foreach (var x in VideoGrab.Services.Where(x => x.Id != s.Id))
-                MI(other, x.Name, "", () => { S.VideoService = x.Id; S.Save(); OpenTab(VideoGrab.ServiceUrl(S, t.Url), t.Incognito, activate: true, index: Tabs.IndexOf(t) + 1, group: t.Group); });
+            foreach (var x in list.Where(x => x.Id != s?.Id)) MI(other, x.Name, "", () => Go(x));
+            if (list.Count > 1) other.Items.Add(new Separator());
+            MI(other, L.T("Pievienot servisu…"), "\uE710", () =>
+            {
+                var v = Prompt(L.T("Video lejupielādes serviss"), "https://example.com/?u={url}", L.T("Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID"))?.Trim();
+                if (v == null) return;
+                if (!VideoGrab.ValidTemplate(v)) { Toast(L.T("Adresē jābūt {url} vai {id}")); return; }
+                if (!S.VideoCustom.Contains(v)) S.VideoCustom.Add(v);
+                Go(new VideoGrab.Svc("c:" + v, VideoGrab.HostOf(v), v));
+            });
             if (t.Media.Count > 0) Sep(m);
         }
         if (t.Media.Count > 0) m.Items.Add(new MenuItem { Header = L.T("Lejupielādēt no šīs lapas"), IsEnabled = false });

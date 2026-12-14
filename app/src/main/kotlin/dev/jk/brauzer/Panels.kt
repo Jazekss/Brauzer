@@ -268,6 +268,9 @@ fun BrowserActivity.openSettings() {
         if (v != null) Updates.offer(this, v) else Updates.check(this, manual = true)
     })
 
+    box.addView(buttonRow(tr("Mājaslapa – visas JKapps lietotnes")) { popup?.dismiss(); newTab(Updates.SITE_URL, false, focus = false) })
+    box.addView(buttonRow(tr("GitHub lapa")) { popup?.dismiss(); newTab(Updates.GITHUB_URL, false, focus = false) })
+
     box.addView(section(tr("Dati")))
     box.addView(buttonRow(tr("Notīrīt vēsturi")) {
         confirm(tr("Notīrīt visu pārlūkošanas vēsturi?")) { store(mode).clearHistory(); toast(tr("Vēsture notīrīta")) }

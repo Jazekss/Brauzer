@@ -659,5 +659,21 @@
   "Lejupielādē… {0}%": "Pobieranie… {0}%",
   "Palaiž jauno versiju…": "Uruchamianie nowej wersji…",
   "Pārbaudīt atjauninājumus": "Sprawdzaj aktualizacje",
-  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Masz {0}. Nowa wersja zostanie pobrana obok obecnej i uruchomiona; stara zostanie zamknięta."
+  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Masz {0}. Nowa wersja zostanie pobrana obok obecnej i uruchomiona; stara zostanie zamknięta.",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID. Servisu, kas nestrādā, var atzīmēt ar 👎 adreses joslā.": "Adres, w którym {url} to adres strony z filmem, a {id} – identyfikator filmu YouTube. Niedziałającą usługę można oznaczyć 👎 na pasku adresu.",
+  "Adresē jābūt {url} vai {id}": "Adres musi zawierać {url} lub {id}",
+  "Atjaunot paslēptos ({0})": "Przywróć ukryte ({0})",
+  "Atver video adresi lejupielādes servisā. Ja serviss nestrādā, atzīmē to ar 👎 adreses joslā.": "Otwiera adres filmu w usłudze pobierania. Jeśli usługa nie działa, oznacz ją 👎 na pasku adresu.",
+  "Izslēgts – visi Brauzer logi ir zem vienas ikonas, kā citiem pārlūkiem": "Wyłączone – wszystkie okna Brauzer pod jedną ikoną, jak w innych przeglądarkach",
+  "Katram logam sava ikona uzdevumjoslā": "Osobna ikona na pasku zadań dla każdego okna",
+  "Mājaslapa": "Strona",
+  "Nerādīt {0} vietnei {1}": "Nie pokazuj {0} dla {1}",
+  "Noņemt {0} pavisam": "Usuń {0} całkowicie",
+  "Paldies! Serviss paliek sarakstā": "Dzięki! Usługa zostaje na liście",
+  "Pievienot servisu…": "Dodaj usługę…",
+  "Savi video servisi": "Własne usługi wideo",
+  "Vai {0} lejupielādēja video?": "Czy {0} pobrał film?",
+  "{0} noņemts": "Usunięto {0}",
+  "{0} vairs netiks piedāvāts vietnei {1}": "{0} nie będzie już proponowany dla {1}",
+  "Šai vietnei nav strādājoša servisa": "Brak działającej usługi dla tej strony"
 }

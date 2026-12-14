@@ -164,9 +164,29 @@ public static class Extensions
         catch (Exception ex) { return ex.Message; }
     }
 
+    /// <summary>Paplašinājuma mape nomainīta (jauna versija): vecā WebView2 paplašinājuma vietā ielādē jauno, veco mapi izdzēš</summary>
+    public static async Task ReloadAsync(string id, string oldPath)
+    {
+        if (!S.Exts.TryGetValue(id, out var e)) return;
+        foreach (var (p, _) in Profiles.Values)
+        {
+            try
+            {
+                var x = (await p.GetBrowserExtensionsAsync()).FirstOrDefault(i => i.Id == e.WvId);
+                if (x != null) await x.RemoveAsync();
+            }
+            catch { }
+        }
+        e.WvId = ""; S.Save();
+        await ApplyAsync(id);
+        if (oldPath.StartsWith(Dir, StringComparison.OrdinalIgnoreCase) && oldPath != e.Path) TryDelete(oldPath);
+        foreach (var w in App.Windows) w.ExtensionsChanged();
+    }
+
     public static async Task RemoveAsync(string id)
     {
         if (!S.Exts.TryGetValue(id, out var e) || e.Path.Length == 0) return;
+        if (id == UrlGuard.Id) S.UrlguardRemoved = true;
         foreach (var (p, _) in Profiles.Values)
         {
             try
@@ -188,7 +208,7 @@ public static class Extensions
         foreach (var w in App.Windows) w.ExtensionsChanged();
     }
 
-    static (string Name, string Version, string Desc) ReadManifest(string dir)
+    internal static (string Name, string Version, string Desc) ReadManifest(string dir)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "manifest.json")));
         var r = doc.RootElement;

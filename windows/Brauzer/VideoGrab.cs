@@ -42,17 +42,41 @@ public static class VideoGrab
         return true;
     }
 
-    public static Svc Current(Settings s) => Services.FirstOrDefault(x => x.Id == s.VideoService) ?? (s.VideoService.Contains("{") ? new("custom", HostOf(s.VideoService), s.VideoService) : Services[0]);
-
-    /// <summary>Servisa adrese konkrētai lapai; ja veidnei vajag YouTube ID, bet tā nav YouTube lapa – cobalt</summary>
-    public static string ServiceUrl(Settings s, string page)
+    /// <summary>Vietnes atslēga servisu vērtējumiem (youtu.be → youtube.com, bez www.)</summary>
+    public static string SiteKey(string page)
     {
-        var t = Current(s).Template;
-        var id = YouTubeId(page);
-        if (t.Contains("{id}") && id == null) t = Services[0].Template;
-        if (id != null) page = "https://www.youtube.com/watch?v=" + id; // bez saraksta/laika parametriem
-        return t.Replace("{url}", Uri.EscapeDataString(page)).Replace("{id}", id ?? "");
+        if (YouTubeId(page) != null) return "youtube.com";
+        return Uri.TryCreate(page, UriKind.Absolute, out var u) ? Regex.Replace(u.Host.ToLowerInvariant(), @"^(www|m|mobile)\.", "") : "";
     }
+
+    /// <summary>Visi servisi: iebūvētie + paša pievienotie, bez pavisam noņemtajiem</summary>
+    public static List<Svc> All(Settings s) =>
+        Services.Concat(s.VideoCustom.Select(t => new Svc("c:" + t, HostOf(t), t)))
+            .Where(x => !s.VideoBad.Contains(x.Id + "|*")).ToList();
+
+    /// <summary>Servisi, kas der šai lapai (bez tiem, kurus lietotājs atzīmēja kā nestrādājošus šajā vietnē; {id} – tikai YouTube)</summary>
+    public static List<Svc> ForPage(Settings s, string page)
+    {
+        var site = SiteKey(page); var yt = YouTubeId(page) != null;
+        return All(s).Where(x => !s.VideoBad.Contains(x.Id + "|" + site) && (yt || !x.Template.Contains("{id}"))).ToList();
+    }
+
+    /// <summary>Galvenais serviss šai lapai: izvēlētais, ja der, citādi pirmais derīgais</summary>
+    public static Svc? Current(Settings s, string page)
+    {
+        var list = ForPage(s, page);
+        var id = s.VideoService.Contains('{') ? "c:" + s.VideoService : s.VideoService;
+        return list.FirstOrDefault(x => x.Id == id) ?? list.FirstOrDefault();
+    }
+
+    public static string ServiceUrl(Svc svc, string page)
+    {
+        var id = YouTubeId(page);
+        if (id != null) page = "https://www.youtube.com/watch?v=" + id; // bez saraksta/laika parametriem
+        return svc.Template.Replace("{url}", Uri.EscapeDataString(page)).Replace("{id}", id ?? "");
+    }
+
+    public static bool ValidTemplate(string v) => v.StartsWith("http") && (v.Contains("{url}") || v.Contains("{id}")) && Uri.TryCreate(v.Replace("{url}", "x").Replace("{id}", "x"), UriKind.Absolute, out _);
 
     public static string HostOf(string url) => Uri.TryCreate(url.Replace("{url}", "x").Replace("{id}", "x"), UriKind.Absolute, out var u) ? u.Host.Replace("www.", "") : url;
 

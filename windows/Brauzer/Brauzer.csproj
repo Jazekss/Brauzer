@@ -9,7 +9,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>Brauzer</AssemblyName>
     <RootNamespace>Brauzer</RootNamespace>
-    <Version>0.2.14</Version>
+    <Version>0.2.15</Version>
     <Product>Brauzer</Product>
     <Company>JKapps</Company>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -25,6 +25,7 @@
 
   <!-- Tulkojumi: tie paši faili, ko izmanto Android versija -->
   <ItemGroup>
+    <Content Include="ext\URLguard_chrome.zip" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\i18n\*.json" Link="i18n\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\extensions\cookies\content.js" Link="scripts\cookies.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\scripts\passwords.js" Link="scripts\passwords.js" CopyToOutputDirectory="PreserveNewest" />

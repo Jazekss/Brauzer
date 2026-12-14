@@ -659,5 +659,21 @@
   "Lejupielādē… {0}%": "Laddar ned… {0}%",
   "Palaiž jauno versiju…": "Startar den nya versionen…",
   "Pārbaudīt atjauninājumus": "Sök efter uppdateringar",
-  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Du har {0}. Den nya versionen laddas ned bredvid den nuvarande och startas; den gamla stängs."
+  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Du har {0}. Den nya versionen laddas ned bredvid den nuvarande och startas; den gamla stängs.",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID. Servisu, kas nestrādā, var atzīmēt ar 👎 adreses joslā.": "Adress där {url} är videosidans adress och {id} YouTube-videons ID. En tjänst som inte fungerar kan markeras med 👎 i adressfältet.",
+  "Adresē jābūt {url} vai {id}": "Adressen måste innehålla {url} eller {id}",
+  "Atjaunot paslēptos ({0})": "Återställ dolda ({0})",
+  "Atver video adresi lejupielādes servisā. Ja serviss nestrādā, atzīmē to ar 👎 adreses joslā.": "Öppnar videons adress i en nedladdningstjänst. Om tjänsten inte fungerar, markera den med 👎 i adressfältet.",
+  "Izslēgts – visi Brauzer logi ir zem vienas ikonas, kā citiem pārlūkiem": "Av – alla Brauzer-fönster under en ikon, som i andra webbläsare",
+  "Katram logam sava ikona uzdevumjoslā": "Egen aktivitetsfältsikon för varje fönster",
+  "Mājaslapa": "Webbplats",
+  "Nerādīt {0} vietnei {1}": "Visa inte {0} för {1}",
+  "Noņemt {0} pavisam": "Ta bort {0} helt",
+  "Paldies! Serviss paliek sarakstā": "Tack! Tjänsten ligger kvar i listan",
+  "Pievienot servisu…": "Lägg till tjänst…",
+  "Savi video servisi": "Egna videotjänster",
+  "Vai {0} lejupielādēja video?": "Laddade {0} ned videon?",
+  "{0} noņemts": "{0} borttagen",
+  "{0} vairs netiks piedāvāts vietnei {1}": "{0} erbjuds inte längre för {1}",
+  "Šai vietnei nav strādājoša servisa": "Ingen fungerande tjänst för den här webbplatsen"
 }

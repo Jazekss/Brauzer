@@ -659,5 +659,21 @@
   "Lejupielādē… {0}%": "Downloading… {0}%",
   "Palaiž jauno versiju…": "Starting the new version…",
   "Pārbaudīt atjauninājumus": "Check for updates",
-  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "You have {0}. The new version will be downloaded next to the current one and started; the old one will close."
+  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "You have {0}. The new version will be downloaded next to the current one and started; the old one will close.",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID. Servisu, kas nestrādā, var atzīmēt ar 👎 adreses joslā.": "Address where {url} is the video page address and {id} the YouTube video ID. A service that doesn't work can be marked with 👎 in the address bar.",
+  "Adresē jābūt {url} vai {id}": "The address must contain {url} or {id}",
+  "Atjaunot paslēptos ({0})": "Restore hidden ({0})",
+  "Atver video adresi lejupielādes servisā. Ja serviss nestrādā, atzīmē to ar 👎 adreses joslā.": "Opens the video address in a download service. If the service doesn't work, mark it with 👎 in the address bar.",
+  "Izslēgts – visi Brauzer logi ir zem vienas ikonas, kā citiem pārlūkiem": "Off – all Brauzer windows share one icon, like other browsers",
+  "Katram logam sava ikona uzdevumjoslā": "Separate taskbar icon for each window",
+  "Mājaslapa": "Website",
+  "Nerādīt {0} vietnei {1}": "Don't show {0} for {1}",
+  "Noņemt {0} pavisam": "Remove {0} completely",
+  "Paldies! Serviss paliek sarakstā": "Thanks! The service stays in the list",
+  "Pievienot servisu…": "Add service…",
+  "Savi video servisi": "Your own video services",
+  "Vai {0} lejupielādēja video?": "Did {0} download the video?",
+  "{0} noņemts": "{0} removed",
+  "{0} vairs netiks piedāvāts vietnei {1}": "{0} will no longer be offered for {1}",
+  "Šai vietnei nav strādājoša servisa": "No working service for this site"
 }

@@ -659,5 +659,21 @@
   "Lejupielādē… {0}%": "Загрузка… {0}%",
   "Palaiž jauno versiju…": "Запуск новой версии…",
   "Pārbaudīt atjauninājumus": "Проверять обновления",
-  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "У вас {0}. Новая версия будет скачана рядом с текущей и запущена; старая закроется."
+  "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "У вас {0}. Новая версия будет скачана рядом с текущей и запущена; старая закроется.",
+  "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID. Servisu, kas nestrādā, var atzīmēt ar 👎 adreses joslā.": "Адрес, где {url} – адрес страницы с видео, {id} – ID видео YouTube. Неработающий сервис можно отметить 👎 в адресной строке.",
+  "Adresē jābūt {url} vai {id}": "Адрес должен содержать {url} или {id}",
+  "Atjaunot paslēptos ({0})": "Вернуть скрытые ({0})",
+  "Atver video adresi lejupielādes servisā. Ja serviss nestrādā, atzīmē to ar 👎 adreses joslā.": "Открывает адрес видео в сервисе загрузки. Если сервис не работает, отметьте его 👎 в адресной строке.",
+  "Izslēgts – visi Brauzer logi ir zem vienas ikonas, kā citiem pārlūkiem": "Выкл. – все окна Brauzer под одним значком, как в других браузерах",
+  "Katram logam sava ikona uzdevumjoslā": "Отдельный значок на панели задач для каждого окна",
+  "Mājaslapa": "Сайт",
+  "Nerādīt {0} vietnei {1}": "Не показывать {0} для {1}",
+  "Noņemt {0} pavisam": "Удалить {0} совсем",
+  "Paldies! Serviss paliek sarakstā": "Спасибо! Сервис остаётся в списке",
+  "Pievienot servisu…": "Добавить сервис…",
+  "Savi video servisi": "Свои видеосервисы",
+  "Vai {0} lejupielādēja video?": "{0} скачал видео?",
+  "{0} noņemts": "{0} удалён",
+  "{0} vairs netiks piedāvāts vietnei {1}": "{0} больше не будет предлагаться для {1}",
+  "Šai vietnei nav strādājoša servisa": "Для этого сайта нет рабочего сервиса"
 }

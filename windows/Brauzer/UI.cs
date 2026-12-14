@@ -167,6 +167,23 @@ public static class UI
 }
 
 /// <summary>Cilnes nosaukuma izgaisums pikseļos no labās malas (nevis % no teksta, kas pārplūst): parametrs "sākums,beigas" – cik px no labās malas sāk izgaist un kur jau neredzams.</summary>
+/// <summary>Cilnes fona krāsa → gradients no caurspīdīga uz šo krāsu (fons zem X, kas aizsedz teksta galu)</summary>
+public sealed class FadeBgConverter : System.Windows.Data.IValueConverter
+{
+    public object Convert(object value, System.Type t, object p, System.Globalization.CultureInfo c)
+    {
+        var col = value is SolidColorBrush s && s.Color.A > 0 ? s.Color
+            : (Application.Current.TryFindResource("Hover") as SolidColorBrush)?.Color ?? Colors.Gray;
+        var b = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+        b.GradientStops.Add(new GradientStop(Color.FromArgb(0, col.R, col.G, col.B), 0));
+        b.GradientStops.Add(new GradientStop(col, 0.5));
+        b.GradientStops.Add(new GradientStop(col, 1));
+        b.Freeze();
+        return b;
+    }
+    public object ConvertBack(object v, System.Type t, object p, System.Globalization.CultureInfo c) => throw new System.NotSupportedException();
+}
+
 public sealed class FadeRightConverter : System.Windows.Data.IValueConverter
 {
     public object Convert(object value, System.Type t, object p, System.Globalization.CultureInfo c)

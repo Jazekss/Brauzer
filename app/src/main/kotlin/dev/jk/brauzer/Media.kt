@@ -55,6 +55,7 @@ fun BrowserActivity.onExtMessage(t: Tab, data: String) {
             val h = t.pageHost ?: return
             if (cookieToasted.add(h)) toast(tr("Sīkdatnes noraidītas"))
         }
+        "adtap" -> adTap(t, o)
         "media" -> {
             if (!Extensions.canUse(this, ext, "media")) return
             val d = o.optJSONObject("d") ?: return
@@ -69,6 +70,26 @@ fun BrowserActivity.onExtMessage(t: Tab, data: String) {
             addMedia(t, url, kind, d.optString("label"), fromNet = false)
         }
     }
+}
+
+private var lastAdTap = 0L
+
+/** Īsts pieskāriens YouTube reklāmas pogai "Izlaist" (skripta click() YouTube neņem vērā). */
+fun BrowserActivity.adTap(t: Tab, o: JSONObject) {
+    val w = t.web ?: return
+    val host = Uri.parse(w.url ?: return).host ?: return
+    if (!prefs.adBlock || !Regex("(^|\\.)youtube\\.com$").containsMatchIn(host)) return
+    val now = android.os.SystemClock.uptimeMillis()
+    if (now - lastAdTap < 1000) return
+    lastAdTap = now
+    @Suppress("DEPRECATION") val sc = w.scale
+    val x = o.optDouble("x", -1.0).toFloat() * sc
+    val y = o.optDouble("y", -1.0).toFloat() * sc
+    if (x < 0 || y < 0 || x > w.width || y > w.height) return
+    val down = android.view.MotionEvent.obtain(now, now, android.view.MotionEvent.ACTION_DOWN, x, y, 0)
+    val up = android.view.MotionEvent.obtain(now, now + 60, android.view.MotionEvent.ACTION_UP, x, y, 0)
+    w.dispatchTouchEvent(down); w.dispatchTouchEvent(up)
+    down.recycle(); up.recycle()
 }
 
 fun BrowserActivity.addMedia(t: Tab, url: String, kind: String, label: String, fromNet: Boolean) {
