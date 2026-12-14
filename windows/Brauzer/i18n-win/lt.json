@@ -660,6 +660,7 @@
   "Palaiž jauno versiju…": "Paleidžiama nauja versija…",
   "Pārbaudīt atjauninājumus": "Tikrinti naujinius",
   "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Turi {0}. Nauja versija bus atsisiųsta šalia dabartinės ir paleista; senoji užsidarys.",
+  "Tev ir {0}. Tiks lejupielādēts un palaists jaunās versijas instalētājs; Brauzer aizvērsies.": "Turite {0}. Naujos versijos diegimo programa bus atsisiųsta ir paleista; Brauzer užsidarys.",
   "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID. Servisu, kas nestrādā, var atzīmēt ar 👎 adreses joslā.": "Adresas, kur {url} – vaizdo įrašo puslapio adresas, {id} – YouTube vaizdo įrašo ID. Neveikiančią paslaugą galima pažymėti 👎 adreso juostoje.",
   "Adresē jābūt {url} vai {id}": "Adrese turi būti {url} arba {id}",
   "Atjaunot paslēptos ({0})": "Atkurti paslėptas ({0})",

@@ -660,6 +660,7 @@
   "Palaiž jauno versiju…": "Uruchamianie nowej wersji…",
   "Pārbaudīt atjauninājumus": "Sprawdzaj aktualizacje",
   "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Masz {0}. Nowa wersja zostanie pobrana obok obecnej i uruchomiona; stara zostanie zamknięta.",
+  "Tev ir {0}. Tiks lejupielādēts un palaists jaunās versijas instalētājs; Brauzer aizvērsies.": "Masz {0}. Instalator nowej wersji zostanie pobrany i uruchomiony; Brauzer zostanie zamknięty.",
   "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID. Servisu, kas nestrādā, var atzīmēt ar 👎 adreses joslā.": "Adres, w którym {url} to adres strony z filmem, a {id} – identyfikator filmu YouTube. Niedziałającą usługę można oznaczyć 👎 na pasku adresu.",
   "Adresē jābūt {url} vai {id}": "Adres musi zawierać {url} lub {id}",
   "Atjaunot paslēptos ({0})": "Przywróć ukryte ({0})",

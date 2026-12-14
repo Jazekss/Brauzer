@@ -660,6 +660,7 @@
   "Palaiž jauno versiju…": "Запуск нової версії…",
   "Pārbaudīt atjauninājumus": "Перевіряти оновлення",
   "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "У вас {0}. Нову версію буде завантажено поруч із поточною й запущено; стара закриється.",
+  "Tev ir {0}. Tiks lejupielādēts un palaists jaunās versijas instalētājs; Brauzer aizvērsies.": "У вас {0}. Інсталятор нової версії буде завантажено й запущено; Brauzer закриється.",
   "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID. Servisu, kas nestrādā, var atzīmēt ar 👎 adreses joslā.": "Адреса, де {url} – адреса сторінки з відео, {id} – ID відео YouTube. Непрацюючий сервіс можна позначити 👎 в адресному рядку.",
   "Adresē jābūt {url} vai {id}": "Адреса має містити {url} або {id}",
   "Atjaunot paslēptos ({0})": "Повернути приховані ({0})",

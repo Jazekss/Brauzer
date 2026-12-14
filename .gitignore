@@ -20,3 +20,6 @@ windows/**/obj/
 # Sinhronizācijas serveris
 sync/node_modules/
 sync/.wrangler/
+
+# Windows instalētāja būvējums
+windows/artifacts/

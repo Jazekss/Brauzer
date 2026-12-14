@@ -660,6 +660,7 @@
   "Palaiž jauno versiju…": "Käivitan uut versiooni…",
   "Pārbaudīt atjauninājumus": "Otsi uuendusi",
   "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.": "Sul on {0}. Uus versioon laaditakse praeguse kõrvale alla ja käivitatakse; vana suletakse.",
+  "Tev ir {0}. Tiks lejupielādēts un palaists jaunās versijas instalētājs; Brauzer aizvērsies.": "Sul on {0}. Uue versiooni paigaldaja laaditakse alla ja käivitatakse; Brauzer suletakse.",
   "Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID. Servisu, kas nestrādā, var atzīmēt ar 👎 adreses joslā.": "Aadress, kus {url} on videolehe aadress ja {id} YouTube'i video ID. Mittetöötava teenuse saab aadressiribal märkida 👎-ga.",
   "Adresē jābūt {url} vai {id}": "Aadressis peab olema {url} või {id}",
   "Atjaunot paslēptos ({0})": "Taasta peidetud ({0})",

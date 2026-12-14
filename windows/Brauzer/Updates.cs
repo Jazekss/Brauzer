@@ -28,6 +28,21 @@ public static class Updates
     static DispatcherTimer? timer;
     static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
+    /// <summary>Uzstādīts ar instalētāju (Program Files\JKapps\Brauzer vai reģistrā norādītā mape), nevis portatīvais exe</summary>
+    public static bool Installed { get; } = DetectInstalled();
+    static bool DetectInstalled()
+    {
+        try
+        {
+            var dir = Path.GetDirectoryName(Environment.ProcessPath) ?? "";
+            foreach (var root in new[] { Microsoft.Win32.Registry.LocalMachine, Microsoft.Win32.Registry.CurrentUser })
+                if (root.OpenSubKey(@"Software\JKapps\Brauzer")?.GetValue("InstallPath") is string p &&
+                    string.Equals(Path.GetFullPath(p).TrimEnd('\\'), dir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        catch { }
+        return false;
+    }
+
     public static string Current => System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
 
     static bool Newer(string a, string b)
@@ -65,13 +80,16 @@ public static class Updates
             if (!r.IsSuccessStatusCode) return null;
             using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync());
             var o = doc.RootElement;
-            string? exe = null, name = null, ver = null;
+            // laidienā var būt gan instalētājs (…_windows-setup_….exe), gan portatīvais exe: instalētai versijai ņem instalētāju
+            string? exe = null, name = null, ver = null; bool best = false;
             if (o.TryGetProperty("assets", out var assets))
                 foreach (var a in assets.EnumerateArray())
                 {
                     var n = a.GetProperty("name").GetString() ?? "";
                     var m = Regex.Match(n, @"^Brauzer_(\d+(?:\.\d+)+)_windows.*\.exe$", RegexOptions.IgnoreCase);
-                    if (m.Success) { exe = a.GetProperty("browser_download_url").GetString(); name = n; ver = m.Groups[1].Value; break; }
+                    if (!m.Success || best) continue;
+                    best = n.Contains("setup", StringComparison.OrdinalIgnoreCase) == Installed;
+                    if (exe == null || best) { exe = a.GetProperty("browser_download_url").GetString(); name = n; ver = m.Groups[1].Value; }
                 }
             if (ver == null) return null; // šajā laidienā nav Windows versijas
             return new Release(ver, o.TryGetProperty("html_url", out var h) ? h.GetString() ?? Page : Page, exe, name,
@@ -143,7 +161,9 @@ public static class Updates
         st.Children.Add(UI.Text(L.T("Pieejama jauna versija {0}", rel.Version), 14, "Text", FontWeights.SemiBold));
         st.Children.Add(UI.Text(skipped
             ? L.T("Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.", Current)
-            : L.T("Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.", Current), 12, "Dim", wrap: true, margin: new Thickness(0, 4, 0, 0)));
+            : L.T(rel.ExeName?.Contains("setup", StringComparison.OrdinalIgnoreCase) == true
+                ? "Tev ir {0}. Tiks lejupielādēts un palaists jaunās versijas instalētājs; Brauzer aizvērsies."
+                : "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.", Current), 12, "Dim", wrap: true, margin: new Thickness(0, 4, 0, 0)));
         var status = UI.Text("", 12, "Dim", wrap: true, margin: new Thickness(0, 6, 0, 0));
         st.Children.Add(status);
         var pop = new System.Windows.Controls.Primitives.Popup
@@ -183,11 +203,13 @@ public static class Updates
 
     static void Open(string url) { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { } }
 
-    /// <summary>Lejupielādē jauno exe blakus pašreizējam (ja tur var rakstīt), citādi lejupielāžu mapē</summary>
+    /// <summary>Lejupielādē jauno versiju (instalētāju vai portatīvo exe)</summary>
     static async Task<string> DownloadAsync(Release rel, Action<int> progress)
     {
+        // instalētājs – pagaidu mapē; portatīvais exe – blakus pašreizējam (ja tur var rakstīt), citādi lejupielāžu mapē
         var dir = Path.GetDirectoryName(Environment.ProcessPath) ?? S.Downloads;
-        try { var t = Path.Combine(dir, ".bz-write-test"); File.WriteAllText(t, ""); File.Delete(t); } catch { dir = S.Downloads; }
+        if (rel.ExeName?.Contains("setup", StringComparison.OrdinalIgnoreCase) == true) dir = Path.Combine(Path.GetTempPath(), "Brauzer-update");
+        else try { var t = Path.Combine(dir, ".bz-write-test"); File.WriteAllText(t, ""); File.Delete(t); } catch { dir = S.Downloads; }
         Directory.CreateDirectory(dir);
         var path = Path.Combine(dir, rel.ExeName ?? $"Brauzer_{rel.Version}_windows.exe");
         var tmp = path + ".part";
