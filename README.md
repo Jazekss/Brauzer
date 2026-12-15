@@ -16,6 +16,9 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Windows 0.2.23**
+- Extension icons are simple by default – the same one-colour style as the rest of the toolbar (other extensions' icons in greyscale). Prefer colour? Turn on «Colourful extension icons» in the extension settings.
+
 **Windows 0.2.22**
 - Updates always install the newest version: Brauzer checks GitHub again right before downloading (and when you open the update notice), so it no longer installs the version found hours earlier and then asks again.
 

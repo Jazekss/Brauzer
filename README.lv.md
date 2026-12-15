@@ -11,6 +11,9 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 
 ## Jaunumi
 
+**Windows 0.2.23**
+- Paplašinājumu ikonas noklusējumā vienkāršas – tādā pašā vienkrāsainā stilā kā pārējā rīkjosla (citu paplašinājumu ikonas pelēktoņos). Krāsainās var ieslēgt paplašinājumu iestatījumos («Krāsainas paplašinājumu ikonas»).
+
 **Windows 0.2.22**
 - Atjauninājums vienmēr uz jaunāko versiju: Brauzer tieši pirms lejupielādes (un atverot paziņojumu) vēlreiz pārbauda GitHub, tāpēc vairs neuzstāda pirms vairākām stundām atrasto versiju, lai pēc tam prasītu vēlreiz.
 
