@@ -114,6 +114,7 @@ if(t==='BODY'||t==='HTML')break;}}catch(e){}return null;})(" + x.ToString(System
         items.Add(Cmd(L.T("Bloķēt elementu"), () => { if (cur == t) StartPicker(); }));
         items.Add(Cmd(L.T("Kopīgot ar QR kodu"), () => { if (cur == t) ShareQr(t); }));
         items.Add(Cmd(L.T("Izstrādātāja rīki"), () => { if (cur == t) _ = ToggleDevBoxAsync(t); }));
+        items.Add(Cmd(L.T("Ekrāna izmēri"), () => { if (cur == t) ToggleResponsive(t); }));
         if (inspect != null) { Sep(); items.Add(inspect); }
     }
 

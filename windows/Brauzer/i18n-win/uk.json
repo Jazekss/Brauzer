@@ -743,5 +743,22 @@
   "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Попереджає про шахрайські посилання та підроблені сторінки входу.",
   "Krāsainas paplašinājumu ikonas": "Кольорові значки розширень",
   "Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors.": "Вимк. – прості значки, як на решті панелі інструментів; увімк. – кольорові значки, як їх намалював автор.",
-  "Klikšķis paņem krāsu · Esc atceļ": "Клацання бере колір · Esc – скасувати"
+  "Klikšķis paņem krāsu · Esc atceļ": "Клацання бере колір · Esc – скасувати",
+  "Ekrāna izmēri": "Розміри екрана",
+  "Ekrāna izmēri – vairāki skati": "Розміри екрана – кілька видів",
+  "Ekrāna izmērus var skatīt tikai tīmekļa lapai": "Розміри екрана доступні лише для вебсторінки",
+  "Dators + planšete + telefons": "Комп'ютер + планшет + телефон",
+  "Visi telefoni": "Усі телефони",
+  "Telefons S": "Телефон S",
+  "Telefons M": "Телефон M",
+  "Telefons L": "Телефон L",
+  "Planšete L": "Планшет L",
+  "Mazs klēpjdators": "Малий ноутбук",
+  "Liels monitors": "Великий монітор",
+  "Dators": "Комп'ютер",
+  "dators": "комп'ютер",
+  "planšete": "планшет",
+  "telefons": "телефон",
+  "Pārlādēt visus": "Перезавантажити всі",
+  "Sinhronizēt ritināšanu un saites": "Синхронізувати прокручування та посилання"
 }

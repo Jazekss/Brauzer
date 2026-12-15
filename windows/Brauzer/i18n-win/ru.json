@@ -743,5 +743,22 @@
   "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Предупреждает о мошеннических ссылках и поддельных страницах входа.",
   "Krāsainas paplašinājumu ikonas": "Цветные значки расширений",
   "Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors.": "Выкл. – простые значки, как на остальной панели инструментов; вкл. – цветные значки, как их нарисовал автор.",
-  "Klikšķis paņem krāsu · Esc atceļ": "Щелчок берёт цвет · Esc – отмена"
+  "Klikšķis paņem krāsu · Esc atceļ": "Щелчок берёт цвет · Esc – отмена",
+  "Ekrāna izmēri": "Размеры экрана",
+  "Ekrāna izmēri – vairāki skati": "Размеры экрана – несколько видов",
+  "Ekrāna izmērus var skatīt tikai tīmekļa lapai": "Размеры экрана доступны только для веб-страницы",
+  "Dators + planšete + telefons": "Компьютер + планшет + телефон",
+  "Visi telefoni": "Все телефоны",
+  "Telefons S": "Телефон S",
+  "Telefons M": "Телефон M",
+  "Telefons L": "Телефон L",
+  "Planšete L": "Планшет L",
+  "Mazs klēpjdators": "Маленький ноутбук",
+  "Liels monitors": "Большой монитор",
+  "Dators": "Компьютер",
+  "dators": "компьютер",
+  "planšete": "планшет",
+  "telefons": "телефон",
+  "Pārlādēt visus": "Перезагрузить все",
+  "Sinhronizēt ritināšanu un saites": "Синхронизировать прокрутку и ссылки"
 }

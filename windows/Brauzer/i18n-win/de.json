@@ -743,5 +743,22 @@
   "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Warnt vor Betrugslinks und gefälschten Anmeldeseiten.",
   "Krāsainas paplašinājumu ikonas": "Farbige Erweiterungssymbole",
   "Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors.": "Aus – schlichte Symbole wie in der übrigen Symbolleiste; an – die farbigen Symbole, wie der Autor sie gestaltet hat.",
-  "Klikšķis paņem krāsu · Esc atceļ": "Klick nimmt die Farbe · Esc bricht ab"
+  "Klikšķis paņem krāsu · Esc atceļ": "Klick nimmt die Farbe · Esc bricht ab",
+  "Ekrāna izmēri": "Bildschirmgrößen",
+  "Ekrāna izmēri – vairāki skati": "Bildschirmgrößen – mehrere Ansichten",
+  "Ekrāna izmērus var skatīt tikai tīmekļa lapai": "Bildschirmgrößen gibt es nur für Webseiten",
+  "Dators + planšete + telefons": "Desktop + Tablet + Handy",
+  "Visi telefoni": "Alle Handys",
+  "Telefons S": "Handy S",
+  "Telefons M": "Handy M",
+  "Telefons L": "Handy L",
+  "Planšete L": "Tablet L",
+  "Mazs klēpjdators": "Kleiner Laptop",
+  "Liels monitors": "Großer Monitor",
+  "Dators": "Desktop",
+  "dators": "Desktop",
+  "planšete": "Tablet",
+  "telefons": "Handy",
+  "Pārlādēt visus": "Alle neu laden",
+  "Sinhronizēt ritināšanu un saites": "Scrollen und Links synchronisieren"
 }

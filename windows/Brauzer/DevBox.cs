@@ -373,6 +373,7 @@ public partial class MainWindow
             }),
             (L.T("Pagriezt"), "", () => { if (on.W > 0) _ = DevSetSizeAsync(t, (on.H, on.W, on.Mobile, on.Name)); }),
             (L.T("Īstais izmērs"), "", () => _ = DevSetSizeAsync(t, null)));
+        DevButtons((L.T("Ekrāna izmēri – vairāki skati"), "\uE7F4", () => ToggleResponsive(t)));
         DevH(L.T("Divi skati blakus"));
         DevNote(L.T("Atver to pašu lapu blakus telefona skatā – vienlaikus redzi datora un telefona izskatu."));
         DevButtons((L.T("Dators + telefons"), "", () => _ = DevDualAsync(t, false)),

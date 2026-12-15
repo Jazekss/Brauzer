@@ -743,5 +743,22 @@
   "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Hoiatab petulinkide ja võltsitud sisselogimislehtede eest.",
   "Krāsainas paplašinājumu ikonas": "Värvilised laienduste ikoonid",
   "Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors.": "Väljas – lihtsad ikoonid nagu ülejäänud tööriistaribal; sees – värvilised ikoonid, nagu autor need joonistas.",
-  "Klikšķis paņem krāsu · Esc atceļ": "Klõps võtab värvi · Esc tühistab"
+  "Klikšķis paņem krāsu · Esc atceļ": "Klõps võtab värvi · Esc tühistab",
+  "Ekrāna izmēri": "Ekraanisuurused",
+  "Ekrāna izmēri – vairāki skati": "Ekraanisuurused – mitu vaadet",
+  "Ekrāna izmērus var skatīt tikai tīmekļa lapai": "Ekraanisuurusi saab vaadata ainult veebilehel",
+  "Dators + planšete + telefons": "Arvuti + tahvel + telefon",
+  "Visi telefoni": "Kõik telefonid",
+  "Telefons S": "Telefon S",
+  "Telefons M": "Telefon M",
+  "Telefons L": "Telefon L",
+  "Planšete L": "Tahvel L",
+  "Mazs klēpjdators": "Väike sülearvuti",
+  "Liels monitors": "Suur monitor",
+  "Dators": "Arvuti",
+  "dators": "arvuti",
+  "planšete": "tahvel",
+  "telefons": "telefon",
+  "Pārlādēt visus": "Laadi kõik uuesti",
+  "Sinhronizēt ritināšanu un saites": "Sünkrooni kerimine ja lingid"
 }

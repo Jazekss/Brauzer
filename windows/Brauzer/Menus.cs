@@ -140,6 +140,7 @@ public partial class MainWindow
         MI(m, L.T("Lejupielādes"), "", ShowDownloads, keys: "Ctrl+J");
         MI(m, L.T("Paplašinājumi"), "", () => OpenSettings("extensions"));
         MI(m, L.T("Izstrādātāja rīki"), "\uEC7A", () => _ = ToggleDevBoxAsync(t), keys: "Ctrl+Shift+D");
+        MI(m, L.T("Ekrāna izmēri"), "\uE7F4", () => ToggleResponsive(t), hasPage, "Ctrl+Shift+M");
         Sep(m);
         var zoom = Sub(m, L.T("Tālummaiņa") + (hasPage ? $"  {Math.Round(t!.Web.ZoomFactor * 100)} %" : ""), "");
         MI(zoom, L.T("Tuvināt"), "", () => t!.Web.ZoomFactor = Math.Min(5, t.Web.ZoomFactor + 0.1), hasPage, "Ctrl++");

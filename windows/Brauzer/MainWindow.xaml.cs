@@ -282,6 +282,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public void Activate(BrowserTab t, bool focus = true)
     {
         if (cur == t) return;
+        if (ResponsiveOpen) CloseResponsive();
         if (cur != null) cur.Active = false;
         cur = t;
         t.Active = true;
@@ -718,6 +719,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         });
         else if (ctrl && k == Key.H) H(() => TogglePanel("history"));
         else if (ctrl && shift && k == Key.D) H(() => _ = ToggleDevBoxAsync(cur));
+        else if (ctrl && shift && k == Key.M) H(() => ToggleResponsive(cur));
+        else if (k == Key.Escape && ResponsiveOpen && !fullScreen) H(CloseResponsive);
         else if (ctrl && shift && k == Key.O) H(() => OpenSettings("bookmarks"));
         else if (ctrl && shift && k == Key.B) H(() => { S.BookmarksBar = !S.BookmarksBar; SettingsChanged(); });
         else if (ctrl && k == Key.D) H(ToggleBookmark);
