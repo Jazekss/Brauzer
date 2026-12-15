@@ -16,6 +16,10 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.14 · Windows 0.2.21**
+- Windows: the update button no longer blinks – it's a green arrow with a soft, slowly "breathing" green glow: easy to notice, not distracting.
+- Android: Brauzer is recognised on jkdizains.lv (only there), so the site no longer suggests trying Brauzer and offers the Windows version instead.
+
 **Windows 0.2.20**
 - **Downloaded extensions**: when you download a `.zip`/`.crx` extension, Brauzer offers to add it (and the downloads list has «Add as extension»). Extensions from other sites get a clear warning; an existing one is replaced, not duplicated.
 - New install panel in Brauzer's own style, opening at the extensions button: icon, name, version, description and source – also for the extension store.

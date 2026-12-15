@@ -11,6 +11,10 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 
 ## Jaunumi
 
+**Android 0.9.14 · Windows 0.2.21**
+- Windows: atjauninājuma poga vairs nemirgo – zaļa bultiņa ar maigu, lēni "elpojošu" zaļu spīdumu: pamanāma, bet netraucē.
+- Android: jkdizains.lv atpazīst Brauzer (tikai šajā vietnē) – vairs nepiedāvā izmēģināt Brauzer, bet piedāvā Windows versiju.
+
 **Windows 0.2.20**
 - **Lejupielādēti paplašinājumi**: lejupielādējot `.zip`/`.crx` paplašinājumu, Brauzer piedāvā to pievienot (lejupielāžu sarakstā ir «Pievienot kā paplašinājumu»). Paplašinājumiem no citām vietnēm – skaidrs brīdinājums; esošais tiek aizstāts, nevis dublēts.
 - Jauns pievienošanas panelis Brauzer stilā pie paplašinājumu pogas: ikona, nosaukums, versija, apraksts un avots – arī paplašinājumu veikalam.
