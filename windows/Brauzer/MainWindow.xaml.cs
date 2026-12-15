@@ -429,7 +429,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             var extra = (t.GroupStart ? ChipWidth(t.Group!) + 1 : 0) + (t.GroupEnd ? 1 : 0);
             return (Fixed: t.Pinned ? 44.0 : t.Hidden ? 0.0 : -1.0, Extra: extra);
         }).ToList();
-        int Rows(double tw) => TabRowsPanel.CountRows(items.Select(i => (i.Fixed >= 0 ? i.Fixed : tw + 1) + i.Extra), width, reserve, NewTabBtn.Width + 10);
+        // atstarpe starp cilnēm nāk no tēmas (TabMargin), nevis fiksēts 1 px
+        var gap = TryFindResource("TabMargin") is Thickness tm ? tm.Left + tm.Right : 1;
+        int Rows(double tw) => TabRowsPanel.CountRows(items.Select(i => (i.Fixed >= 0 ? i.Fixed - 1 + gap : tw + gap) + i.Extra), width, reserve, NewTabBtn.Width + 10);
         // Lielākais platums starp lo..hi, ar kuru pietiek ar r rindām (rindu skaits samazinās, samazinot platumu)
         double Largest(double lo, double hi, int r)
         {

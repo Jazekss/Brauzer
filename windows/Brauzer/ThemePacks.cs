@@ -153,6 +153,8 @@ public static class ThemePacks
         r["NavBtnW"] = m.ButtonWidth;
         r["NavBtnH"] = m.ButtonHeight;
         r["BtnCorner"] = new CornerRadius(Math.Min(m.ButtonRadius, Math.Min(m.ButtonWidth, m.ButtonHeight) / 2));
+        // ciļņu platumi atkarīgi no atstarpes – pārrēķina pēc izkārtojuma atjaunošanas
+        Application.Current.Dispatcher.BeginInvoke(() => { foreach (var w in App.Windows) w.UpdateTabWidth(); }, System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
     // ---------- Priekšskatījums iestatījumos ----------
