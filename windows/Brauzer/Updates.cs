@@ -147,7 +147,12 @@ public static class Updates
         buttons[w] = btn;
         w.Closed += (_, _) => buttons.Remove(w);
         Changed += () => w.Dispatcher.BeginInvoke(Upd);
-        btn.Click += (_, _) => ShowBubble(w);
+        btn.Click += async (_, _) =>
+        {
+            // svaigs laidiens, lai burbulis rādītu (un uzstādītu) jaunāko versiju
+            if (await FetchAsync() is { } l && Available != null && Newer(l.Version, Available.Version)) { Available = l; Changed?.Invoke(); }
+            ShowBubble(w);
+        };
         Upd();
     }
 
@@ -188,9 +193,11 @@ public static class Updates
         Button? install = null;
         install = UI.Button(L.T("Lejupielādēt un uzstādīt"), async () =>
         {
-            if (rel.Exe == null) { Open(rel.Page); pop.IsOpen = false; return; }
             hide.Stop(); install!.IsEnabled = false;
             status.Text = L.T("Lejupielādē…");
+            // kopš pārbaudes (līdz 12 h) var būt iznākusi vēl jaunāka versija – uzstāda uzreiz jaunāko, nevis tikai nākamo
+            if (await FetchAsync() is { } latest && latest.Exe != null && Newer(latest.Version, rel.Version)) { rel = latest; Available = latest; Changed?.Invoke(); }
+            if (rel.Exe == null) { Open(rel.Page); pop.IsOpen = false; return; }
             try
             {
                 var path = await DownloadAsync(rel, p => owner.Dispatcher.BeginInvoke(() => status.Text = L.T("Lejupielādē… {0}%", p)));
