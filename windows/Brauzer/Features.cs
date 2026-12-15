@@ -58,6 +58,8 @@ public partial class MainWindow
         if (!t.Incognito) await Add(PasswordScript, "passwords"); // slepenajā režīmā – sava paroļu glabātuve
         await Add(MediaScript, "media");
         await cw.AddScriptToExecuteOnDocumentCreatedAsync(ExtStore.Script);
+        // veikala «Krāsu pipete»: paplašinājuma skripts (izolētā pasaulē) prasa Brauzer pipeti caur window.postMessage
+        await cw.AddScriptToExecuteOnDocumentCreatedAsync("if(window.top===window)addEventListener('message',function(e){if(e.source===window&&e.data&&e.data.bzEyeDrop===1)try{window.chrome.webview.postMessage(JSON.stringify({t:'eyedrop'}))}catch(x){}});");
         if ((ytdlScript ??= ReadScript("ytdl.js")) is { } yd) await Add("window.__bzYtLabel=" + JsonSerializer.Serialize(L.T("Lejupielādēt")) + ";" + yd, "ytdl");
         if ((eyeScript ??= ReadScript("pweye.js")) is { } eye) await cw.AddScriptToExecuteOnDocumentCreatedAsync(eye);
         if ((fixScript ??= ReadScript("sitefix.js")) is { } fix) await cw.AddScriptToExecuteOnDocumentCreatedAsync(fix);
@@ -112,6 +114,7 @@ public partial class MainWindow
             if (kind is "pick" or "pickx") { OnPickMessage(t, r, kind); return; }
             if (kind == "unhide") { OnUnhideMessage(t, r); return; }
             if (kind == "dev") { DevOnMessage(t, r); return; }
+            if (kind == "eyedrop") { OnEyeDropMessage(t); return; }
             if (kind == "media" && r.TryGetProperty("d", out var d))
             {
                 var url = d.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "";

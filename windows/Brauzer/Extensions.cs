@@ -416,6 +416,7 @@ public partial class MainWindow
             // veikala paplašinājumi: poga darbojas aktīvajā lapā (WebView2 neatbalsta chrome.action.onClicked)
             if (r.TryGetProperty("brauzer_action", out var ba) && ba.GetString() is { Length: > 0 } act)
             {
+                if (act == "color-picker" && cur != null) GrantEyeDropper(cur);
                 if (cur?.Web.CoreWebView2 is { } cw) _ = cw.ExecuteScriptAsync("window.postMessage({bzExtAction:" + System.Text.Json.JsonSerializer.Serialize(act) + "},'*')");
                 return;
             }

@@ -1,4 +1,5 @@
-// JSON skatītājs: neapstrādātu JSON atbildi pārvērš sakļaujamā kokā ar krāsām, meklēšanu un kopēšanu.
+// JSON skatītājs un koda formatētājs: JSON lapas (API atbildes) automātiski parāda kā sakļaujamu koku;
+// paplašinājuma poga jebkurā lapā atver formatētāju (JSON / CSS / JavaScript / HTML) ar kopēšanu.
 (function () {
   if (window.top !== window) return;
   var T = BZX.T({
@@ -8,6 +9,60 @@
     uk: { tree: 'Дерево', raw: 'Текст', copy: 'Копіювати', copied: 'Скопійовано', search: 'Пошук у ключах і значеннях…', expand: 'Розгорнути все', collapse: 'Згорнути все', items: 'елементів', keys: 'ключів' },
     de: { tree: 'Baum', raw: 'Roh', copy: 'Kopieren', copied: 'Kopiert', search: 'In Schlüsseln und Werten suchen…', expand: 'Alles aufklappen', collapse: 'Alles zuklappen', items: 'Elemente', keys: 'Schlüssel' }
   });
+  var F = BZX.T({
+    en: { title: 'Code formatter', input: 'Paste code here – JSON, CSS, JavaScript or HTML', auto: 'Auto', format: 'Format', minify: 'Minify', clear: 'Clear', out: 'Result', copy: 'Copy result', copied: 'Copied', detected: 'Detected: {0}', fixed: 'Fixed small errors: {0}', spaces: '{0} spaces', tab: 'Tab', nomin: 'JavaScript is only formatted (minifying could break the code)', fromPage: 'Formatter' },
+    lv: { title: 'Koda formatētājs', input: 'Ielīmē kodu šeit – JSON, CSS, JavaScript vai HTML', auto: 'Automātiski', format: 'Formatēt', minify: 'Saspiest', clear: 'Notīrīt', out: 'Rezultāts', copy: 'Kopēt rezultātu', copied: 'Nokopēts', detected: 'Noteikts: {0}', fixed: 'Izlabotas sīkas kļūdas: {0}', spaces: '{0} atstarpes', tab: 'Tabulators', nomin: 'JavaScript tikai formatē (saspiešana var sabojāt kodu)', fromPage: 'Formatētājs' },
+    ru: { title: 'Форматирование кода', input: 'Вставьте код – JSON, CSS, JavaScript или HTML', auto: 'Авто', format: 'Форматировать', minify: 'Сжать', clear: 'Очистить', out: 'Результат', copy: 'Копировать результат', copied: 'Скопировано', detected: 'Определено: {0}', fixed: 'Исправлены мелкие ошибки: {0}', spaces: '{0} пробела', tab: 'Табуляция', nomin: 'JavaScript только форматируется (сжатие может сломать код)', fromPage: 'Форматирование' },
+    uk: { title: 'Форматування коду', input: 'Вставте код – JSON, CSS, JavaScript або HTML', auto: 'Авто', format: 'Форматувати', minify: 'Стиснути', clear: 'Очистити', out: 'Результат', copy: 'Копіювати результат', copied: 'Скопійовано', detected: 'Визначено: {0}', fixed: 'Виправлено дрібні помилки: {0}', spaces: '{0} пробіли', tab: 'Табуляція', nomin: 'JavaScript лише форматується (стиснення може зламати код)', fromPage: 'Форматування' },
+    de: { title: 'Code-Formatierer', input: 'Code hier einfügen – JSON, CSS, JavaScript oder HTML', auto: 'Automatisch', format: 'Formatieren', minify: 'Minimieren', clear: 'Leeren', out: 'Ergebnis', copy: 'Ergebnis kopieren', copied: 'Kopiert', detected: 'Erkannt: {0}', fixed: 'Kleine Fehler behoben: {0}', spaces: '{0} Leerzeichen', tab: 'Tabulator', nomin: 'JavaScript wird nur formatiert (Minimieren könnte den Code beschädigen)', fromPage: 'Formatierer' }
+  });
+  var NAMES = { json: 'JSON', css: 'CSS', js: 'JavaScript', html: 'HTML' };
+  var fp = null;
+  // Formatētāja logs: kreisajā pusē ielīmē, labajā – formatēts rezultāts ar kopēšanas pogu
+  function formatter(initial) {
+    if (fp) { fp.close(); return; }
+    fp = BZX.panel(F('title'), function () { fp = null; }, { w: 'min(1100px, 94vw)', h: '78vh' });
+    var b = fp.body; b.style.cssText = 'display:flex;flex-direction:column;gap:8px;flex:1;min-height:0';
+    var bar = BZX.el('div', 'row'); bar.style.flexWrap = 'wrap';
+    var mode = BZX.el('select'); mode.style.width = 'auto';
+    [['auto', F('auto')], ['json', 'JSON'], ['css', 'CSS'], ['js', 'JavaScript'], ['html', 'HTML']].forEach(function (o) { var op = BZX.el('option', '', o[1]); op.value = o[0]; mode.appendChild(op); });
+    var ind = BZX.el('select'); ind.style.width = 'auto';
+    [['  ', F('spaces').replace('{0}', 2)], ['    ', F('spaces').replace('{0}', 4)], ['\t', F('tab')]].forEach(function (o) { var op = BZX.el('option', '', o[1]); op.value = o[0]; ind.appendChild(op); });
+    var bF = BZX.el('button', 'k a', F('format')), bM = BZX.el('button', 'k', F('minify')), bC = BZX.el('button', 'k', F('clear'));
+    var info = BZX.el('span', 'm'); info.style.flex = '1';
+    [mode, ind, bF, bM, bC, info].forEach(function (x) { bar.appendChild(x); });
+    var panes = BZX.el('div'); panes.style.cssText = 'display:flex;gap:8px;flex:1;min-height:0';
+    var inp = BZX.el('textarea'); inp.placeholder = F('input'); inp.spellcheck = false;
+    var right = BZX.el('div'); right.style.cssText = 'flex:1;position:relative;display:flex;min-width:0';
+    var out = BZX.el('textarea'); out.readOnly = true; out.spellcheck = false; out.placeholder = F('out');
+    [inp, out].forEach(function (t) { t.style.cssText = 'flex:1;resize:none;min-width:0;height:100%;white-space:pre;overflow:auto;tab-size:4'; });
+    var cp = BZX.el('button', 'ib', '⧉'); cp.title = F('copy'); cp.style.cssText += ';position:absolute;top:6px;right:18px';
+    right.appendChild(out); right.appendChild(cp);
+    panes.appendChild(inp); panes.appendChild(right);
+    b.appendChild(bar); b.appendChild(panes);
+    var min = false, tm = 0;
+    try { chrome.storage.local.get(['mode', 'ind'], function (r) { if (r && r.mode) mode.value = r.mode; if (r && r.ind) ind.value = r.ind; }); } catch (e) { }
+    function run() {
+      try { chrome.storage.local.set({ mode: mode.value, ind: ind.value }); } catch (e) { }
+      if (!inp.value.trim()) { out.value = ''; info.textContent = ''; info.style.color = ''; return; }
+      var r = BZFMT.format(inp.value, mode.value, ind.value, min);
+      if (r.err) { info.textContent = '⚠ ' + r.err; info.style.color = '#ff8a8e'; return; }
+      out.value = r.out;
+      var msg = F('detected').replace('{0}', NAMES[r.mode]);
+      if (r.warn) msg += ' · ' + F('fixed').replace('{0}', r.warn);
+      if (min && r.mode === 'js') msg += ' · ' + F('nomin');
+      info.textContent = msg; info.style.color = '';
+    }
+    inp.oninput = function () { clearTimeout(tm); tm = setTimeout(run, 250); };
+    mode.onchange = ind.onchange = run;
+    bF.onclick = function () { min = false; run(); };
+    bM.onclick = function () { min = true; run(); };
+    bC.onclick = function () { inp.value = ''; run(); inp.focus(); };
+    cp.onclick = function () { if (out.value) BZX.copy(out.value).then(function () { BZX.toast(F('copied')); }); };
+    inp.onkeydown = function (e) { if (e.key === 'Tab') { e.preventDefault(); var s = inp.selectionStart; inp.setRangeText('  ', s, inp.selectionEnd, 'end'); } };
+    if (initial) { inp.value = initial; run(); }
+    setTimeout(function () { inp.focus(); }, 0);
+  }
   function detect() {
     var ct = document.contentType || '';
     var b = document.body;
@@ -19,7 +74,7 @@
     try { return { data: JSON.parse(text), text: text, pre: pre }; } catch (e) { return null; }
   }
   var found = detect();
-  if (!found) return;
+  if (!found) { BZX.onAction('json-viewer', function () { formatter(''); }); return; }
   var css = document.createElement('style');
   css.textContent =
     'body.bzj{margin:0;background:#1c1c20;color:#e8e8ee;font:13px/1.55 Consolas,"Cascadia Mono",monospace}' +
@@ -37,7 +92,9 @@
   var bTree = BZX.el('button', 'on', T('tree')), bRaw = BZX.el('button', '', T('raw')), bCopy = BZX.el('button', '', T('copy'));
   var bExp = BZX.el('button', '', T('expand')), bCol = BZX.el('button', '', T('collapse'));
   var q = BZX.el('input'); q.placeholder = T('search');
-  [bTree, bRaw, bExp, bCol, q, bCopy].forEach(function (x) { bar.appendChild(x); });
+  var bFmt = BZX.el('button', '', F('fromPage'));
+  bFmt.onclick = function () { formatter(found.text); };
+  [bTree, bRaw, bExp, bCol, q, bCopy, bFmt].forEach(function (x) { bar.appendChild(x); });
   var tree = BZX.el('div', 'bzj-tree'), raw = BZX.el('pre', 'bzj-raw');
   raw.textContent = JSON.stringify(found.data, null, 2); raw.style.display = 'none';
   document.body.appendChild(bar); document.body.appendChild(tree); document.body.appendChild(raw);
@@ -89,5 +146,5 @@
       if (first) first.scrollIntoView({ block: 'center' });
     }, 200);
   };
-  BZX.onAction('json-viewer', function () { (raw.style.display === 'none' ? bRaw : bTree).onclick(); });
+  BZX.onAction('json-viewer', function () { formatter(found.text); });
 })();

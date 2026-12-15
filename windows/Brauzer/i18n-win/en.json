@@ -723,5 +723,6 @@
   "Pievienot paplašinājumu?": "Add extension?",
   "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Warns about scam links and fake login pages.",
   "Krāsainas paplašinājumu ikonas": "Colourful extension icons",
-  "Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors.": "Off – simple icons like the rest of the toolbar; on – the colourful icons as their author drew them."
+  "Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors.": "Off – simple icons like the rest of the toolbar; on – the colourful icons as their author drew them.",
+  "Klikšķis paņem krāsu · Esc atceļ": "Click to pick the colour · Esc cancels"
 }

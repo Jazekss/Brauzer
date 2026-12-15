@@ -723,5 +723,6 @@
   "Pievienot paplašinājumu?": "Добавить расширение?",
   "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Предупреждает о мошеннических ссылках и поддельных страницах входа.",
   "Krāsainas paplašinājumu ikonas": "Цветные значки расширений",
-  "Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors.": "Выкл. – простые значки, как на остальной панели инструментов; вкл. – цветные значки, как их нарисовал автор."
+  "Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors.": "Выкл. – простые значки, как на остальной панели инструментов; вкл. – цветные значки, как их нарисовал автор.",
+  "Klikšķis paņem krāsu · Esc atceļ": "Щелчок берёт цвет · Esc – отмена"
 }
