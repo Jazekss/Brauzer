@@ -26,6 +26,8 @@ public partial class MainWindow
         public (string Name, int W, int H, RespKind Kind) Dev;
         public RespKind? AppliedKind;
         public bool Ready;
+        /// <summary>Emulāciju iestata pa vienai reizei – citādi lapa var sākt ielādēties pirms mobilā UA (vietne atdod datora versiju)</summary>
+        public readonly System.Threading.SemaphoreSlim Gate = new(1, 1);
     }
 
     static readonly (string Id, string Name, int W, int H, RespKind Kind)[] RespPresets =
@@ -356,6 +358,7 @@ window.__bzRespScroll=r=>{lock=Date.now()+300;const e=document.scrollingElement|
         var d = s.Dev;
         var touch = d.Kind != RespKind.Desktop;
         var sc = Math.Max(0.05, scale ?? RespScale(s));
+        await s.Gate.WaitAsync();
         try
         {
             await cw.CallDevToolsProtocolMethodAsync("Emulation.setDeviceMetricsOverride", JsonSerializer.Serialize(new
@@ -389,5 +392,6 @@ window.__bzRespScroll=r=>{lock=Date.now()+300;const e=document.scrollingElement|
             if (!first) cw.Reload();
         }
         catch (Exception ex) { App.Log(ex); }
+        finally { s.Gate.Release(); }
     }
 }
