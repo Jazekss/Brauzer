@@ -40,13 +40,21 @@ EXTS = [
                  ru='Заполняет видимые поля формы правдоподобными тестовыми данными выбранной страны (10 стран: имя, адрес, индекс, телефон, компания). Ничего не отправляет.',
                  uk='Заповнює видимі поля форми правдоподібними тестовими даними обраної країни (10 країн: ім’я, адреса, індекс, телефон, компанія). Нічого не надсилає.',
                  de='Füllt sichtbare Formularfelder mit realistischen Testdaten für das gewählte Land (10 Länder: Name, Adresse, PLZ, Telefon, Firma). Sendet nichts.')),
+  dict(id='page-designer', version='1.0.0', glyph='E771', color='#0FA3A3', run_at='document_start', action=True, js=['json-viewer/fmt.js'],
+       name=dict(en='Page Designer', lv='Lapas dizainers', ru='Дизайнер страниц', uk='Дизайнер сторінок', de='Seitendesigner'),
+       desc=dict(en='Your own CSS and JavaScript for any site, applied automatically. Design mode: click an element and change colours, spacing, fonts and radius; recolour the whole page palette at once; copy, save or download the changes as CSS.',
+                 lv='Savs CSS un JavaScript jebkurai vietnei – piemērojas automātiski. Dizaina režīms: klikšķini uz elementa un maini krāsas, atstarpes, fontus, noapaļojumu; pārkrāso visas lapas paleti uzreiz; izmaiņas nokopē, saglabā vai lejupielādē kā CSS.',
+                 ru='Собственные CSS и JavaScript для любого сайта – применяются автоматически. Режим дизайна: щёлкните элемент и меняйте цвета, отступы, шрифты, скругления; перекрашивайте всю палитру страницы сразу; копируйте, сохраняйте или скачивайте изменения как CSS.',
+                 uk='Власні CSS і JavaScript для будь-якого сайту – застосовуються автоматично. Режим дизайну: клацніть елемент і змінюйте кольори, відступи, шрифти, заокруглення; перефарбовуйте всю палітру сторінки одразу; копіюйте, зберігайте або завантажуйте зміни як CSS.',
+                 de='Eigenes CSS und JavaScript für jede Website, automatisch angewendet. Designmodus: Element anklicken und Farben, Abstände, Schriften und Radien ändern; die ganze Seitenpalette auf einmal umfärben; Änderungen als CSS kopieren, speichern oder herunterladen.')),
 ]
 
 def build(e):
     d = os.path.join(DIST, e['id'])
     shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
     for f in ('common.js', 'background.js'): shutil.copy(os.path.join(ROOT, '_common', f), d)
-    for f in e.get('js', []) + ['main.js']: shutil.copy(os.path.join(ROOT, e['id'], f), d)
+    # js: faila nosaukums paplašinājuma mapē vai ceļš no store-ext (kopīga bibliotēka, piem. json-viewer/fmt.js)
+    for f in e.get('js', []) + ['main.js']: shutil.copy(os.path.join(ROOT, f) if '/' in f else os.path.join(ROOT, e['id'], f), d)
     for l in LANGS:
         os.makedirs(os.path.join(d, '_locales', l))
         json.dump({'name': {'message': e['name'][l]}, 'desc': {'message': e['desc'][l]}},
@@ -58,7 +66,7 @@ def build(e):
          'action': {'default_title': '__MSG_name__', 'default_icon': icons},
          'background': {'service_worker': 'background.js'},
          'permissions': ['storage'],
-         'content_scripts': [{'matches': ['<all_urls>'], 'js': ['common.js'] + e.get('js', []) + ['main.js'], 'run_at': e['run_at']}],
+         'content_scripts': [{'matches': ['<all_urls>'], 'js': ['common.js'] + [os.path.basename(f) for f in e.get('js', [])] + ['main.js'], 'run_at': e['run_at']}],
          # Brauzer: pogas klikšķis nosūta lapai {bzExtAction: id} (fona skripts tur nav vajadzīgs)
          'brauzer_action': e['id'], 'brauzer_glyph': chr(int(e['glyph'], 16))}
     json.dump(m, open(os.path.join(d, 'manifest.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
