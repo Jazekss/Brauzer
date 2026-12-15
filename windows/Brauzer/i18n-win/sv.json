@@ -721,5 +721,7 @@
   "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "Det här tillägget kommer inte från Brauzers tilläggsbutik. Lägg bara till det om du litar på källan – ett tillägg kan se och ändra sidorna du öppnar.",
   "Atjaunināt paplašinājumu?": "Uppdatera tillägget?",
   "Pievienot paplašinājumu?": "Lägga till tillägg?",
-  "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Varnar för bedrägliga länkar och falska inloggningssidor."
+  "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Varnar för bedrägliga länkar och falska inloggningssidor.",
+  "Krāsainas paplašinājumu ikonas": "Färgglada tilläggsikoner",
+  "Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors.": "Av – enkla ikoner som i resten av verktygsfältet; på – de färgglada ikonerna som upphovspersonen ritade dem."
 }

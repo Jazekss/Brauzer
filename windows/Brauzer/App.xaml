@@ -213,9 +213,22 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Border Width="34" Height="34" CornerRadius="8" Background="{Binding Tint}" VerticalAlignment="Top">
+                        <Border Width="34" Height="34" CornerRadius="8" VerticalAlignment="Top">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{Binding Tint}"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding Plain}" Value="True"><Setter Property="Background" Value="{DynamicResource Field}"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <Grid>
-                                <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="White"/>
+                                            <Style.Triggers><DataTrigger Binding="{Binding Plain}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></DataTrigger></Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
                                 <Image Source="{Binding Image}" Width="24" Height="24"/>
                             </Grid>
                         </Border>

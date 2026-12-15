@@ -100,6 +100,8 @@ public class Settings
     public bool TaskbarSeparate { get; set; }
     /// <summary>Lietotājs noņēma iebūvēto URLguard – vairs neuzstādīt</summary>
     public bool UrlguardRemoved { get; set; }
+    /// <summary>Paplašinājumu ikonas krāsainās (kā autors tās zīmējis); noklusējumā vienkāršas – tāpat kā pārējās rīkjoslas ikonas</summary>
+    public bool ExtIconsColor { get; set; }
     public List<SavedTab> Tabs { get; set; } = new();
     public List<SavedGroup> Groups { get; set; } = new();
     public int CurrentTab { get; set; }

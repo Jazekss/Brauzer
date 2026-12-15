@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 
 namespace Brauzer;
@@ -20,6 +21,8 @@ public class ExtInfo : INotifyPropertyChanged
     public string Glyph { get; init; } = "";
     public Brush Tint { get; init; } = Brushes.Gray;
     public ImageSource? Image { get; init; }
+    /// <summary>Vienkāršā ikona: neitrāls fons, ikona teksta krāsā (iestatījums "Krāsainas paplašinājumu ikonas" izslēgts)</summary>
+    public bool Plain { get; init; }
     public string Version { get; init; } = "";
     public bool BuiltIn { get; init; }
     public bool Removable => !BuiltIn;
@@ -66,14 +69,17 @@ public static class Extensions
         var list = BuiltIns.Select(b => new ExtInfo
         {
             Id = b.Id, Name = L.T(b.Name), Short = L.T(b.Short), Long = L.T(b.Long), Glyph = b.Glyph,
-            Tint = new SolidColorBrush((Color)ColorConverter.ConvertFromString(b.Tint)), BuiltIn = true, ForIncognito = incognito, NoIncognito = b.NoInc,
+            Tint = new SolidColorBrush((Color)ColorConverter.ConvertFromString(b.Tint)), BuiltIn = true, ForIncognito = incognito, NoIncognito = b.NoInc, Plain = !S.ExtIconsColor,
         }).ToList();
         foreach (var (id, e) in S.Exts.Where(x => x.Value.Path.Length > 0).OrderBy(x => x.Value.Name))
+        {
+            var g = S.ExtIconsColor ? "" : GlyphOf(e.Path);
             list.Add(new ExtInfo
             {
-                Id = id, Name = e.Name, Short = e.Description, Long = e.Description, Version = e.Version, Glyph = "",
-                Tint = new SolidColorBrush(Color.FromRgb(0x5A, 0x5F, 0x6A)), Image = LoadIcon(e.Path), ForIncognito = incognito,
+                Id = id, Name = e.Name, Short = e.Description, Long = e.Description, Version = e.Version, Glyph = g.Length > 0 ? g : "",
+                Tint = new SolidColorBrush(Color.FromRgb(0x5A, 0x5F, 0x6A)), Image = g.Length > 0 ? null : IconFor(e.Path), ForIncognito = incognito, Plain = !S.ExtIconsColor,
             });
+        }
         return list;
     }
 
@@ -239,6 +245,49 @@ public static class Extensions
         return (Msg(P("name")), P("version"), Msg(P("description")));
     }
 
+    /// <summary>Brauzer veikala paplašinājumu ikonas (Segoe Fluent) – vienkāršajam izskatam; manifestā var būt arī "brauzer_glyph"</summary>
+    static readonly Dictionary<string, string> StoreGlyphs = new()
+    {
+        ["json-viewer"] = "\uE943", ["color-picker"] = "\uE790", ["font-inspector"] = "\uE8D2", ["page-storage"] = "\uE8B7", ["form-filler"] = "\uE70F",
+    };
+
+    /// <summary>Vienkāršā ikona (glifs) paplašinājumam, ja tāda zināma; citādi ""</summary>
+    internal static string GlyphOf(string dir)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "manifest.json")));
+            var r = doc.RootElement;
+            if (r.TryGetProperty("brauzer_glyph", out var g) && g.GetString() is { Length: 1 } s) return s;
+            if (r.TryGetProperty("brauzer_action", out var a) && a.GetString() is { } id && StoreGlyphs.TryGetValue(id, out var sg)) return sg;
+        }
+        catch { }
+        return "";
+    }
+
+    /// <summary>Ikona pēc iestatījuma: krāsainā kā ir, vienkāršajā – pelēktoņos (caurspīdīgums saglabājas)</summary>
+    internal static ImageSource? IconFor(string dir)
+    {
+        var img = LoadIcon(dir);
+        if (S.ExtIconsColor || img is not BitmapSource src) return img;
+        try
+        {
+            var b = new FormatConvertedBitmap(src, PixelFormats.Bgra32, null, 0);
+            int w = b.PixelWidth, h = b.PixelHeight, stride = w * 4;
+            var px = new byte[h * stride];
+            b.CopyPixels(px, stride, 0);
+            for (int i = 0; i < px.Length; i += 4)
+            {
+                var y = (byte)(px[i] * 0.114 + px[i + 1] * 0.587 + px[i + 2] * 0.299);
+                px[i] = px[i + 1] = px[i + 2] = y;
+            }
+            var o = BitmapSource.Create(w, h, b.DpiX, b.DpiY, PixelFormats.Bgra32, null, px, stride);
+            o.Freeze();
+            return o;
+        }
+        catch { return img; }
+    }
+
     internal static ImageSource? LoadIcon(string dir)
     {
         try
@@ -344,8 +393,9 @@ public partial class MainWindow
                 continue;
             }
             if (!S.Exts.TryGetValue(id, out var e) || e.Path.Length == 0 || !S.ExtOn(id, cur?.Incognito == true)) continue;
-            var img = Extensions.LoadIcon(e.Path);
-            var b = new Button { ToolTip = e.Name, Content = img != null ? new Image { Source = img, Width = 18, Height = 18 } : "\uEA86" };
+            var glyph = S.ExtIconsColor ? "" : Extensions.GlyphOf(e.Path);
+            var img = glyph.Length > 0 ? null : Extensions.IconFor(e.Path);
+            var b = new Button { ToolTip = e.Name, Content = glyph.Length > 0 ? glyph : img != null ? new Image { Source = img, Width = 18, Height = 18 } : "\uEA86" };
             b.SetResourceReference(StyleProperty, "IconBtn");
             System.Windows.Automation.AutomationProperties.SetName(b, e.Name);
             var key = id;

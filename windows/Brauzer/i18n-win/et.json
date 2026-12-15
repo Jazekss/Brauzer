@@ -721,5 +721,7 @@
   "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "See laiendus ei ole Brauzeri laienduste poest. Lisa see ainult siis, kui usaldad allikat – laiendus näeb ja saab muuta avatavaid lehti.",
   "Atjaunināt paplašinājumu?": "Kas värskendada laiendust?",
   "Pievienot paplašinājumu?": "Kas lisada laiendus?",
-  "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Hoiatab petulinkide ja võltsitud sisselogimislehtede eest."
+  "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Hoiatab petulinkide ja võltsitud sisselogimislehtede eest.",
+  "Krāsainas paplašinājumu ikonas": "Värvilised laienduste ikoonid",
+  "Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors.": "Väljas – lihtsad ikoonid nagu ülejäänud tööriistaribal; sees – värvilised ikoonid, nagu autor need joonistas."
 }

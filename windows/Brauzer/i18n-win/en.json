@@ -721,5 +721,7 @@
   "Šis paplašinājums nav no Brauzer paplašinājumu veikala. Pievieno tikai tad, ja uzticies avotam – paplašinājums var redzēt un mainīt lapas, kuras atver.": "This extension is not from the Brauzer extension store. Add it only if you trust the source – an extension can see and change the pages you open.",
   "Atjaunināt paplašinājumu?": "Update extension?",
   "Pievienot paplašinājumu?": "Add extension?",
-  "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Warns about scam links and fake login pages."
+  "Brīdina par krāpnieku saitēm un viltotām pieteikšanās lapām.": "Warns about scam links and fake login pages.",
+  "Krāsainas paplašinājumu ikonas": "Colourful extension icons",
+  "Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors.": "Off – simple icons like the rest of the toolbar; on – the colourful icons as their author drew them."
 }

@@ -619,8 +619,9 @@ public partial class SettingsPage : Grid, IDisposable
             g.ColumnDefinitions.Add(new ColumnDefinition());
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var ic = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(10), Background = x.Tint, VerticalAlignment = VerticalAlignment.Top };
-            ic.Child = x.Image != null ? new Image { Source = x.Image, Width = 30, Height = 30 } : (UIElement)new TextBlock
-            { Text = x.Glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 20, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            var gt = new TextBlock { Text = x.Glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 20, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            if (x.Plain) { ic.SetResourceReference(Border.BackgroundProperty, "Field"); gt.SetResourceReference(TextBlock.ForegroundProperty, "Text"); }
+            ic.Child = x.Image != null ? new Image { Source = x.Image, Width = 30, Height = 30 } : gt;
             g.Children.Add(ic);
             var info = new StackPanel { Margin = new Thickness(16, 0, 16, 0) };
             var title = new TextBlock();
@@ -674,6 +675,11 @@ public partial class SettingsPage : Grid, IDisposable
         var note = UI.Text(L.T("Var pievienot Chrome paplašinājumus (.crx, .zip vai mape ar manifest.json). Tie darbojas lapās, bet to rīkjoslas pogas un uznirstošie logi WebView2 vēl netiek atbalstīti."),
             12, "Dim", wrap: true, margin: new Thickness(4, 0, 0, 30));
         var content = new StackPanel();
+        var look = new Border { Margin = new Thickness(0, 0, 0, 12), Child = UI.Row(L.T("Krāsainas paplašinājumu ikonas"),
+            L.T("Izslēgts – vienkāršas ikonas tāpat kā pārējā rīkjoslā; ieslēgts – krāsainās ikonas, kā tās zīmējis autors."),
+            UI.Switch(S.ExtIconsColor, v => { S.ExtIconsColor = v; S.Save(); foreach (var w in App.Windows) w.ExtensionsChanged(); Refresh(); }), "\uE790") };
+        look.SetResourceReference(StyleProperty, "Card");
+        content.Children.Add(look);
         if (nInst > 0)
         {
             var chips = UI.Chips(new[] { L.T("Instalētie") + " (" + nInst + ")", L.T("Iebūvētie") }, extTab, i => { extTab = i; Refresh(); });

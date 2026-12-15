@@ -60,7 +60,7 @@ def build(e):
          'permissions': ['storage'],
          'content_scripts': [{'matches': ['<all_urls>'], 'js': ['common.js', 'main.js'], 'run_at': e['run_at']}],
          # Brauzer: pogas klikšķis nosūta lapai {bzExtAction: id} (fona skripts tur nav vajadzīgs)
-         'brauzer_action': e['id']}
+         'brauzer_action': e['id'], 'brauzer_glyph': chr(int(e['glyph'], 16))}
     json.dump(m, open(os.path.join(d, 'manifest.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     z = os.path.join(DIST, f"{e['id']}-{e['version']}.zip")
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as zf:
