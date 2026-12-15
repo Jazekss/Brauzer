@@ -16,6 +16,13 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Windows 0.2.24**
+- **Screen sizes** (Ctrl+Shift+M): see the open page as a phone (3 widths), tablet, small laptop and large monitor – or desktop + tablet + phone side by side. Each preview is a real browser view with a mobile user agent and touch; scrolling and links can be synced.
+- **Layout themes**: six looks in Settings → Appearance, each light and dark – Classic, Rounded tabs, Fluent, Floating cards, Contrast, Minimal. Familiar if you come from another browser; your own themes as JSON files.
+- **Eyedropper** for the Color Picker extension: a magnifier over the page, a click picks the exact colour.
+- Store extensions updated: JSON & Code Formatter (JSON/CSS/JS/HTML), Form Filler with 10 countries, Page Storage with one-click and per-item delete, new **Page Designer** (your own CSS/JS per site, visual design mode, palette recolouring, CSS export).
+- Fix: the new-tab button no longer drops to a second row with wider tab spacing.
+
 **Windows 0.2.23**
 - Extension icons are simple by default – the same one-colour style as the rest of the toolbar (other extensions' icons in greyscale). Prefer colour? Turn on «Colourful extension icons» in the extension settings.
 

@@ -11,6 +11,13 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 
 ## Jaunumi
 
+**Windows 0.2.24**
+- **Ekrāna izmēri** (Ctrl+Shift+M): atvērtā lapa kā telefonā (3 platumi), planšetē, mazā klēpjdatorā un lielā monitorā – vai dators + planšete + telefons blakus. Katrs skats ir īsts pārlūka skats ar mobilo identifikāciju un skārienu; ritināšanu un saites var sinhronizēt.
+- **Izkārtojuma tēmas**: sešas Iestatījumos → Izskats, katrai gaišā un tumšā versija – Klasisks, Apaļās cilnes, Plūstošs, Peldošās kartiņas, Kontrastains, Minimālisms. Pazīstams izskats, ja nāc no cita pārlūka; savas tēmas kā JSON faili.
+- **Pipete** paplašinājumam «Krāsu pipete»: lupa virs lapas, klikšķis paņem precīzu krāsu.
+- Veikala paplašinājumi atjaunināti: JSON un koda formatētājs (JSON/CSS/JS/HTML), formu aizpildītājs ar 10 valstīm, lapas krātuve ar dzēšanu vienā klikšķī un pa vienam, jauns **Lapas dizainers** (savs CSS/JS katrai vietnei, vizuālais dizaina režīms, paletes pārkrāsošana, CSS eksports).
+- Labojums: jaunas cilnes poga vairs nenokrīt otrā rindā tēmās ar lielākām atstarpēm.
+
 **Windows 0.2.23**
 - Paplašinājumu ikonas noklusējumā vienkāršas – tādā pašā vienkrāsainā stilā kā pārējā rīkjosla (citu paplašinājumu ikonas pelēktoņos). Krāsainās var ieslēgt paplašinājumu iestatījumos («Krāsainas paplašinājumu ikonas»).
 
