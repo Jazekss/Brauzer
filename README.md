@@ -16,6 +16,9 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Windows 0.2.22**
+- Updates always install the newest version: Brauzer checks GitHub again right before downloading (and when you open the update notice), so it no longer installs the version found hours earlier and then asks again.
+
 **Android 0.9.14 · Windows 0.2.21**
 - Windows: the update button no longer blinks – it's a green arrow with a soft, slowly "breathing" green glow: easy to notice, not distracting.
 - Android: Brauzer is recognised on jkdizains.lv (only there), so the site no longer suggests trying Brauzer and offers the Windows version instead.

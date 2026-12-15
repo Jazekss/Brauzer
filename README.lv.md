@@ -11,6 +11,9 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 
 ## Jaunumi
 
+**Windows 0.2.22**
+- Atjauninājums vienmēr uz jaunāko versiju: Brauzer tieši pirms lejupielādes (un atverot paziņojumu) vēlreiz pārbauda GitHub, tāpēc vairs neuzstāda pirms vairākām stundām atrasto versiju, lai pēc tam prasītu vēlreiz.
+
 **Android 0.9.14 · Windows 0.2.21**
 - Windows: atjauninājuma poga vairs nemirgo – zaļa bultiņa ar maigu, lēni "elpojošu" zaļu spīdumu: pamanāma, bet netraucē.
 - Android: jkdizains.lv atpazīst Brauzer (tikai šajā vietnē) – vairs nepiedāvā izmēģināt Brauzer, bet piedāvā Windows versiju.
