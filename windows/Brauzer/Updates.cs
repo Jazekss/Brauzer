@@ -129,8 +129,20 @@ public static class Updates
             btn.Visibility = Available != null ? Visibility.Visible : Visibility.Collapsed;
             btn.ToolTip = Available != null ? L.T("Pieejama jauna versija {0}", Available.Version) : null;
             if (Available != null)
-                btn.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(1, 0.35, TimeSpan.FromSeconds(1.1)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() });
-            else btn.BeginAnimation(UIElement.OpacityProperty, null);
+            {
+                // Pamanāms, bet ne kaitinošs: zaļa bultiņa ar maigu zaļu spīdumu, kas lēni "elpo" (nevis mirgo ar caurspīdīgumu)
+                var green = Color.FromRgb(0x22, 0xC5, 0x5E);
+                btn.Foreground = new SolidColorBrush(green);
+                var glow = new System.Windows.Media.Effects.DropShadowEffect { Color = green, ShadowDepth = 0, BlurRadius = 6, Opacity = 0.35 };
+                btn.Effect = glow;
+                var halo = new SolidColorBrush(Color.FromArgb(0x18, 0x22, 0xC5, 0x5E)); // maigs zaļš fons, kas "elpo" kopā ar spīdumu
+                btn.Background = halo;
+                halo.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(Color.FromArgb(0x14, 0x22, 0xC5, 0x5E), Color.FromArgb(0x3C, 0x22, 0xC5, 0x5E), TimeSpan.FromSeconds(1.6)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+                var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+                glow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(6, 16, TimeSpan.FromSeconds(1.6)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
+                glow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, new DoubleAnimation(0.35, 0.95, TimeSpan.FromSeconds(1.6)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
+            }
+            else { btn.Effect = null; btn.ClearValue(Control.BackgroundProperty); btn.ClearValue(Control.ForegroundProperty); }
         }
         buttons[w] = btn;
         w.Closed += (_, _) => buttons.Remove(w);
