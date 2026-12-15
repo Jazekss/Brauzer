@@ -751,6 +751,8 @@ class BrowserActivity : Activity() {
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.PASSWORDS, setOf("*"))
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.PWEYE, setOf("*"))
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.SITEFIX, setOf("*"))
+                // jkdizains.lv atpazīst Brauzer (nerāda "izmēģini Brauzer", rāda Windows versiju); WebView to ievieto tikai šajā vietnē
+                WebViewCompat.addDocumentStartJavaScript(w, Scripts.siteBridge(runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: ""), setOf("https://jkdizains.lv", "https://www.jkdizains.lv"))
                 if (prefs.adBlock) WebViewCompat.addDocumentStartJavaScript(w, Scripts.ADSKIP, setOf("*"))
                 installExtScripts(w, t)
             }

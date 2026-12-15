@@ -5,6 +5,14 @@ package dev.jk.brauzer
  * (BzC – saturs/bloķēšana, BzPw – paroles), kuriem pārlūks pārbauda izcelsmi un rāmi.
  */
 object Scripts {
+    /** window.brauzer jkdizains.lv lapām (tāpat kā Windows versijā, bet paplašinājumu uzstādīšanas Android vēl nav) */
+    fun siteBridge(version: String) = "(function(){if(window.top!==window)return;var h=location.hostname;if(h!=='jkdizains.lv'&&h!=='www.jkdizains.lv')return;" +
+        "window.brauzer={name:'Brauzer',version:" + org.json.JSONObject.quote(version) + ",platform:'android'," +
+        "installed:function(){return Promise.resolve({ok:true,installed:{}})}," +
+        "install:function(){return Promise.resolve({ok:false,error:'android'})}};" +
+        "var f=function(){document.documentElement.setAttribute('data-brauzer','android');dispatchEvent(new Event('brauzer-ready'))};" +
+        "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f()})();"
+
 
     /**
      * Ievadās katras lapas (un iframe) pašā sākumā.
