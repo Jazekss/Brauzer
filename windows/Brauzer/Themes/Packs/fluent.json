@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "fluent",
+  "order": 2,
+  "name": "Plūstošs",
+  "desc": "Pazīstams, ja nāc no Edge: zemākas cilnes ar nelielu noapaļojumu, kompakta rīkjosla, taisnstūraina adreses josla ar maigiem stūriem",
+  "metrics": {
+    "tabShape": "tab", "tabRadius": 8, "tabHeight": 32, "tabGap": 2, "tabLift": 0, "tabTop": 4, "activeLine": "none",
+    "toolbarPad": 4, "addressHeight": 30, "addressRadius": 6, "addressBorder": 0,
+    "buttonWidth": 32, "buttonHeight": 30, "buttonRadius": 4
+  },
+  "light": {
+    "Bg": "#F7F7F7", "Bar": "#E8E8E8", "TabActive": "#F9F9F9", "Toolbar": "#F9F9F9", "Hover": "#DADADA", "Field": "#FFFFFF",
+    "Text": "#1A1A1A", "Dim": "#5D5D5D", "Divider": "#D6D6D6", "Accent": "#0F6CBD", "Popup": "#FCFCFC", "Selected": "#260F6CBD",
+    "ScrollThumb": "#40000000", "Icon": "#404040"
+  },
+  "dark": {
+    "Bg": "#1C1C1C", "Bar": "#1F1F1F", "TabActive": "#2D2D2D", "Toolbar": "#2D2D2D", "Hover": "#383838", "Field": "#3B3B3B",
+    "Text": "#F5F5F5", "Dim": "#ABABAB", "Divider": "#3D3D3D", "Accent": "#4CA8F0", "AccentFg": "#0B1A26", "Popup": "#2B2B2B", "Selected": "#404CA8F0",
+    "ScrollThumb": "#50FFFFFF", "Icon": "#D6D6D6"
+  }
+}

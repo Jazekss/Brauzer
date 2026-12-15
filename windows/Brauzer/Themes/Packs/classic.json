@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "classic",
+  "order": 0,
+  "name": "Klasisks",
+  "desc": "Brauzer pašu izskats: kompaktas cilnes ar maigu noapaļojumu un apaļa adreses josla",
+  "metrics": {
+    "tabShape": "tab", "tabRadius": 7, "tabHeight": 30, "tabGap": 1, "tabLift": 0, "tabTop": 5, "activeLine": "none",
+    "toolbarPad": 5, "addressHeight": 30, "addressRadius": 15, "addressBorder": 0,
+    "buttonWidth": 34, "buttonHeight": 32, "buttonRadius": 6
+  },
+  "light": {},
+  "dark": {}
+}

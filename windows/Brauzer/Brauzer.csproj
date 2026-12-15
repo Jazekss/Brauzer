@@ -39,6 +39,8 @@
     <Content Include="..\..\app\src\main\assets\extensions\media\content.js" Link="scripts\media.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="scripts\*.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="i18n-win\*.json" Link="i18n-win\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Tēmu paketes (izkārtojums + krāsas); lietotāja/veikala tēmas – datu mapes themes\ -->
+    <Content Include="Themes\Packs\*.json" Link="themes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

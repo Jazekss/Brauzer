@@ -164,6 +164,16 @@ public partial class SettingsPage : Grid, IDisposable
         var a = Sec("appearance", L.T("Izskats"), "");
         Add(a, L.T("Tēma"), L.T("Sistēmas tēma seko Windows iestatījumiem"),
             UI.Chips(new[] { L.T("Sistēma"), L.T("Gaišā"), L.T("Tumšā") }, S.Theme, i => { S.Theme = i; Theme.Apply(i); MainWindow.SettingsChanged(); }));
+        // Tēmas pakete: pazīstams izkārtojums tiem, kas nāk no cita pārlūka (krāsas, ciļņu forma, rīkjoslas blīvums, adreses josla)
+        var lookTitle = L.T("Izkārtojums");
+        var lookDesc = L.T("Pazīstams izskats, ja nāc no cita pārlūka – ciļņu forma, rīkjoslas blīvums un krāsas. Katram ir gaišā un tumšā versija.");
+        a.Rows.Add((lookTitle, lookDesc, new StackPanel { Children = { UI.Row(lookTitle, lookDesc, null, ""), ThemePacks.Gallery(() => MainWindow.SettingsChanged()) } }));
+        Add(a, L.T("Savas tēmas"), L.T("Tēmas ir mazi JSON faili. Ieliec tos šajā mapē un atver iestatījumus no jauna."),
+            UI.Button(L.T("Atvērt mapi"), () =>
+            {
+                try { System.IO.Directory.CreateDirectory(ThemePacks.UserDir); System.Diagnostics.Process.Start("explorer.exe", ThemePacks.UserDir); } catch { }
+                ThemePacks.Reload();
+            }));
         Add(a, L.T("Katram logam sava ikona uzdevumjoslā"), L.T("Izslēgts – visi Brauzer logi ir zem vienas ikonas, kā citiem pārlūkiem"),
             UI.Switch(S.TaskbarSeparate, v => { S.TaskbarSeparate = v; S.Save(); TaskbarId.ApplyAll(); }));
         Add(a, L.T("Ciļņu rindas"), L.T("Kad ciļņu ir daudz, tās vispirms saspiežas līdz 65 % platuma, tad sāk jaunu rindu (pirmā rinda – parastā, pārējās – papildu)"),

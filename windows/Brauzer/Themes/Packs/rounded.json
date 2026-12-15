@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "rounded",
+  "order": 1,
+  "name": "Apaļās cilnes",
+  "desc": "Pazīstams, ja nāc no Chrome: augstas cilnes ar lielu noapaļojumu, plata apaļa adreses josla un apaļas pogas",
+  "metrics": {
+    "tabShape": "tab", "tabRadius": 10, "tabHeight": 34, "tabGap": 2, "tabLift": 0, "tabTop": 6, "activeLine": "none",
+    "toolbarPad": 6, "addressHeight": 34, "addressRadius": 17, "addressBorder": 0,
+    "buttonWidth": 34, "buttonHeight": 34, "buttonRadius": 17
+  },
+  "light": {
+    "Bg": "#FFFFFF", "Bar": "#DFE3E8", "TabActive": "#FFFFFF", "Toolbar": "#FFFFFF", "Hover": "#CFD4DA", "Field": "#EEF1F4",
+    "Text": "#1F1F1F", "Dim": "#5F6368", "Divider": "#DADCE0", "Accent": "#0B57D0", "Popup": "#FFFFFF", "Selected": "#260B57D0",
+    "ScrollThumb": "#40000000", "Icon": "#474747"
+  },
+  "dark": {
+    "Bg": "#202124", "Bar": "#1B1C1E", "TabActive": "#35363A", "Toolbar": "#35363A", "Hover": "#2C2D30", "Field": "#202124",
+    "Text": "#E8EAED", "Dim": "#9AA0A6", "Divider": "#3C4043", "Accent": "#8AB4F8", "AccentFg": "#202124", "Popup": "#2D2E31", "Selected": "#408AB4F8",
+    "ScrollThumb": "#50FFFFFF", "Icon": "#C4C7C5"
+  }
+}

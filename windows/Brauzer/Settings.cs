@@ -14,6 +14,8 @@ public class Settings
     public string Lang { get; set; } = "";
     /// <summary>0 = sistēma, 1 = gaišā, 2 = tumšā</summary>
     public int Theme { get; set; }
+    /// <summary>Tēmas pakete (izkārtojums un krāsas): classic, rounded, fluent, cards, bold, minimal vai lietotāja/veikala tēmas id</summary>
+    public string ThemePack { get; set; } = "classic";
     /// <summary>0 = Google, 1 = DuckDuckGo, 2 = Bing</summary>
     public int Engine { get; set; }
     public bool SavePasswords { get; set; } = true;

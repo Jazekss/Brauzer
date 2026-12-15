@@ -386,7 +386,7 @@ public partial class MainWindow
             {
                 if (!S.ExtOn(id, false)) continue;
                 var pb = new Button { ToolTip = L.T("Paroles"), Content = "\uE8D7" };
-                pb.SetResourceReference(StyleProperty, "IconBtn");
+                pb.SetResourceReference(StyleProperty, "NavBtn");
                 System.Windows.Automation.AutomationProperties.SetName(pb, L.T("Paroles"));
                 pb.Click += (_, _) => OpenSettings("passwords");
                 PinnedExtsBar.Children.Add(pb);
@@ -396,7 +396,7 @@ public partial class MainWindow
             var glyph = S.ExtIconsColor ? "" : Extensions.GlyphOf(e.Path);
             var img = glyph.Length > 0 ? null : Extensions.IconFor(e.Path);
             var b = new Button { ToolTip = e.Name, Content = glyph.Length > 0 ? glyph : img != null ? new Image { Source = img, Width = 18, Height = 18 } : "\uEA86" };
-            b.SetResourceReference(StyleProperty, "IconBtn");
+            b.SetResourceReference(StyleProperty, "NavBtn");
             System.Windows.Automation.AutomationProperties.SetName(b, e.Name);
             var key = id;
             b.Click += (_, _) => OpenExtensionPopup(key, b);

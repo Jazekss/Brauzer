@@ -184,7 +184,12 @@ public partial class MainWindow
     readonly Dictionary<string, SolidColorBrush> winBrushes = new();
     DispatcherTimer? paletteTimer;
 
-    Dictionary<string, string>? TargetPalette() => secret ? Palettes.Secret(Theme.IsDark) : IncognitoWindow ? Palettes.IncognitoWindow() : null;
+    Dictionary<string, string>? TargetPalette()
+    {
+        var p = secret ? Palettes.Secret(Theme.IsDark) : IncognitoWindow ? Palettes.IncognitoWindow() : null;
+        if (p != null && !p.ContainsKey("Toolbar")) p["Toolbar"] = p["TabActive"]; // rīkjosla – kā aktīvā cilne
+        return p;
+    }
 
     /// <summary>Slepenajā režīmā un inkognito logā – savas krāsas (ar pāreju); citādi – tēmas krāsas.
     /// WPF resursu otas var būt "sasaldētas", tāpēc pāreja – katrā kadrā jauna ota, nevis otas animācija.</summary>

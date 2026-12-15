@@ -10,7 +10,7 @@ public static class Theme
     public static bool IsDark { get; private set; } = true;
 
     /// <summary>Krāsas, ko var mainīt (nosaukums iestatījumos → paskaidrojums)</summary>
-    public static readonly string[] Keys = { "Bg", "Bar", "TabActive", "Hover", "Field", "Text", "Dim", "Divider", "Accent", "Popup", "Selected", "Incognito", "Danger", "Icon" };
+    public static readonly string[] Keys = { "Bg", "Bar", "TabActive", "Toolbar", "Hover", "Field", "Text", "Dim", "Divider", "Accent", "Popup", "Selected", "Incognito", "Danger", "Icon" };
 
     public static bool SystemDark()
     {
@@ -26,14 +26,17 @@ public static class Theme
     {
         ["Bg"] = "#1C1C20", ["Bar"] = "#232328", ["TabActive"] = "#303037", ["Hover"] = "#2E2E35", ["Field"] = "#2B2B31", ["Text"] = "#E8E8EE",
         ["Dim"] = "#9A9AA6", ["Divider"] = "#36363E", ["Accent"] = "#1A8CFF", ["Popup"] = "#26262C", ["Selected"] = "#331A8CFF", ["ScrollThumb"] = "#50FFFFFF",
-        ["Incognito"] = "#8E6BD8", ["Danger"] = "#E5484D", ["Icon"] = "#C9C9D2",
+        ["Incognito"] = "#8E6BD8", ["Danger"] = "#E5484D", ["Icon"] = "#C9C9D2", ["AccentFg"] = "#FFFFFF",
     };
     static readonly Dictionary<string, string> Light = new()
     {
         ["Bg"] = "#F3F3F6", ["Bar"] = "#E6E6EC", ["TabActive"] = "#FFFFFF", ["Hover"] = "#D8D8E0", ["Field"] = "#FFFFFF", ["Text"] = "#1D1D22",
         ["Dim"] = "#61616E", ["Divider"] = "#D2D2DA", ["Accent"] = "#0C64F0", ["Popup"] = "#F7F7FA", ["Selected"] = "#260C64F0", ["ScrollThumb"] = "#40000000",
-        ["Incognito"] = "#7C4DD6", ["Danger"] = "#D93036", ["Icon"] = "#55555F",
+        ["Incognito"] = "#7C4DD6", ["Danger"] = "#D93036", ["Icon"] = "#55555F", ["AccentFg"] = "#FFFFFF",
     };
+
+    /// <summary>Brauzer pamata krāsas (tēmu paketes tās papildina / pārraksta)</summary>
+    public static Dictionary<string, string> BaseColors(bool dark) => new(dark ? Dark : Light);
 
     /// <summary>Gatavās krāsu shēmas (tumšas; izvēloties shēmu, tā aizstāj tēmas krāsas)</summary>
     public static readonly (string Name, Dictionary<string, string> Colors)[] Presets =
@@ -56,13 +59,19 @@ public static class Theme
     {
         IsDark = mode switch { 1 => false, 2 => true, _ => SystemDark() };
         var s = App.S;
+        // Tēmas pakete (izkārtojums + krāsas gaišajai/tumšajai), virsū – shēma un lietotāja krāsas (brauzer://debug)
+        var pack = ThemePacks.Current;
         var map = new Dictionary<string, string>(IsDark ? Dark : Light);
+        foreach (var (k, v) in pack.Colors(IsDark)) map[k] = v;
+        if (!pack.Colors(IsDark).ContainsKey("Toolbar")) map["Toolbar"] = map["TabActive"];
         if (s.ColorPreset > 0 && s.ColorPreset < Presets.Length)
         {
             if (!IsDark) map = new Dictionary<string, string>(Dark); // shēmas ir tumšas
             foreach (var (k, v) in Presets[s.ColorPreset].Colors) map[k] = v;
+            if (!Presets[s.ColorPreset].Colors.ContainsKey("Toolbar")) map["Toolbar"] = map["TabActive"];
             IsDark = true;
         }
+        ThemePacks.ApplyMetrics(pack.Metrics);
         foreach (var (k, v) in s.CustomColors) map[k] = v;
         var r = Application.Current.Resources;
         foreach (var (k, v) in map)

@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "bold",
+  "order": 4,
+  "name": "Kontrastains",
+  "desc": "Pazīstams, ja nāc no Opera: tumšāka ciļņu josla, kapsulas formas cilnes ar akcenta līniju un spilgti sarkans akcents",
+  "metrics": {
+    "tabShape": "pill", "tabRadius": 14, "tabHeight": 28, "tabGap": 4, "tabLift": 4, "tabTop": 6, "activeLine": "bottom",
+    "toolbarPad": 5, "addressHeight": 32, "addressRadius": 8, "addressBorder": 0,
+    "buttonWidth": 32, "buttonHeight": 32, "buttonRadius": 8
+  },
+  "light": {
+    "Bg": "#F4F5F8", "Bar": "#E3E5EB", "TabActive": "#FFFFFF", "Toolbar": "#FFFFFF", "Hover": "#D3D6DE", "Field": "#EEF0F4",
+    "Text": "#16171D", "Dim": "#5E6170", "Divider": "#D7DAE2", "Accent": "#E0162B", "Popup": "#FFFFFF", "Selected": "#26E0162B",
+    "ScrollThumb": "#40000000", "Icon": "#3E414D"
+  },
+  "dark": {
+    "Bg": "#1A1B21", "Bar": "#111217", "TabActive": "#2C2D36", "Toolbar": "#22232A", "Hover": "#2A2B33", "Field": "#16171D",
+    "Text": "#ECEDF2", "Dim": "#9597A6", "Divider": "#32343E", "Accent": "#FF4655", "Popup": "#22232A", "Selected": "#40FF4655",
+    "ScrollThumb": "#50FFFFFF", "Icon": "#CDCFD9"
+  }
+}

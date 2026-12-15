@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "cards",
+  "order": 3,
+  "name": "Peldošās kartiņas",
+  "desc": "Pazīstams, ja nāc no Firefox: cilnes kā atsevišķas kartiņas ar atstarpēm, adreses lauks ar nelieliem stūriem un zils akcents",
+  "metrics": {
+    "tabShape": "card", "tabRadius": 5, "tabHeight": 30, "tabGap": 4, "tabLift": 4, "tabTop": 5, "activeLine": "none",
+    "toolbarPad": 4, "addressHeight": 32, "addressRadius": 5, "addressBorder": 1,
+    "buttonWidth": 32, "buttonHeight": 32, "buttonRadius": 5
+  },
+  "light": {
+    "Bg": "#F9F9FB", "Bar": "#EAEAED", "TabActive": "#FFFFFF", "Toolbar": "#F9F9FB", "Hover": "#DCDCE1", "Field": "#F0F0F4",
+    "Text": "#15141A", "Dim": "#5B5B66", "Divider": "#D7D7DB", "Accent": "#0061E0", "Popup": "#FFFFFF", "Selected": "#260061E0",
+    "ScrollThumb": "#40000000", "Icon": "#5B5B66"
+  },
+  "dark": {
+    "Bg": "#1C1B22", "Bar": "#1C1B22", "TabActive": "#42414D", "Toolbar": "#2B2A33", "Hover": "#34333D", "Field": "#1C1B22",
+    "Text": "#FBFBFE", "Dim": "#B6B5BE", "Divider": "#3A3944", "Accent": "#00DDFF", "AccentFg": "#15141A", "Popup": "#2B2A33", "Selected": "#4000DDFF",
+    "ScrollThumb": "#50FFFFFF", "Icon": "#FBFBFE"
+  }
+}

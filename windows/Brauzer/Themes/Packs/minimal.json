@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "minimal",
+  "order": 5,
+  "name": "Minimālisms",
+  "desc": "Pazīstams, ja nāc no Safari: vienlaidu galvene vienā krāsā, plakanas cilnes, mierīgi pelēki toņi un zils akcents",
+  "metrics": {
+    "tabShape": "card", "tabRadius": 7, "tabHeight": 28, "tabGap": 3, "tabLift": 4, "tabTop": 6, "activeLine": "none",
+    "toolbarPad": 4, "addressHeight": 30, "addressRadius": 8, "addressBorder": 0,
+    "buttonWidth": 32, "buttonHeight": 30, "buttonRadius": 6
+  },
+  "light": {
+    "Bg": "#FFFFFF", "Bar": "#F2F2F4", "TabActive": "#FFFFFF", "Toolbar": "#F2F2F4", "Hover": "#E3E3E8", "Field": "#E4E4E9",
+    "Text": "#1D1D1F", "Dim": "#6E6E73", "Divider": "#DCDCE0", "Accent": "#007AFF", "Popup": "#FFFFFF", "Selected": "#26007AFF",
+    "ScrollThumb": "#40000000", "Icon": "#48484D"
+  },
+  "dark": {
+    "Bg": "#1E1E1E", "Bar": "#2A2A2C", "TabActive": "#3A3A3C", "Toolbar": "#2A2A2C", "Hover": "#343436", "Field": "#3A3A3C",
+    "Text": "#F2F2F7", "Dim": "#A1A1A6", "Divider": "#3A3A3C", "Accent": "#0A84FF", "Popup": "#2C2C2E", "Selected": "#400A84FF",
+    "ScrollThumb": "#50FFFFFF", "Icon": "#D1D1D6"
+  }
+}

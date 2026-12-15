@@ -17,7 +17,7 @@
 
         <DataTemplate x:Key="TabTemplate" DataType="{x:Type local:BrowserTab}">
             <!-- Grupas rāmis: augšmala un sāni grupas krāsā, apakšā vaļā (lai aktīvā cilne savienojas ar adreses joslu) -->
-            <Border x:Name="gframe" Margin="0,5,0,0" BorderThickness="0,1,0,0" BorderBrush="Transparent" Background="Transparent"
+            <Border x:Name="gframe" Margin="{DynamicResource TabOuter}" BorderThickness="0,1,0,0" BorderBrush="Transparent" Background="Transparent"
                     WindowChrome.IsHitTestVisibleInChrome="True">
                 <StackPanel Orientation="Horizontal">
                     <!-- Grupas nosaukums pirms pirmās grupas cilnes -->
@@ -27,14 +27,14 @@
                         <TextBlock Text="{Binding Group.Label}" Foreground="White" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"
                                    HorizontalAlignment="Center" MaxWidth="120" TextTrimming="CharacterEllipsis"/>
                     </Border>
-                    <Border x:Name="tab" Height="30" Margin="0,0,1,0" VerticalAlignment="Bottom" CornerRadius="7,7,0,0" Background="Transparent"
+                    <Border x:Name="tab" Height="{DynamicResource TabH}" Margin="{DynamicResource TabMargin}" VerticalAlignment="Bottom" CornerRadius="{DynamicResource TabCorner}" Background="Transparent"
                             Width="{Binding TabWidth, RelativeSource={RelativeSource AncestorType=local:MainWindow}}"
                             ToolTip="{Binding Title}" ToolTipOpening="Tab_ToolTipOpening"
                             MouseDown="Tab_MouseDown">
                         <Grid>
-                            <Border x:Name="incTint" CornerRadius="7,7,0,0" Background="{DynamicResource IncognitoTint}" Visibility="Collapsed"/>
+                            <Border x:Name="incTint" CornerRadius="{DynamicResource TabCorner}" Background="{DynamicResource IncognitoTint}" Visibility="Collapsed"/>
                             <!-- Smaga cilne: sārts gradients no ikonas puses -->
-                            <Border x:Name="heavy" CornerRadius="7,7,0,0" Visibility="Collapsed" Opacity="{Binding Heavy}" IsHitTestVisible="False">
+                            <Border x:Name="heavy" CornerRadius="{DynamicResource TabCorner}" Visibility="Collapsed" Opacity="{Binding Heavy}" IsHitTestVisible="False">
                                 <Border.Background>
                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                         <GradientStop Color="#A0FF3B5C" Offset="0"/>
@@ -61,11 +61,14 @@
                             </Grid>
                             <!-- Aizvēršanas poga: redzama tikai, uzbraucot ar peli; pārklāj teksta galu, nevis to nobīda -->
                             <!-- Ar izgaistošu cilnes krāsas fonu, kas aizsedz teksta galu; parādās ar animāciju -->
-                            <Border x:Name="closeBox" HorizontalAlignment="Right" Width="48" Opacity="0" IsHitTestVisible="False" CornerRadius="0,7,0,0"
+                            <Border x:Name="closeBox" HorizontalAlignment="Right" Width="48" Opacity="0" IsHitTestVisible="False" CornerRadius="{DynamicResource TabCloseCorner}"
                                     Background="{Binding Background, ElementName=tab, Converter={StaticResource FadeBg}}">
                                 <Button x:Name="close" Style="{StaticResource IconBtn}" Width="20" Height="20" FontSize="8.5" Content="&#xE8BB;"
                                         HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" Click="CloseTab_Click"/>
                             </Border>
+                            <!-- Aktīvās cilnes akcenta līnija (ja tēmā ir) -->
+                            <Border x:Name="activeLine" Height="{DynamicResource TabLineH}" VerticalAlignment="{DynamicResource TabLineAlign}" Margin="{DynamicResource TabLineMargin}"
+                                    CornerRadius="1" Background="{DynamicResource Accent}" Visibility="Collapsed" IsHitTestVisible="False"/>
                             <Border x:Name="incLine" Height="2" VerticalAlignment="Top" Margin="8,0" CornerRadius="1" Background="{DynamicResource Incognito}" Visibility="Collapsed"/>
                         </Grid>
                     </Border>
@@ -143,6 +146,7 @@
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Active}" Value="True">
                     <Setter TargetName="tab" Property="Background" Value="{DynamicResource TabActive}"/>
+                    <Setter TargetName="activeLine" Property="Visibility" Value="Visible"/>
                 </DataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
@@ -240,7 +244,7 @@
             </Grid>
 
             <!-- 2. rinda: navigācija un adreses josla -->
-            <Grid x:Name="NavBar" Grid.Row="1" Background="{DynamicResource TabActive}">
+            <Grid x:Name="NavBar" Grid.Row="1" Background="{DynamicResource Toolbar}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -248,12 +252,13 @@
                 </Grid.ColumnDefinitions>
                 <!-- Aktīvā inkognito cilne parastajā logā: josla iekrāsota -->
                 <Border x:Name="IncTint" Grid.ColumnSpan="3" Background="{DynamicResource IncognitoTintActive}" Visibility="Collapsed" IsHitTestVisible="False"/>
-                <StackPanel Orientation="Horizontal" Margin="6,5,4,5">
-                    <Button x:Name="BackBtn" Style="{StaticResource IconBtn}" Content="&#xE72B;" Click="Back_Click"/>
-                    <Button x:Name="FwdBtn" Style="{StaticResource IconBtn}" Content="&#xE72A;" Click="Fwd_Click"/>
-                    <Button x:Name="ReloadBtn" Style="{StaticResource IconBtn}" Content="&#xE72C;" Click="Reload_Click"/>
+                <StackPanel Orientation="Horizontal" Margin="{DynamicResource NavPadL}">
+                    <Button x:Name="BackBtn" Style="{StaticResource NavBtn}" Content="&#xE72B;" Click="Back_Click"/>
+                    <Button x:Name="FwdBtn" Style="{StaticResource NavBtn}" Content="&#xE72A;" Click="Fwd_Click"/>
+                    <Button x:Name="ReloadBtn" Style="{StaticResource NavBtn}" Content="&#xE72C;" Click="Reload_Click"/>
                 </StackPanel>
-                <Border x:Name="AddressBox" Grid.Column="1" Background="{DynamicResource Field}" CornerRadius="15" Height="30" Margin="2,4,4,4">
+                <Border x:Name="AddressBox" Grid.Column="1" Background="{DynamicResource Field}" CornerRadius="{DynamicResource AddrCorner}" Height="{DynamicResource AddrH}"
+                        Margin="{DynamicResource AddrMargin}" BorderThickness="{DynamicResource AddrBorder}" BorderBrush="{DynamicResource Divider}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -299,7 +304,7 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,5,8,5">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="{DynamicResource NavPadR}">
                     <!-- Veiktspēja: CPU un RAM procentos (ar nelielu rezervi, lai skaitļi nekustina pogas) -->
                     <Button x:Name="PerfBox" Style="{StaticResource IconBtn}" Width="Auto" Visibility="Collapsed" Click="Perf_Click" Padding="0" Margin="0,0,2,0">
                         <StackPanel Orientation="Horizontal" Margin="8,0">
@@ -311,25 +316,25 @@
                     </Button>
                     <!-- Piespraustie paplašinājumi -->
                     <StackPanel x:Name="PinnedExtsBar" Orientation="Horizontal"/>
-                    <Button x:Name="ExtensionsBtn" Style="{StaticResource IconBtn}" Content="&#xEA86;" Click="Extensions_Click"/>
+                    <Button x:Name="ExtensionsBtn" Style="{StaticResource NavBtn}" Content="&#xEA86;" Click="Extensions_Click"/>
                     <Grid>
-                        <Button x:Name="DownloadsBtn" Style="{StaticResource IconBtn}" Content="&#xE896;" Click="Downloads_Click"/>
+                        <Button x:Name="DownloadsBtn" Style="{StaticResource NavBtn}" Content="&#xE896;" Click="Downloads_Click"/>
                         <!-- Lejupielādes progress zem ikonas -->
                         <Border x:Name="DlTrack" Height="2" Width="18" VerticalAlignment="Bottom" Margin="0,0,0,4" Background="{DynamicResource Divider}" Visibility="Collapsed" IsHitTestVisible="False">
                             <Border x:Name="DlBar" HorizontalAlignment="Left" Width="0" Background="{DynamicResource Accent}"/>
                         </Border>
                         <Ellipse x:Name="DlDot" Width="7" Height="7" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,6,0" Visibility="Collapsed" IsHitTestVisible="False"/>
                     </Grid>
-                    <Button x:Name="UpdateBtn" Style="{StaticResource IconBtn}" Content="&#xE898;" Foreground="{DynamicResource Accent}" Visibility="Collapsed"/>
+                    <Button x:Name="UpdateBtn" Style="{StaticResource NavBtn}" Content="&#xE898;" Foreground="{DynamicResource Accent}" Visibility="Collapsed"/>
                     <Grid>
-                        <Button x:Name="MenuBtn" Style="{StaticResource IconBtn}" Content="&#xE712;" Click="Menu_Click"/>
+                        <Button x:Name="MenuBtn" Style="{StaticResource NavBtn}" Content="&#xE712;" Click="Menu_Click"/>
                         <Ellipse x:Name="SyncDot" Width="7" Height="7" Fill="{DynamicResource Accent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0" IsHitTestVisible="False" Visibility="Collapsed"/>
                     </Grid>
                 </StackPanel>
             </Grid>
 
             <!-- 3. rinda: grāmatzīmju josla -->
-            <Border x:Name="BookmarksBarBox" Grid.Row="2" Background="{DynamicResource TabActive}" Visibility="Collapsed" Padding="8,0,8,4">
+            <Border x:Name="BookmarksBarBox" Grid.Row="2" Background="{DynamicResource Toolbar}" Visibility="Collapsed" Padding="8,0,8,4">
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <!-- kas neietilpst, paslēpjas zem » pogas; grāmatzīmes var pārvilkt citā vietā -->

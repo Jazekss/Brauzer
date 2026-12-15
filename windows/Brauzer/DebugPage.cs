@@ -119,7 +119,7 @@ public class DebugPage : ScrollViewer
         reset.Visibility = S.CustomColors.ContainsKey(key) ? Visibility.Visible : Visibility.Hidden;
         var names = new Dictionary<string, string>
         {
-            ["Bg"] = L.T("Lapas fons"), ["Bar"] = L.T("Ciļņu josla"), ["TabActive"] = L.T("Aktīvā cilne un adreses josla"), ["Hover"] = L.T("Uzbraucot ar peli"),
+            ["Bg"] = L.T("Lapas fons"), ["Bar"] = L.T("Ciļņu josla"), ["TabActive"] = L.T("Aktīvā cilne"), ["Toolbar"] = L.T("Rīkjosla"), ["Hover"] = L.T("Uzbraucot ar peli"),
             ["Field"] = L.T("Ievades lauki"), ["Text"] = L.T("Teksts"), ["Dim"] = L.T("Blāvs teksts"), ["Divider"] = L.T("Līnijas"), ["Accent"] = L.T("Akcenta krāsa"),
             ["Popup"] = L.T("Izvēlnes"), ["Selected"] = L.T("Atlasīts"), ["Incognito"] = L.T("Inkognito"), ["Danger"] = L.T("Brīdinājumi"), ["Icon"] = L.T("Ikonas (iekšējās lapas, ķeksīši izvēlnēs)"),
         };
