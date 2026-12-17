@@ -2,6 +2,8 @@
 
 Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0.9.14). Ekrānuzņēmumi: `uzdevumi/`.
 
+**Dzēšanas pogas visur:** «turēt, lai dzēstu» (hold to delete) apstiprinājuma vietā – visos paplašinājumos un Brauzer saskarnē.
+
 **Vispārējs princips (P.S.):** visur jāpārbauda, vai tāda pati problēma nav arī citās vietās. Visam jābūt smuki, kompakti un pārskatāmi. Visur, kur var izvēlēties krāsu, jābūt krāsu izvēlnei (color picker) un pipetei. Ideāli, ja pipete ņem krāsu no visa ekrāna, ne tikai no pārlūka.
 
 ## Attēli un lapas
@@ -33,12 +35,12 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
    - Pārbaudīt to pašu arī citās iestatījumu lapās.
 11. **Lapas dizainers: stila dzēšana** (`uzdevumi/11_dizainers_dzest.png`).
    - Problēma: apstiprinājuma teksts «Click again to confirm» tiek saspiests šaurā pogā un izlīst pāri malai, parādās horizontālā ritjosla.
-   - Vajag kompaktu apstiprinājumu, piemēram, «turēt, lai dzēstu», kā ieteikts jkapps-standards.
+   - Risinājums: dzēšanas pogām «turēt, lai dzēstu» (hold to delete) – bez apstiprinājumiem, daudz kompaktāk.
    - Pārbaudīt arī citus paplašinājumus (lapas krātuvi u.c.).
 
 ## Atjauninājumi
 
-9. **Atjauninājums joprojām notiek pa vienai versijai, nevis uzreiz uz jaunāko** – gan Windows, gan Android. Jānoskaidro, kāpēc 0.2.22 labojums nestrādā.
+9. ~~**Atjauninājums pa vienai versijai, nevis uzreiz uz jaunāko.**~~ Izdarīts – lietotājs apstiprināja (2026-12-17), ka iekļauts pēdējā atjauninājumā. Atlikušās idejas:
    - **Windows:** atjauninājumu lejupielādēt un uzstādīt fonā, tad piedāvāt pārstartēt pārlūku.
    - **Android:**
      - uzreiz uz jaunāko versiju;
