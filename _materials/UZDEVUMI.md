@@ -43,7 +43,6 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
 9. ~~**Atjauninājums pa vienai versijai, nevis uzreiz uz jaunāko.**~~ Izdarīts – lietotājs apstiprināja (2026-12-17), ka iekļauts pēdējā atjauninājumā. Atlikušās idejas:
    - **Windows:** atjauninājumu lejupielādēt un uzstādīt fonā, tad piedāvāt pārstartēt pārlūku.
    - **Android:**
-     - uzreiz uz jaunāko versiju;
      - pēc lejupielādes uzreiz piedāvāt atvērt un uzstādīt;
      - pārlūkā lejupielādētu APK nepiedāvā uzstādīt;
      - vajag atjaunināšanu pašā aplikācijā kā datorā, ja Android to atļauj; citādi tikai no veikala.
