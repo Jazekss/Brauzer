@@ -58,6 +58,7 @@ public partial class MainWindow
         if (!t.Incognito) await Add(PasswordScript, "passwords"); // slepenajā režīmā – sava paroļu glabātuve
         await Add(MediaScript, "media");
         await cw.AddScriptToExecuteOnDocumentCreatedAsync(ExtStore.Script);
+        await cw.AddScriptToExecuteOnDocumentCreatedAsync(ChromeStore.Script(L.T("Pievienot Brauzer")));
         // veikala «Krāsu pipete»: paplašinājuma skripts (izolētā pasaulē) prasa Brauzer pipeti caur window.postMessage
         await cw.AddScriptToExecuteOnDocumentCreatedAsync("if(window.top===window)addEventListener('message',function(e){if(e.source===window&&e.data&&e.data.bzEyeDrop===1)try{window.chrome.webview.postMessage(JSON.stringify({t:'eyedrop'}))}catch(x){}});");
         if ((ytdlScript ??= ReadScript("ytdl.js")) is { } yd) await Add("window.__bzYtLabel=" + JsonSerializer.Serialize(L.T("Lejupielādēt")) + ";" + yd, "ytdl");
@@ -115,6 +116,8 @@ public partial class MainWindow
             if (kind == "unhide") { OnUnhideMessage(t, r); return; }
             if (kind == "dev") { DevOnMessage(t, r); return; }
             if (kind == "eyedrop") { OnEyeDropMessage(t); return; }
+            if (kind == "cws" && e.Source.StartsWith("https://" + ChromeStore.Host + "/") && r.TryGetProperty("id", out var cid) && cid.GetString() is { } cids && t.Web.CoreWebView2 is { } ccw)
+            { Dispatcher.BeginInvoke(() => _ = ChromeStore.InstallAsync(this, ccw, cids)); return; }
             if (kind == "saveimg" && r.TryGetProperty("u", out var su) && su.GetString() is { } sus) { Dispatcher.BeginInvoke(() => SaveImageFromPage(t, sus)); return; }
             if (kind == "media" && r.TryGetProperty("d", out var d))
             {
