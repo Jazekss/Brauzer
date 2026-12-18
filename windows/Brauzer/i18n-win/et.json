@@ -802,5 +802,7 @@
   "No Firefox vēl nevar": "Firefoxist veel ei saa",
   "Jaunās cilnes flīzes – kā pārlūkā {0}": "Uue vahelehe paanid – nagu brauseris {0}",
   "Jaunās cilnes flīzes no pirmā izvēlētā pārlūka": "Uue vahelehe paanid esimesest valitud brauserist",
-  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Too üle järjehoidjad, ajalugu, paroolid ja kiirlingid brauserist, mida seni kasutasid. Seda saab teha ka hiljem seadetes."
+  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Too üle järjehoidjad, ajalugu, paroolid ja kiirlingid brauserist, mida seni kasutasid. Seda saab teha ka hiljem seadetes.",
+  "YouTube vecākiem datoriem (H.264)": "YouTube vanematele arvutitele (H.264)",
+  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube esitab video H.264 vormingus, mida dekodeerib graafikakaart, mitte protsessor – vanemates arvutites video enam ei hakki. Kõrgeim kvaliteet tavaliselt 1080p. Kehtib uutele kaartidele."
 }

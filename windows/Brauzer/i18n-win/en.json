@@ -802,5 +802,7 @@
   "No Firefox vēl nevar": "Not possible from Firefox yet",
   "Jaunās cilnes flīzes – kā pārlūkā {0}": "New tab tiles – as in {0}",
   "Jaunās cilnes flīzes no pirmā izvēlētā pārlūka": "New tab tiles from the first selected browser",
-  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Bring over bookmarks, history, passwords and quick links from the browser you have used so far. You can also do this later in settings."
+  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Bring over bookmarks, history, passwords and quick links from the browser you have used so far. You can also do this later in settings.",
+  "YouTube vecākiem datoriem (H.264)": "YouTube for older computers (H.264)",
+  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube plays video in H.264, which the graphics card decodes instead of the processor – video no longer stutters on older computers. Highest quality is usually 1080p. Applies to new tabs."
 }

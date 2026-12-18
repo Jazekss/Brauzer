@@ -802,5 +802,7 @@
   "No Firefox vēl nevar": "Из Firefox пока нельзя",
   "Jaunās cilnes flīzes – kā pārlūkā {0}": "Плитки новой вкладки – как в {0}",
   "Jaunās cilnes flīzes no pirmā izvēlētā pārlūka": "Плитки новой вкладки из первого выбранного браузера",
-  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Перенесите закладки, историю, пароли и быстрые ссылки из браузера, которым вы пользовались. Это можно сделать и позже в настройках."
+  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Перенесите закладки, историю, пароли и быстрые ссылки из браузера, которым вы пользовались. Это можно сделать и позже в настройках.",
+  "YouTube vecākiem datoriem (H.264)": "YouTube для старых компьютеров (H.264)",
+  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube показывает видео в H.264, которое декодирует видеокарта, а не процессор, – на старых компьютерах видео больше не тормозит. Максимальное качество обычно 1080p. Для новых вкладок."
 }

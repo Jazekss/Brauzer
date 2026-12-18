@@ -11,7 +11,7 @@ namespace Brauzer;
 public static class AdSurrogates
 {
     static readonly Dictionary<string, byte[]> cache = new();
-    static readonly Regex VastUrl = new(@"vast|vmap|adtag|preroll|/ads\?|vpaid", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    static readonly Regex VastUrl = new(@"vast|vmap|adtag|preroll|/ads\?|vpaid|splash\.php|idzone=|zoneid=", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     static readonly byte[] EmptyVast = System.Text.Encoding.UTF8.GetBytes("<?xml version=\"1.0\" encoding=\"UTF-8\"?><VAST version=\"3.0\"></VAST>");
 
     static byte[]? Script(string name)
@@ -37,7 +37,8 @@ public static class AdSurrogates
             return env.CreateWebResourceResponse(new MemoryStream(js), 200, "OK", "Content-Type: application/javascript; charset=utf-8");
         var ctx = e.ResourceContext;
         if (ctx is CoreWebView2WebResourceContext.XmlHttpRequest or CoreWebView2WebResourceContext.Fetch or CoreWebView2WebResourceContext.Other
-            && VastUrl.IsMatch(p + u.Query))
+            // bloķēts reklāmu tīkla XHR – atskaņotāji to parasti lūdz kā VAST; tukšs VAST = "reklāmas nav", video sākas uzreiz
+            && (VastUrl.IsMatch(p + u.Query) || e.Request.Method == "GET" && ctx == CoreWebView2WebResourceContext.XmlHttpRequest))
         {
             var origin = e.Request.Headers.Contains("Origin") ? e.Request.Headers.GetHeader("Origin") : "*";
             return env.CreateWebResourceResponse(new MemoryStream(EmptyVast), 200, "OK",

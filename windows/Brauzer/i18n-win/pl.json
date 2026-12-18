@@ -802,5 +802,7 @@
   "No Firefox vēl nevar": "Z Firefoksa jeszcze nie można",
   "Jaunās cilnes flīzes – kā pārlūkā {0}": "Kafelki nowej karty – jak w {0}",
   "Jaunās cilnes flīzes no pirmā izvēlētā pārlūka": "Kafelki nowej karty z pierwszej wybranej przeglądarki",
-  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Przenieś zakładki, historię, hasła i szybkie linki z przeglądarki, której używałeś dotąd. Możesz to zrobić też później w ustawieniach."
+  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Przenieś zakładki, historię, hasła i szybkie linki z przeglądarki, której używałeś dotąd. Możesz to zrobić też później w ustawieniach.",
+  "YouTube vecākiem datoriem (H.264)": "YouTube dla starszych komputerów (H.264)",
+  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube odtwarza wideo w H.264, które dekoduje karta graficzna zamiast procesora – na starszych komputerach wideo przestaje się zacinać. Najwyższa jakość zwykle 1080p. Dotyczy nowych kart."
 }

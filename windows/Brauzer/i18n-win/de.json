@@ -802,5 +802,7 @@
   "No Firefox vēl nevar": "Aus Firefox noch nicht möglich",
   "Jaunās cilnes flīzes – kā pārlūkā {0}": "Kacheln im neuen Tab – wie in {0}",
   "Jaunās cilnes flīzes no pirmā izvēlētā pārlūka": "Kacheln im neuen Tab aus dem ersten gewählten Browser",
-  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Übernimm Lesezeichen, Verlauf, Passwörter und Schnelllinks aus dem bisher genutzten Browser. Das geht auch später in den Einstellungen."
+  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Übernimm Lesezeichen, Verlauf, Passwörter und Schnelllinks aus dem bisher genutzten Browser. Das geht auch später in den Einstellungen.",
+  "YouTube vecākiem datoriem (H.264)": "YouTube für ältere Computer (H.264)",
+  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube spielt Videos in H.264 ab, das die Grafikkarte statt des Prozessors dekodiert – auf älteren Computern ruckelt das Video nicht mehr. Höchste Qualität meist 1080p. Gilt für neue Tabs."
 }

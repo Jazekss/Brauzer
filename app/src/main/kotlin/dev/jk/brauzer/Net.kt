@@ -73,7 +73,7 @@ object Blocker {
         return null
     }
 
-    private val VAST_URL = Regex("vast|vmap|adtag|preroll|/ads\\?|vpaid", RegexOption.IGNORE_CASE)
+    private val VAST_URL = Regex("vast|vmap|adtag|preroll|/ads\\?|vpaid|splash\\.php|idzone=|zoneid=", RegexOption.IGNORE_CASE)
     private val EMPTY_VAST = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><VAST version=\"3.0\"></VAST>".toByteArray()
 }
 

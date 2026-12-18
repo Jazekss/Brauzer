@@ -124,8 +124,11 @@ public static class Updates
     /// <summary>Pulsējoša ikona rīkjoslā, kamēr ir pieejama jauna versija</summary>
     public static void Bind(MainWindow w, Button btn)
     {
+        Action? run = null; // pašreizējā pulsa ieslēgšana/apturēšana (loga aktivizēšanai)
+        w.Activated += (_, _) => run?.Invoke(); w.Deactivated += (_, _) => run?.Invoke(); w.StateChanged += (_, _) => run?.Invoke();
         void Upd()
         {
+            run = null;
             btn.Visibility = Available != null ? Visibility.Visible : Visibility.Collapsed;
             btn.ToolTip = Available != null ? L.T("Pieejama jauna versija {0}", Available.Version) : null;
             if (Available != null)
@@ -133,14 +136,16 @@ public static class Updates
                 // Pamanāms, bet ne kaitinošs: zaļa bultiņa ar maigu zaļu spīdumu, kas lēni "elpo" (nevis mirgo ar caurspīdīgumu)
                 var green = Color.FromRgb(0x22, 0xC5, 0x5E);
                 btn.Foreground = new SolidColorBrush(green);
-                var glow = new System.Windows.Media.Effects.DropShadowEffect { Color = green, ShadowDepth = 0, BlurRadius = 6, Opacity = 0.35 };
-                btn.Effect = glow;
-                var halo = new SolidColorBrush(Color.FromArgb(0x18, 0x22, 0xC5, 0x5E)); // maigs zaļš fons, kas "elpo" kopā ar spīdumu
+                // Statisks spīdums (animēts DropShadowEffect lika visam logam pārzīmēties 60×/s – vecos datoros raustījās video).
+                // "Elpo" tikai fons, 10 kadri/s, un tikai kamēr logs ir aktīvs un nav minimizēts.
+                btn.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = green, ShadowDepth = 0, BlurRadius = 10, Opacity = 0.7 };
+                var halo = new SolidColorBrush(Color.FromArgb(0x18, 0x22, 0xC5, 0x5E)); // maigs zaļš fons, kas "elpo"
                 btn.Background = halo;
-                halo.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(Color.FromArgb(0x14, 0x22, 0xC5, 0x5E), Color.FromArgb(0x3C, 0x22, 0xC5, 0x5E), TimeSpan.FromSeconds(1.6)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
-                var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
-                glow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, new DoubleAnimation(6, 16, TimeSpan.FromSeconds(1.6)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
-                glow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty, new DoubleAnimation(0.35, 0.95, TimeSpan.FromSeconds(1.6)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
+                var pulse = new ColorAnimation(Color.FromArgb(0x14, 0x22, 0xC5, 0x5E), Color.FromArgb(0x40, 0x22, 0xC5, 0x5E), TimeSpan.FromSeconds(1.6))
+                { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
+                Timeline.SetDesiredFrameRate(pulse, 10);
+                run = () => halo.BeginAnimation(SolidColorBrush.ColorProperty, w.IsActive && w.WindowState != WindowState.Minimized ? pulse : null);
+                run();
             }
             else { btn.Effect = null; btn.ClearValue(Control.BackgroundProperty); btn.ClearValue(Control.ForegroundProperty); }
         }

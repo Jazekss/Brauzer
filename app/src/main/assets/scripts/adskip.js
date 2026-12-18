@@ -29,9 +29,20 @@ function ytTick(){
   document.querySelectorAll('.ytp-ad-overlay-close-button').forEach(function(b){try{b.click()}catch(e){}});
  }else if(v.dataset.bzAd){delete v.dataset.bzAd;v.muted=v.dataset.bzMuted==='1';try{v.playbackRate=parseFloat(v.dataset.bzRate)||1}catch(e){}}
 }
+// Reklāmas ir īsas: garāku video (īsto saturu) nekad nepārtin, pat ja atskaņotājam pēc reklāmas paliek "ad" klase
+// vai tas pats <video> pēc reklāmas rāda īsto video (KVS u.c.) – citādi pēc "Izlaist" video uzreiz "beidzas".
+var MAXAD=180;
+function restore(v){if(!v.dataset.bzAd)return;delete v.dataset.bzAd;v.muted=v.dataset.bzMuted==='1';
+ if(v.dataset.bzVol)v.volume=parseFloat(v.dataset.bzVol);try{v.playbackRate=parseFloat(v.dataset.bzRate)||1}catch(e){}}
 function tick(){
  if(YT){ytTick();return}
- document.querySelectorAll('video').forEach(function(v){if(!isAdVideo(v))return;v.muted=true;v.volume=0;try{v.playbackRate=16}catch(e){}
+ document.querySelectorAll('video').forEach(function(v){
+  var src=v.currentSrc||v.src||'';
+  if(v.dataset.bzAd&&v.dataset.bzSrc!==src)restore(v); // cits avots – reklāma beigusies
+  var long=isFinite(v.duration)&&v.duration>MAXAD;
+  if(long||!isAdVideo(v)){restore(v);return}
+  if(!v.dataset.bzAd){v.dataset.bzAd=1;v.dataset.bzSrc=src;v.dataset.bzMuted=v.muted?1:0;v.dataset.bzVol=v.volume;v.dataset.bzRate=v.playbackRate}
+  v.muted=true;v.volume=0;try{v.playbackRate=16}catch(e){}
   if(isFinite(v.duration)&&v.duration>0&&v.currentTime<v.duration-0.3){try{v.currentTime=v.duration-0.1}catch(e){}}
   if(v.paused&&v.readyState>1){var p=v.play();p&&p.catch&&p.catch(function(){})}});
  var bs=document.querySelectorAll('[class*=skip i],[id*=skip i],[aria-label*=skip i],[class*=Skip],button,[role=button],div[class*=close i]');

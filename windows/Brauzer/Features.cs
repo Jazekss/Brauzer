@@ -32,7 +32,7 @@ public partial class MainWindow
         return File.Exists(f) ? File.ReadAllText(f) : null;
     }
 
-    static string? eyeScript, fixScript, videoScript, ytdlScript;
+    static string? eyeScript, fixScript, videoScript, ytdlScript, h264Script;
     static string? OverlayScript => overlayScript ??= ReadScript("overlays.js");
 
     /// <summary>Android paroļu skripts ar BzPw aizstājēju, kas sūta caur chrome.webview.</summary>
@@ -66,6 +66,7 @@ public partial class MainWindow
         if ((fixScript ??= ReadScript("sitefix.js")) is { } fix) await cw.AddScriptToExecuteOnDocumentCreatedAsync(fix.Replace("__BZLANG__", L.Code));
         await Add(adSkipScript ??= ReadScript("adskip.js"), "adblock");
         if (S.VideoBuffer && (videoScript ??= ReadScript("videobuf.js")) is { } vb) await cw.AddScriptToExecuteOnDocumentCreatedAsync(vb);
+        if (S.YtH264 && (h264Script ??= ReadScript("yth264.js")) is { } h2) await cw.AddScriptToExecuteOnDocumentCreatedAsync(h2);
         cw.WebMessageReceived += (_, e) => OnPageMessage(t, e);
     }
 

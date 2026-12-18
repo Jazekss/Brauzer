@@ -71,6 +71,8 @@ public class Settings
     public bool BackCache { get; set; } = true;
     /// <summary>Video atskaņotājiem (hls.js) lielāks buferis uz priekšu – mazāk raustīšanās lēnā internetā</summary>
     public bool VideoBuffer { get; set; } = true;
+    /// <summary>YouTube tikai H.264 (videokarte atšifrē) – vājākiem datoriem (≤4 kodoli) ieslēgts pēc noklusējuma</summary>
+    public bool YtH264 { get; set; } = Environment.ProcessorCount <= 4;
     /// <summary>Paslēptie elementi: vietne → CSS selektori (elementu bloķētājs)</summary>
     public Dictionary<string, List<string>> HideRules { get; set; } = new();
     public int SleepMinutes { get; set; } = 30;

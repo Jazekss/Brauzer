@@ -467,6 +467,8 @@ public partial class SettingsPage : Grid, IDisposable
             UI.Switch(S.BackCache, v => { S.BackCache = v; S.Save(); }));
         Add(sv, L.T("Video bez raustīšanās"), L.T("Tiešsaistes video atskaņotāji uzkrāj līdz 2 minūtēm uz priekšu (parasti ~30 s), tāpēc īss interneta palēninājums neaptur video. Kvalitāte netiek mainīta. Darbojas jaunām cilnēm."),
             UI.Switch(S.VideoBuffer, v => { S.VideoBuffer = v; S.Save(); }));
+        Add(sv, L.T("YouTube vecākiem datoriem (H.264)"), L.T("YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm."),
+            UI.Switch(S.YtH264, v => { S.YtH264 = v; S.Save(); }));
         Add(sv, L.T("Uzdevumu pārvaldnieks"), L.T("Katras cilnes procesora un atmiņas noslodze (Shift+Esc)"), UI.Button(L.T("Atvērt"), win.OpenTaskManager));
 
         // --- Par ---

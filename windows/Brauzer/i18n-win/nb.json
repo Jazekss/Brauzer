@@ -802,5 +802,7 @@
   "No Firefox vēl nevar": "Ikke mulig fra Firefox ennå",
   "Jaunās cilnes flīzes – kā pārlūkā {0}": "Fliser i ny fane – som i {0}",
   "Jaunās cilnes flīzes no pirmā izvēlētā pārlūka": "Fliser i ny fane fra den første valgte nettleseren",
-  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Flytt bokmerker, historikk, passord og hurtiglenker fra nettleseren du har brukt til nå. Du kan også gjøre dette senere i innstillingene."
+  "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Flytt bokmerker, historikk, passord og hurtiglenker fra nettleseren du har brukt til nå. Du kan også gjøre dette senere i innstillingene.",
+  "YouTube vecākiem datoriem (H.264)": "YouTube for eldre datamaskiner (H.264)",
+  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube spiller video i H.264, som skjermkortet dekoder i stedet for prosessoren – video hakker ikke lenger på eldre maskiner. Høyeste kvalitet er vanligvis 1080p. Gjelder nye faner."
 }
