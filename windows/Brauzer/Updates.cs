@@ -137,14 +137,20 @@ public static class Updates
                 var green = Color.FromRgb(0x22, 0xC5, 0x5E);
                 btn.Foreground = new SolidColorBrush(green);
                 // Statisks spīdums (animēts DropShadowEffect lika visam logam pārzīmēties 60×/s – vecos datoros raustījās video).
-                // "Elpo" tikai fons, 10 kadri/s, un tikai kamēr logs ir aktīvs un nav minimizēts.
+                // "Elpo" tikai fons, 10 kadri/s, 3 reizes – kad poga parādās vai logu aktivizē; pēc tam nekustīgs (video vecos datoros neraustās).
                 btn.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = green, ShadowDepth = 0, BlurRadius = 10, Opacity = 0.7 };
                 var halo = new SolidColorBrush(Color.FromArgb(0x18, 0x22, 0xC5, 0x5E)); // maigs zaļš fons, kas "elpo"
                 btn.Background = halo;
                 var pulse = new ColorAnimation(Color.FromArgb(0x14, 0x22, 0xC5, 0x5E), Color.FromArgb(0x40, 0x22, 0xC5, 0x5E), TimeSpan.FromSeconds(1.6))
-                { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
+                { AutoReverse = true, RepeatBehavior = new RepeatBehavior(3), FillBehavior = FillBehavior.Stop, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
                 Timeline.SetDesiredFrameRate(pulse, 10);
-                run = () => halo.BeginAnimation(SolidColorBrush.ColorProperty, w.IsActive && w.WindowState != WindowState.Minimized ? pulse : null);
+                var last = DateTime.MinValue;
+                run = () =>
+                {
+                    if (!w.IsActive || w.WindowState == WindowState.Minimized) { halo.BeginAnimation(SolidColorBrush.ColorProperty, null); return; }
+                    if ((DateTime.Now - last).TotalMinutes < 5) return; // ne biežāk kā reizi 5 min
+                    last = DateTime.Now; halo.BeginAnimation(SolidColorBrush.ColorProperty, pulse);
+                };
                 run();
             }
             else { btn.Effect = null; btn.ClearValue(Control.BackgroundProperty); btn.ClearValue(Control.ForegroundProperty); }
