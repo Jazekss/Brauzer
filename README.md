@@ -16,6 +16,18 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Windows 0.2.25**
+- **Quick links** on the new tab: tiles with the pages you use most. Add with «+» or from the ⋯ menu, right-click to edit, move or remove. They can be imported from Brave, Chrome, Edge and other Chromium browsers (your own new-tab shortcuts, or else the most visited sites).
+- **Import from another browser at setup**: a new setup step brings over bookmarks, history, passwords and quick links from the browsers it finds.
+- **Passwords that can't be read directly** (newer Chrome/Brave/Edge encryption): Brauzer explains why and shows the CSV export steps, with the browser's passwords address ready to copy.
+- **Hold to delete** instead of confirmation dialogs: delete buttons fill red while held, a short click only shows a hint. In settings and in store extensions.
+- **Single-image pages** (e.g. a photo opened in a pop-up): centered dark view with zoom, «Download» and «Open in new tab», right-click works even if the page blocks it, and the window no longer closes itself when you switch to another app.
+- **Taskbar jump list**: «New window» and «New incognito window». Links from other apps now open in the running Brauzer.
+- **Chrome Web Store**: «Add to Chrome» works – Brauzer downloads the extension and asks before installing.
+- The cookie banner rejector is now off by default; when on, Google and YouTube consent pages are left alone.
+- Settings and bookmarks pages adapt to narrow windows.
+- Store extensions updated: JSON & Code Formatter 1.1.1, Color Picker 1.1.1, Font Inspector 1.0.2, Page Storage 1.2.0, Form Filler 1.1.1, Page Designer 1.1.0.
+
 **Windows 0.2.24**
 - **Screen sizes** (Ctrl+Shift+M): see the open page as a phone (3 widths), tablet, small laptop and large monitor – or desktop + tablet + phone side by side. Each preview is a real browser view with a mobile user agent and touch; scrolling and links can be synced.
 - **Layout themes**: six looks in Settings → Appearance, each light and dark – Classic, Rounded tabs, Fluent, Floating cards, Contrast, Minimal. Familiar if you come from another browser; your own themes as JSON files.
