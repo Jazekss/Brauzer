@@ -202,7 +202,8 @@ public static class Updates
             {
                 var path = await DownloadAsync(rel, p => owner.Dispatcher.BeginInvoke(() => status.Text = L.T("Lejupielādē… {0}%", p)));
                 status.Text = L.T("Palaiž jauno versiju…");
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                // portatīvais exe: jaunā versija sagaida, kamēr šī aizveras (vienas instances režīms); instalētājs pats aizver Brauzer
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Arguments = path.Contains("setup", StringComparison.OrdinalIgnoreCase) ? "" : "--after-update" });
                 foreach (var x in App.Windows.ToList()) x.Close();
                 Application.Current.Shutdown();
             }

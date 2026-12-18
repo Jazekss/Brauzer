@@ -39,6 +39,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // jau strādā – nodod saites / «jauns (inkognito) logs» esošajam Brauzer
+        if (!SingleInstance.Claim(e.Args)) { Shutdown(); return; }
         // Kļūda vienā funkcijā nedrīkst aizvērt visu pārlūku ar visām cilnēm
         DispatcherUnhandledException += (_, a) =>
         {
@@ -63,9 +65,10 @@ public partial class App : Application
             L.Init(S.Lang);
             Theme.Apply(S.Theme);
         }
-        var urls = e.Args.Where(a => a.StartsWith("http", StringComparison.OrdinalIgnoreCase) || a.StartsWith("brauzer:", StringComparison.OrdinalIgnoreCase)).ToList();
+        var urls = e.Args.Where(SingleInstance.IsUrl).ToList();
         UrlGuard.EnsureLocal();
-        var w = new MainWindow { Restore = true };
+        // no uzdevumjoslas saraksta «Jauns inkognito logs», kad Brauzer vēl nestrādā – tikai inkognito logs (bez sesijas atjaunošanas)
+        var w = e.Args.Contains("--incognito") ? new MainWindow { IncognitoWindow = true } : new MainWindow { Restore = true };
         Sync.Start();
         Updates.Start();
         w.StartupUrls.AddRange(urls);
@@ -74,6 +77,8 @@ public partial class App : Application
         MainWindow = w;
         ShutdownMode = ShutdownMode.OnLastWindowClose;
         w.Show();
+        SingleInstance.Listen();
+        SingleInstance.ApplyJumpList();
     }
 
     /// <summary>Atver jaunu pārlūka logu</summary>
