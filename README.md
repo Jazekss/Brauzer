@@ -16,6 +16,12 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.18 · Windows 0.2.28**
+- **History sync**: pages visited in the last 30 days now sync between your devices (end-to-end encrypted, never incognito). The history page shows which device each visit came from and has a device filter. Can be turned off in Settings → Sync.
+- **Passwords from the same site**: a password saved for `m.example.com` or `example.com` is now offered on `www.example.com` too (picker shows the address it was saved for).
+- Windows: a newly paired PC no longer fails every sync until Brauzer is restarted.
+- The update button glows three times when it appears, then stays still.
+
 **Android 0.9.17 · Windows 0.2.27**
 - **Smoother YouTube on older computers**: the glowing update button no longer redraws the whole window 60 times a second (it used ~15% of a CPU core all the time). New setting «YouTube for older computers (H.264)» makes YouTube use the format the graphics card decodes; on by default on PCs with 4 cores or fewer.
 - **Video ads on streaming sites**: the ad skipper never fast-forwards a video longer than 3 minutes and restores sound and speed after the ad, so the real video plays after «Skip». With the ad blocker on, blocked ad requests get an empty "no ad" answer so the player starts the video right away.
@@ -86,7 +92,7 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 **Android 0.9.11 · Windows 0.2.14**
 - **Windows version**: tabs with colour groups and split view, bookmarks bar, history, passwords (Windows DPAPI), downloads, extensions, task manager, reader mode, import from Chrome, Edge, Opera, Brave and Firefox.
-- **Sync between phone and PC**: bookmarks, passwords, hidden elements and open tabs, end-to-end encrypted (AES-256-GCM) – the server only stores data it cannot read. Pair devices with a QR code; the device manager shows each device and can disconnect it.
+- **Sync between phone and PC**: bookmarks, passwords, hidden elements, open tabs and history (last 30 days, with a device filter), end-to-end encrypted (AES-256-GCM) – the server only stores data it cannot read. Pair devices with a QR code; the device manager shows each device and can disconnect it.
 - **Send to device**: links you send from the phone wait in the PC's address bar (and the other way round) – no notifications. The page open on your other device shows up when you click the address bar.
 - **Video download**: on YouTube, Vimeo, TikTok, Instagram and other sites a download button opens the video in cobalt.tools (or another service you choose). The Windows app now also finds audio/video files and HLS streams itself.
 - **Video ads**: muted, skipped to the end and «Skip» is clicked for you; the real YouTube video is no longer skipped by mistake.

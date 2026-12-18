@@ -34,6 +34,8 @@ public static class Sync
         public List<Recv> Received { get; set; } = new();
         /// <summary>Citu ierīču pēdējais ciļņu ieraksts (JSON) – lai pēc palaišanas tie redzami uzreiz</summary>
         public Dictionary<string, string>? Others { get; set; }
+        /// <summary>1 = vecāku versiju saņemtā (nelietotā) vēsture jau ielikta lokāli</summary>
+        public int Hv { get; set; }
     }
 
     /// <summary>Atsūtīta saite (no telefona) – glabājas, līdz to atver vai noņem; bez paziņojumiem</summary>
@@ -495,6 +497,17 @@ public static class Sync
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
                 rulesChanged = false;
+                // versijas līdz 0.2.27 vēstures ierakstus glabāja stāvoklī, bet nelietoja – ieliek tos vēsturē, citādi tie izskatītos lokāli dzēsti
+                if (s.Hv < 1)
+                {
+                    var hc = colls["hist"];
+                    foreach (var (sk, it) in s.Items.Where(x => x.Key.StartsWith("hist\n") && !x.Value.D && x.Value.V?["url"] != null).ToList())
+                    {
+                        if (App.S.SyncHistory) try { hc.Apply(sk[5..], it.V); } catch (Exception ex) { App.Log(ex); }
+                        it.V = LeanV(hc, it.V);
+                    }
+                    s.Hv = 1;
+                }
                 foreach (var (c, key, v) in incoming)
                     try { colls[c].Apply(key, v); } catch (Exception ex) { App.Log(ex); }
                 if (rulesChanged) { App.S.Save(); _ = MainWindow.RefreshHideScriptsAsync(); }

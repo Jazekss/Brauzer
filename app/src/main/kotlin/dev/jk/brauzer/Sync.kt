@@ -40,7 +40,9 @@ object Sync {
                         var seq: Long = 0, var last: Long = 0, var lastError: String = "", val items: HashMap<String, Item> = HashMap(),
                         val received: ArrayList<Recv> = ArrayList(),
                         /** citu ierīču pēdējais ciļņu ieraksts – lai pēc palaišanas tie redzami uzreiz */
-                        val others: HashMap<String, JSONObject> = HashMap())
+                        val others: HashMap<String, JSONObject> = HashMap(),
+                        /** 1 = vecāku versiju saņemtā (nelietotā) vēsture jau ielikta lokāli */
+                        var hv: Int = 0)
 
     @Volatile private var st: State? = null
     private val lock = Any()
@@ -72,7 +74,7 @@ object Sync {
                     c.init(Cipher.DECRYPT_MODE, ksKey(), GCMParameterSpec(128, all, 0, 12))
                     val j = JSONObject(String(c.doFinal(all, 12, all.size - 12), Charsets.UTF_8))
                     s.k = j.optString("k"); s.endpoint = j.optString("endpoint", DEFAULT_ENDPOINT); s.device = j.optString("device")
-                    s.name = j.optString("name"); s.seq = j.optLong("seq"); s.last = j.optLong("last"); s.lastError = j.optString("lastError")
+                    s.name = j.optString("name"); s.seq = j.optLong("seq"); s.last = j.optLong("last"); s.lastError = j.optString("lastError"); s.hv = j.optInt("hv")
                     j.optJSONArray("received")?.let { arr -> for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { o ->
                         s.received += Recv(o.optString("k"), o.optString("t"), o.optString("u"), o.optString("f"), o.optLong("time"), o.optBoolean("seen")) } }
                     // vecāka versija citu ierīču cilnes neglabāja – vienreiz nolasa visu no sākuma, lai tās iegūtu
@@ -97,7 +99,7 @@ object Sync {
             val items = JSONObject()
             for ((k, v) in s.items) items.put(k, JSONObject().put("t", v.t).put("h", v.h).put("d", v.d).apply { v.v?.let { put("v", it) } })
             val j = JSONObject().put("k", s.k).put("endpoint", s.endpoint).put("device", s.device).put("name", s.name)
-                .put("seq", s.seq).put("last", s.last).put("lastError", s.lastError).put("items", items)
+                .put("seq", s.seq).put("last", s.last).put("lastError", s.lastError).put("hv", s.hv).put("items", items)
                 .put("others", JSONObject().apply { s.others.forEach { (d, v) -> put(d, v) } })
                 .put("received", JSONArray().apply { s.received.forEach { r -> put(JSONObject().put("k", r.key).put("t", r.title).put("u", r.url).put("f", r.from).put("time", r.time).put("seen", r.seen)) } })
             val c = Cipher.getInstance("AES/GCM/NoPadding")
@@ -368,6 +370,17 @@ object Sync {
             if (!j.optBoolean("more")) break
         }
 
+        // versijas līdz 0.9.17 vēstures ierakstus glabāja stāvoklī, bet nelietoja – ieliek tos vēsturē, citādi tie izskatītos lokāli dzēsti
+        if (s.hv < 1) {
+            val hc = cs["hist"]!!
+            for (sk in s.items.keys.filter { it.startsWith("hist\n") }) {
+                val it = s.items[sk]!!
+                if (it.d || it.v?.has("url") != true) continue
+                runCatching { hc.apply(sk.substring(5), it.v) }
+                s.items[sk] = Item(it.t, it.h, false, leanV(hc, it.v))
+            }
+            s.hv = 1
+        }
         for ((c, key, v) in incoming) runCatching { cs[c]!!.apply(key, v) }
 
         synchronized(otherTabs) {
