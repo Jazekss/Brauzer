@@ -16,6 +16,11 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.16 · Windows 0.2.26**
+- **Download progress under the menu button**: a thin bar fills as files download (it moves back and forth when the size is unknown) and turns green for a moment when done. On Android the menu also shows the percentage next to «Downloads».
+- Windows: quick links come back on a new tab whose link turned into a download.
+- Android: a closed tab no longer comes back after the app is restarted by the system.
+
 **Android 0.9.15 · Windows 0.2.25**
 - Android: single-image pages open in a centered dark view with zoom and «Download»; the cookie banner rejector is off by default.
 - **Quick links** on the new tab: tiles with the pages you use most. Add with «+» or from the ⋯ menu, right-click to edit, move or remove. They can be imported from Brave, Chrome, Edge and other Chromium browsers (your own new-tab shortcuts, or else the most visited sites).
