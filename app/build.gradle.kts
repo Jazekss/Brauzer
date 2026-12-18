@@ -10,8 +10,8 @@ android {
         applicationId = "dev.jk.brauzer"
         minSdk = 29
         targetSdk = 36
-        versionCode = 23
-        versionName = "0.9.14"
+        versionCode = 24
+        versionName = "0.9.15"
     }
 
     buildTypes {

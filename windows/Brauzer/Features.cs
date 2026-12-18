@@ -63,7 +63,7 @@ public partial class MainWindow
         await cw.AddScriptToExecuteOnDocumentCreatedAsync("if(window.top===window)addEventListener('message',function(e){if(e.source===window&&e.data&&e.data.bzEyeDrop===1)try{window.chrome.webview.postMessage(JSON.stringify({t:'eyedrop'}))}catch(x){}});");
         if ((ytdlScript ??= ReadScript("ytdl.js")) is { } yd) await Add("window.__bzYtLabel=" + JsonSerializer.Serialize(L.T("Lejupielādēt")) + ";" + yd, "ytdl");
         if ((eyeScript ??= ReadScript("pweye.js")) is { } eye) await cw.AddScriptToExecuteOnDocumentCreatedAsync(eye);
-        if ((fixScript ??= ReadScript("sitefix.js")) is { } fix) await cw.AddScriptToExecuteOnDocumentCreatedAsync(fix);
+        if ((fixScript ??= ReadScript("sitefix.js")) is { } fix) await cw.AddScriptToExecuteOnDocumentCreatedAsync(fix.Replace("__BZLANG__", L.Code));
         await Add(adSkipScript ??= ReadScript("adskip.js"), "adblock");
         if (S.VideoBuffer && (videoScript ??= ReadScript("videobuf.js")) is { } vb) await cw.AddScriptToExecuteOnDocumentCreatedAsync(vb);
         cw.WebMessageReceived += (_, e) => OnPageMessage(t, e);

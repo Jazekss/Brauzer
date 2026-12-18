@@ -47,7 +47,7 @@ class App : Application() {
         L.init(this)
         Scripts.PASSWORDS = assets.open("scripts/passwords.js").bufferedReader().readText()
         Scripts.PWEYE = assets.open("scripts/pweye.js").bufferedReader().readText()
-        Scripts.SITEFIX = assets.open("scripts/sitefix.js").bufferedReader().readText()
+        Scripts.SITEFIX = assets.open("scripts/sitefix.js").bufferedReader().readText().replace("__BZLANG__", L.code)
         Scripts.ADSKIP = assets.open("scripts/adskip.js").bufferedReader().readText()
         Scripts.SURROGATES = listOf("ima3.js", "gpt.js", "adsbygoogle.js").associateWith { assets.open("scripts/surrogates/$it").readBytes() }
     }

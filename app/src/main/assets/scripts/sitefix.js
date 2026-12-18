@@ -31,7 +31,7 @@ function lightbox(){
     if((b.innerText||'').replace(/\s+/g,' ').trim().length>150)return;
     if(g.naturalWidth&&g.naturalWidth<120&&g.naturalHeight<120)return;
   }
-  var L=LBT[(navigator.language||'en').slice(0,2).toLowerCase()]||LBT.en;
+  var L=LBT['__BZLANG__']||LBT[(navigator.language||'en').slice(0,2).toLowerCase()]||LBT.en; // pirmā – Brauzer valoda (aizstāj, ielādējot)
   var o=document.createElement('div');o.setAttribute('data-bz-lb','');o.setAttribute('data-bz-keep','1');
   o.style.cssText='all:initial;position:fixed;inset:0;z-index:2147483646;background:#111;overflow:auto;display:flex';
   var i=document.createElement('img');i.src=src;i.alt='';
