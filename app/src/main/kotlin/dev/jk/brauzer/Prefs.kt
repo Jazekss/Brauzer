@@ -8,6 +8,10 @@ class Prefs(ctx: Context) {
     private val sp: SharedPreferences = ctx.getSharedPreferences("prefs", Context.MODE_PRIVATE)
 
     private fun b(k: String, d: Boolean) = sp.getBoolean(k, d)
+    /** Pēdējā no citas lietotnes atvērtā saite – lai, atjaunojot lietotni, to neatvērtu vēlreiz */
+    var lastIntentUrl: String?
+        get() = sp.getString("last_intent_url", null)
+        set(v) = sp.edit().putString("last_intent_url", v).commit().let { }
     private fun setB(k: String, v: Boolean) = sp.edit().putBoolean(k, v).apply()
 
     /** 0 = pēc sistēmas, 1 = gaišā, 2 = tumšā */

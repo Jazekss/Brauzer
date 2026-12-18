@@ -165,7 +165,11 @@ class BrowserActivity : Activity() {
         // Vienmēr startē parastajā režīmā
         loadMode(Mode.NORMAL)
         applyTheme()
-        if (!handleIntent(intent)) {
+        // Atjaunojot (no nesenajiem / pēc procesa beigām) Android atkal iedod sākotnējo saiti – to vairs neatver,
+        // citādi jau aizvērta cilne atgriežas
+        val replay = savedInstanceState != null || (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0 ||
+            (intent.action == Intent.ACTION_VIEW && intent.dataString != null && intent.dataString == prefs.lastIntentUrl)
+        if (replay || !handleIntent(intent)) {
             val list = tabs[Mode.NORMAL]!!
             if (list.isEmpty()) newTab(null, false) else showTab(current[Mode.NORMAL] ?: list.last())
         }
@@ -191,7 +195,7 @@ class BrowserActivity : Activity() {
             return true
         }
         val url = when (i.action) {
-            Intent.ACTION_VIEW -> i.dataString
+            Intent.ACTION_VIEW -> i.dataString?.also { prefs.lastIntentUrl = it }
             Intent.ACTION_WEB_SEARCH -> i.getStringExtra("query")?.let { resolve(it) }
             else -> null
         } ?: return false
