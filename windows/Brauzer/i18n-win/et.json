@@ -804,5 +804,10 @@
   "Jaunās cilnes flīzes no pirmā izvēlētā pārlūka": "Uue vahelehe paanid esimesest valitud brauserist",
   "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Too üle järjehoidjad, ajalugu, paroolid ja kiirlingid brauserist, mida seni kasutasid. Seda saab teha ka hiljem seadetes.",
   "YouTube vecākiem datoriem (H.264)": "YouTube vanematele arvutitele (H.264)",
-  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube esitab video H.264 vormingus, mida dekodeerib graafikakaart, mitte protsessor – vanemates arvutites video enam ei hakki. Kõrgeim kvaliteet tavaliselt 1080p. Kehtib uutele kaartidele."
+  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube esitab video H.264 vormingus, mida dekodeerib graafikakaart, mitte protsessor – vanemates arvutites video enam ei hakki. Kõrgeim kvaliteet tavaliselt 1080p. Kehtib uutele kaartidele.",
+  "Sinhronizēt vēsturi": "Sünkrooni ajalugu",
+  "cita ierīce": "muu seade",
+  "Visas ierīces": "Kõik seadmed",
+  "Šī ierīce": "See seade",
+  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Viimase 30 päeva külastatud lehed on nähtavad kõigis seadmetes; ajaloolehel saab filtreerida seadme järgi. Salarežiimi ja inkognito ajalugu ei saadeta kunagi."
 }

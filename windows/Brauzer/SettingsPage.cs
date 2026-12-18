@@ -330,6 +330,8 @@ public partial class SettingsPage : Grid, IDisposable
             var last = Sync.LastSync > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(Sync.LastSync).LocalDateTime.ToString("dd.MM. HH:mm") : "—";
             Add(sy, L.T("Sinhronizācija ieslēgta"), L.T("Pēdējo reizi: {0}", last) + (Sync.LastError.Length > 0 ? "  ·  ⚠ " + Sync.LastError : "") + "\n" + Sync.Endpoint,
                 UI.Button(L.T("Sinhronizēt tagad"), async () => { var e = await Sync.NowAsync(); win.Toast(e == null ? L.T("Sinhronizēts") : L.T("Neizdevās: {0}", e)); Refresh(); }, glyph: "\uE895"));
+            Add(sy, L.T("Sinhronizēt vēsturi"), L.T("Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta."),
+                UI.Switch(S.SyncHistory, v => { S.SyncHistory = v; S.Save(); if (v) _ = Sync.NowAsync(); }));
             // ierīču pārvaldnieks: nosaukums/platforma/cilnes (šifrēti, no ierīcēm) + kad pievienota, redzēta un aptuvenā vieta (no servera)
             var devs = new StackPanel();
             static string When(long ms) => ms > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(ms).LocalDateTime.ToString("dd.MM.yyyy HH:mm") : "—";
@@ -722,6 +724,7 @@ public partial class SettingsPage : Grid, IDisposable
 
     string histQuery = "";
     int histRange;
+    string? histDev; // null – visas ierīces, "" – šī ierīce, citādi ierīces id
     readonly HashSet<string> histSel = new();
 
     UIElement BuildHistory()
@@ -747,6 +750,7 @@ public partial class SettingsPage : Grid, IDisposable
                 _ => (0L, long.MaxValue),
             };
             shown = Store.HistoryRange(histQuery, from, to, 2000, win.SecretMode);
+            if (histDev != null) shown = shown.Where(h => h.Dev == histDev).ToList();
             string? day = null;
             StackPanel? box = null;
             foreach (var h in shown)
@@ -789,7 +793,7 @@ public partial class SettingsPage : Grid, IDisposable
             Grid.SetColumn(time, 1); g.Children.Add(time);
             var sp = new StackPanel { Margin = new Thickness(0, 8, 8, 8) };
             sp.Children.Add(UI.Text(h.Title.Length > 0 ? h.Title : h.Url, 13.5));
-            sp.Children.Add(UI.Text(HostOf(h.Url) + (h.Visits > 1 ? " · " + L.T("apmeklēta {0}×", h.Visits) : ""), 12, "Dim"));
+            sp.Children.Add(UI.Text(HostOf(h.Url) + (h.Visits > 1 ? " · " + L.T("apmeklēta {0}×", h.Visits) : "") + (h.Dev.Length > 0 ? " · " + (h.DevName.Length > 0 ? h.DevName : L.T("cita ierīce")) : ""), 12, "Dim"));
             Grid.SetColumn(sp, 2); g.Children.Add(sp);
             var del = UI.IconButton("", () => { Store.DeleteHistory(h.Url, win.SecretMode); histSel.Remove(h.Url); Load(); }, L.T("Dzēst"), 10);
             del.Opacity = 0; del.Margin = new Thickness(0, 0, 6, 0);
@@ -839,12 +843,20 @@ public partial class SettingsPage : Grid, IDisposable
         };
         var (search, _) = UI.Search(L.T("Meklēt vēsturē (nosaukums vai adrese)"), q => { histQuery = q; Load(); }, 360);
         var range = UI.Combo(ranges, histRange, i => { histRange = i; Load(); }, 200);
+        // ierīču filtrs – tikai, ja vēsturē ir ieraksti no citām ierīcēm
+        var devs = win.SecretMode ? new() : Store.HistorySince(0).Where(h => h.Dev.Length > 0).GroupBy(h => h.Dev)
+            .Select(g => (Id: g.Key, Name: g.Select(x => x.DevName).FirstOrDefault(n => n.Length > 0) ?? L.T("cita ierīce"))).OrderBy(x => x.Name).ToList();
+        var devIds = new List<string?> { null, "" }; devIds.AddRange(devs.Select(d => (string?)d.Id));
+        var devNames = new List<string> { L.T("Visas ierīces"), L.T("Šī ierīce") }; devNames.AddRange(devs.Select(d => d.Name));
+        if (histDev != null && !devIds.Contains(histDev)) histDev = null;
+        var devBox = UI.Combo(devNames, Math.Max(0, devIds.IndexOf(histDev)), i => { histDev = devIds[i]; Load(); }, 170);
+        devBox.Visibility = devs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         var toolbar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
         var right = UI.HStack(14, selectAll, delSel);
         right.VerticalAlignment = VerticalAlignment.Center;
         DockPanel.SetDock(right, Dock.Right);
         toolbar.Children.Add(right);
-        toolbar.Children.Add(UI.HStack(10, search, range));
+        toolbar.Children.Add(UI.HStack(10, search, range, devBox));
         Load();
         return Page(Header(L.T("Vēsture"), L.T("Apmeklētās lapas pēdējās 30 dienās. Inkognito režīmā vēsture netiek saglabāta."),
                 UI.HoldButton(L.T("Notīrīt visu vēsturi"), () =>

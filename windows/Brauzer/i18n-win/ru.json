@@ -804,5 +804,10 @@
   "Jaunās cilnes flīzes no pirmā izvēlētā pārlūka": "Плитки новой вкладки из первого выбранного браузера",
   "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Перенесите закладки, историю, пароли и быстрые ссылки из браузера, которым вы пользовались. Это можно сделать и позже в настройках.",
   "YouTube vecākiem datoriem (H.264)": "YouTube для старых компьютеров (H.264)",
-  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube показывает видео в H.264, которое декодирует видеокарта, а не процессор, – на старых компьютерах видео больше не тормозит. Максимальное качество обычно 1080p. Для новых вкладок."
+  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube показывает видео в H.264, которое декодирует видеокарта, а не процессор, – на старых компьютерах видео больше не тормозит. Максимальное качество обычно 1080p. Для новых вкладок.",
+  "Sinhronizēt vēsturi": "Синхронизировать историю",
+  "cita ierīce": "другое устройство",
+  "Visas ierīces": "Все устройства",
+  "Šī ierīce": "Это устройство",
+  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Страницы, посещённые за последние 30 дней, видны на всех устройствах; в истории можно фильтровать по устройству. История секретного режима и инкогнито не отправляется."
 }

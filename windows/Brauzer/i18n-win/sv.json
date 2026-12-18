@@ -804,5 +804,10 @@
   "Jaunās cilnes flīzes no pirmā izvēlētā pārlūka": "Rutor i ny flik från den första valda webbläsaren",
   "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Flytta bokmärken, historik, lösenord och snabblänkar från webbläsaren du har använt hittills. Du kan också göra det senare i inställningarna.",
   "YouTube vecākiem datoriem (H.264)": "YouTube för äldre datorer (H.264)",
-  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube spelar video i H.264, som grafikkortet avkodar i stället för processorn – videon hackar inte längre på äldre datorer. Högsta kvalitet är oftast 1080p. Gäller nya flikar."
+  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube spelar video i H.264, som grafikkortet avkodar i stället för processorn – videon hackar inte längre på äldre datorer. Högsta kvalitet är oftast 1080p. Gäller nya flikar.",
+  "Sinhronizēt vēsturi": "Synkronisera historik",
+  "cita ierīce": "annan enhet",
+  "Visas ierīces": "Alla enheter",
+  "Šī ierīce": "Den här enheten",
+  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Sidor besökta de senaste 30 dagarna syns på alla enheter; i historiken kan du filtrera per enhet. Historik från hemligt läge och inkognito skickas aldrig."
 }

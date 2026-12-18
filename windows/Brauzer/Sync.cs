@@ -173,7 +173,7 @@ public static class Sync
             ep = p[2];
         }
         else k = RandomNumberGenerator.GetBytes(32);
-        st = new State { K = Convert.ToBase64String(k), Endpoint = ep.TrimEnd('/'), Device = Hex(RandomNumberGenerator.GetBytes(16), 32), Name = Environment.MachineName };
+        st = new State { K = Convert.ToBase64String(k), Endpoint = ep.TrimEnd('/'), Device = Hex(RandomNumberGenerator.GetBytes(16), 32), Name = Environment.MachineName, Others = new() };
         Save();
         Start();
         _ = NowAsync();
@@ -238,7 +238,8 @@ public static class Sync
     }
 
     // ---------- Kolekcijas ----------
-    record Coll(string Name, Func<Dictionary<string, JsonObject>> Snapshot, Action<string, JsonObject?> Apply);
+    /// <summary>Lean – stāvoklī glabā tikai {last} (vēsture: tūkstošiem ierakstu, sync.dat paliek mazs)</summary>
+    record Coll(string Name, Func<Dictionary<string, JsonObject>> Snapshot, Action<string, JsonObject?> Apply, bool Lean = false);
 
     static Coll[] Collections() => new[]
     {
@@ -246,7 +247,36 @@ public static class Sync
         new Coll("pw", () => SnapPasswords(false), (k, v) => ApplyPassword(false, k, v)),
         new Coll("s.pw", () => SnapPasswords(true), (k, v) => ApplyPassword(true, k, v)),
         new Coll("rule", SnapRules, ApplyRule),
+        new Coll("hist", SnapHistory, ApplyHistory, Lean: true),
     };
+
+    // ---------- Vēsture (tikai parastais režīms, pēdējās 30 dienas) ----------
+    public const long HistDays = 30;
+    static long HistCut => NowMs() - HistDays * 86400_000L;
+
+    static Dictionary<string, JsonObject> SnapHistory()
+    {
+        var d = new Dictionary<string, JsonObject>();
+        if (!App.S.SyncHistory) return d;
+        foreach (var h in Store.HistorySince(HistCut))
+        {
+            if (h.Url.Length > 2000) continue;
+            var mine = h.Dev.Length == 0;
+            d[h.Url] = new JsonObject { ["url"] = h.Url, ["title"] = h.Title, ["last"] = h.Last, ["dev"] = mine ? DeviceId : h.Dev, ["dn"] = mine ? DeviceName : h.DevName };
+        }
+        return d;
+    }
+
+    static void ApplyHistory(string url, JsonObject? v)
+    {
+        if (!App.S.SyncHistory) return;
+        if (v == null) { Store.DeleteHistory(url); return; }
+        var dev = (string?)v["dev"] ?? "";
+        var mine = dev == DeviceId;
+        Store.ApplySyncedVisit(url, (string?)v["title"] ?? "", (long?)v["last"] ?? 0, mine ? "" : dev, mine ? "" : (string?)v["dn"] ?? "");
+    }
+
+    static JsonObject? LeanV(Coll? c, JsonObject? v) => v == null ? null : c?.Lean == true ? new JsonObject { ["last"] = v["last"]?.DeepClone() } : (JsonObject)v.DeepClone();
 
     static string FolderPath(long id, Dictionary<long, BmFolder> all)
     {
@@ -452,7 +482,8 @@ public static class Sync
                     var sk = c + "\n" + key;
                     s.Items.TryGetValue(sk, out var cur);
                     if (cur != null && cur.T >= t) continue;
-                    s.Items[sk] = new Item { T = t, D = del, V = v == null ? null : (JsonObject)v.DeepClone(), H = v == null ? "" : Hash(v) };
+                    colls.TryGetValue(c, out var cc);
+                    s.Items[sk] = new Item { T = t, D = del, V = LeanV(cc, v), H = v == null ? "" : Hash(v) };
                     if (colls.ContainsKey(c)) incoming.Add((c, key, v == null ? null : (JsonObject)v.DeepClone()));
                 }
                 seq = (long?)j["seq"] ?? seq;
@@ -469,11 +500,13 @@ public static class Sync
                 if (rulesChanged) { App.S.Save(); _ = MainWindow.RefreshHideScriptsAsync(); }
                 if (incoming.Any(x => x.coll == "bm"))
                     foreach (var w in App.Windows) { w.RefreshBookmarksBar(); foreach (var t in w.Tabs) if (t.Page is SettingsPage sp && sp.Top == "bookmarks") sp.Refresh(); }
+                if (incoming.Any(x => x.coll == "hist"))
+                    foreach (var w in App.Windows) foreach (var t in w.Tabs) if (t.Page is SettingsPage sp && sp.Top == "history") sp.Refresh();
                 if (incoming.Any(x => x.coll is "pw" or "s.pw"))
                     foreach (var w in App.Windows) foreach (var t in w.Tabs) if (t.Page is SettingsPage sp && sp.Top == "passwords") sp.Refresh();
 
                 // citu ierīču cilnes
-                foreach (var (dev, v) in tabs) { s.Others![dev] = v.ToJsonString(); AddOther(dev, v); }
+                foreach (var (dev, v) in tabs) { (s.Others ??= new())[dev] = v.ToJsonString(); AddOther(dev, v); }
 
                 // sūtījumi šai ierīcei
                 foreach (var (key, v) in inbox)
@@ -493,16 +526,20 @@ public static class Sync
                     {
                         var sk = c.Name + "\n" + key;
                         s.Items.TryGetValue(sk, out var prev);
-                        var v = Merge(local, prev?.V);
+                        // citas ierīces vēstures ierakstu atpakaļ nesūta (tikai dzēšanu) – citādi atšķirīgi nosaukumi sūtītos turp un atpakaļ
+                        if (c.Lean && prev != null && !prev.D && (string?)local["dev"] != DeviceId) continue;
+                        var v = c.Lean ? local : Merge(local, prev?.V);
                         var h = Hash(v);
                         if (prev != null && !prev.D && prev.H == h) continue;
-                        s.Items[sk] = new Item { T = now, H = h, V = v };
+                        s.Items[sk] = new Item { T = now, H = h, V = LeanV(c, v) };
                         pushes.Add(MakeRec(k, c.Name, key, new JsonObject { ["c"] = c.Name, ["k"] = key, ["t"] = now, ["d"] = 0, ["v"] = v.DeepClone() }));
                     }
                     foreach (var (sk, it) in s.Items.Where(x => x.Key.StartsWith(c.Name + "\n") && !x.Value.D).ToList())
                     {
                         var key = sk[(c.Name.Length + 1)..];
                         if (snap.ContainsKey(key)) continue;
+                        // vēsture, kas vienkārši novecojusi (> 30 d.) vai sinhronizācija izslēgta – nedzēš citās ierīcēs
+                        if (c.Lean && (!App.S.SyncHistory || ((long?)it.V?["last"] ?? 0) < HistCut + 3600_000)) { s.Items.Remove(sk); continue; }
                         s.Items[sk] = new Item { T = now, D = true };
                         pushes.Add(MakeRec(k, c.Name, key, new JsonObject { ["c"] = c.Name, ["k"] = key, ["t"] = now, ["d"] = 1 }));
                     }

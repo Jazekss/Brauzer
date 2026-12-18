@@ -804,5 +804,10 @@
   "Jaunās cilnes flīzes no pirmā izvēlētā pārlūka": "New tab tiles from the first selected browser",
   "Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Bring over bookmarks, history, passwords and quick links from the browser you have used so far. You can also do this later in settings.",
   "YouTube vecākiem datoriem (H.264)": "YouTube for older computers (H.264)",
-  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube plays video in H.264, which the graphics card decodes instead of the processor – video no longer stutters on older computers. Highest quality is usually 1080p. Applies to new tabs."
+  "YouTube rāda video H.264 formātā, ko atšifrē videokarte, nevis procesors – vecākos datoros video vairs neraustās. Augstākā kvalitāte parasti 1080p. Darbojas jaunām cilnēm.": "YouTube plays video in H.264, which the graphics card decodes instead of the processor – video no longer stutters on older computers. Highest quality is usually 1080p. Applies to new tabs.",
+  "Sinhronizēt vēsturi": "Sync history",
+  "cita ierīce": "another device",
+  "Visas ierīces": "All devices",
+  "Šī ierīce": "This device",
+  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Pages visited in the last 30 days are visible on all devices; the history page can filter by device. Secret mode and incognito history is never sent."
 }

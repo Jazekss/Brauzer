@@ -13,7 +13,7 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-data class HistoryItem(val id: Long, val url: String, val title: String, val ts: Long)
+data class HistoryItem(val id: Long, val url: String, val title: String, val ts: Long, val dev: String = "", val devName: String = "")
 data class SavedTab(val url: String, val title: String, val desktop: Boolean, val uid: String? = null, val group: String? = null, val incognito: Boolean = false)
 data class Credential(val host: String, val user: String, val pass: String)
 data class DownloadItem(val dmId: Long, val name: String, val url: String, val ts: Long)
@@ -39,7 +39,7 @@ fun hostChain(host: String): List<String> {
  * Paroles glabājas šifrētas ar Android Keystore atslēgu (AES-GCM), katram režīmam sava atslēga.
  */
 class Store(ctx: Context, private val mode: Mode) :
-    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 4) {
+    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 5) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE history(id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT, ts INTEGER NOT NULL)")
@@ -48,7 +48,7 @@ class Store(ctx: Context, private val mode: Mode) :
         db.execSQL("CREATE TABLE passwords(host TEXT NOT NULL, user TEXT NOT NULL, enc TEXT NOT NULL, ts INTEGER, PRIMARY KEY(host, user))")
         db.execSQL("CREATE TABLE downloads(dm_id INTEGER PRIMARY KEY, name TEXT, url TEXT, ts INTEGER)")
         db.execSQL("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)")
-        onUpgrade(db, 1, 4)
+        onUpgrade(db, 1, 5)
     }
 
     /**
@@ -76,6 +76,11 @@ class Store(ctx: Context, private val mode: Mode) :
         if (oldVersion < 4) {
             db.execSQL("CREATE TABLE saved(uuid TEXT PRIMARY KEY, url TEXT, title TEXT, site TEXT, lang TEXT, html TEXT, paras TEXT, words INTEGER, ts INTEGER, done INTEGER DEFAULT 0)")
             db.execSQL("CREATE TABLE watches(uuid TEXT PRIMARY KEY, url TEXT NOT NULL, title TEXT, selector TEXT NOT NULL, last TEXT, checked INTEGER, changed INTEGER, unseen INTEGER DEFAULT 0, every INTEGER DEFAULT 60)")
+        }
+        // v5 – vēstures ieraksts no citas ierīces (sinhronizācija): dev – ierīces id, dn – nosaukums; tukšs – šis telefons
+        if (oldVersion < 5) {
+            db.execSQL("ALTER TABLE history ADD COLUMN dev TEXT DEFAULT ''")
+            db.execSQL("ALTER TABLE history ADD COLUMN dn TEXT DEFAULT ''")
         }
     }
 
@@ -241,7 +246,7 @@ class Store(ctx: Context, private val mode: Mode) :
         // ja pēdējais ieraksts ir tas pats URL – tikai atjaunojam virsrakstu un laiku
         db.rawQuery("SELECT id, url FROM history ORDER BY ts DESC LIMIT 1", null).use { c ->
             if (c.moveToFirst() && c.getString(1) == url) {
-                db.update("history", ContentValues().apply { put("title", title); put("ts", now) },
+                db.update("history", ContentValues().apply { put("title", title); put("ts", now); put("dev", ""); put("dn", "") },
                     "id=?", arrayOf(c.getLong(0).toString()))
                 return
             }
@@ -259,10 +264,30 @@ class Store(ctx: Context, private val mode: Mode) :
         val out = ArrayList<HistoryItem>()
         val q = "%${query.trim()}%"
         readableDatabase.rawQuery(
-            "SELECT id,url,title,ts FROM history WHERE url LIKE ? OR title LIKE ? ORDER BY ts DESC LIMIT $limit",
-            arrayOf(q, q)).use { c -> while (c.moveToNext()) out += HistoryItem(c.getLong(0), c.getString(1), c.getString(2) ?: "", c.getLong(3)) }
+            "SELECT id,url,title,ts,dev,dn FROM history WHERE url LIKE ? OR title LIKE ? ORDER BY ts DESC LIMIT $limit",
+            arrayOf(q, q)).use { c -> while (c.moveToNext()) out += HistoryItem(c.getLong(0), c.getString(1), c.getString(2) ?: "", c.getLong(3), c.getString(4) ?: "", c.getString(5) ?: "") }
         return out
     }
+
+    /** Sinhronizācijai: katras adreses jaunākais apmeklējums kopš laika */
+    fun historyLatest(since: Long): List<HistoryItem> {
+        val out = LinkedHashMap<String, HistoryItem>()
+        readableDatabase.rawQuery(
+            "SELECT h.id,h.url,h.title,h.ts,h.dev,h.dn FROM history h JOIN (SELECT url, MAX(ts) m FROM history WHERE ts>=? GROUP BY url) x ON h.url=x.url AND h.ts=x.m",
+            arrayOf(since.toString())).use { c -> while (c.moveToNext()) out.getOrPut(c.getString(1)) { HistoryItem(c.getLong(0), c.getString(1), c.getString(2) ?: "", c.getLong(3), c.getString(4) ?: "", c.getString(5) ?: "") } }
+        return out.values.toList()
+    }
+
+    /** Apmeklējums no citas ierīces: pievieno, ja šai adresei nav tikpat jauna vai jaunāka ieraksta */
+    fun applySyncedVisit(url: String, title: String, ts: Long, dev: String, devName: String) {
+        if (!url.startsWith("http") || ts < System.currentTimeMillis() - 30 * 86_400_000L) return
+        val db = writableDatabase
+        db.rawQuery("SELECT 1 FROM history WHERE url=? AND ts>=? LIMIT 1", arrayOf(url, ts.toString())).use { if (it.moveToFirst()) return }
+        db.insert("history", null, ContentValues().apply { put("uuid", uuid()); put("url", url); put("title", title); put("ts", ts); put("dev", dev); put("dn", devName) })
+    }
+
+    /** Dzēš visus šīs adreses apmeklējumus (dzēsts citā ierīcē) */
+    fun deleteHistoryUrl(url: String) { writableDatabase.delete("history", "url=?", arrayOf(url)) }
 
     /** Ieteikumi adreses joslai: unikāli URL, biežāk apmeklētie vispirms. */
     /** Grāmatzīmes, kuru nosaukums vai adrese satur vaicājumu (piem., e-pasta vārds → visas Gmail/Drive saites) */
@@ -346,6 +371,13 @@ class Store(ctx: Context, private val mode: Mode) :
     fun passwordsFor(host: String): List<Credential> = queryPw("host=?", arrayOf(host))
     fun allPasswords(): List<Credential> = queryPw(null, null)
 
+    /** Tās pašas vietnes citu adrešu paroles (m.facebook.com ↔ www.facebook.com) – tikai izvēlnē, ne automātiski */
+    fun relatedPasswords(host: String): List<Credential> {
+        val site = siteOf(host)
+        if (!site.contains('.')) return emptyList()
+        return queryPw("host<>? AND (host=? OR host LIKE ?)", arrayOf(host, site, "%.$site")).filter { siteOf(it.host) == site }
+    }
+
     private fun queryPw(sel: String?, args: Array<String>?): List<Credential> {
         val out = ArrayList<Credential>()
         readableDatabase.query("passwords", arrayOf("host", "user", "enc"), sel, args, null, null, "host, ts DESC").use { c ->
@@ -410,4 +442,19 @@ class Store(ctx: Context, private val mode: Mode) :
         c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, all, 0, 12))
         return String(c.doFinal(all, 12, all.size - 12), Charsets.UTF_8)
     }
+}
+
+private val SHARED_HOSTS = setOf("github.io", "blogspot.com", "herokuapp.com", "netlify.app", "vercel.app", "pages.dev", "workers.dev", "web.app",
+    "firebaseapp.com", "azurewebsites.net", "wordpress.com", "appspot.com", "cloudfront.net", "wixsite.com", "weebly.com", "tumblr.com", "gitlab.io")
+private val SECOND_LEVEL = setOf("co", "com", "net", "org", "gov", "edu", "ac", "or", "ne", "go", "gv")
+
+/** Vietne (reģistrējamais domēns): www.oho.lv → oho.lv, m.bbc.co.uk → bbc.co.uk */
+fun siteOf(host: String): String {
+    val h = host.lowercase().trimEnd('.')
+    if (h.all { it.isDigit() || it == '.' } || h.contains(':')) return h
+    val p = h.split('.')
+    if (p.size <= 2) return h
+    var n = if (p.last().length == 2 && p[p.size - 2] in SECOND_LEVEL) 3 else 2
+    if (p[p.size - 2] + "." + p.last() in SHARED_HOSTS) n = 3
+    return if (p.size <= n) h else p.takeLast(n).joinToString(".")
 }

@@ -1049,20 +1049,24 @@ class BrowserActivity : Activity() {
                 if (pass.isEmpty()) return
                 if (pass.equals(host, true) || (view.url ?: "").contains(pass, true) && '.' in pass) return // adrese, nevis parole
                 val st = store(t.base)
-                if (st.passwordsFor(host).any { it.user == user && it.pass == pass }) return
+                if ((st.passwordsFor(host) + st.relatedPasswords(host)).any { it.user == user && it.pass == pass }) return
                 showSavePrompt(t, host, user, pass)
             }
             "need" -> {
                 val cur = view.url?.let { Uri.parse(it).host }
                 if (cur != host || t.pwAskedFor == view.url) return
                 t.pwAskedFor = view.url
-                val creds = store(t.base).passwordsFor(host)
+                val exact = store(t.base).passwordsFor(host)
+                // tās pašas vietnes citas adreses (saglabāts datorā ar www. u.tml.) – tikai izvēlnē, ar adresi
+                val related = store(t.base).relatedPasswords(host).filter { r -> exact.none { it.user == r.user && it.pass == r.pass } }
+                    .distinctBy { it.user + "\n" + it.pass }
+                val creds = exact + related
                 when {
-                    creds.size == 1 -> fillPw(view, creds[0])
-                    creds.size > 1 -> {
+                    exact.size == 1 -> fillPw(view, exact[0])
+                    creds.isNotEmpty() -> {
                         AlertDialog.Builder(this, dialogTheme())
                             .setTitle(tr("Pieteikties vietnē {0}", host))
-                            .setItems(creds.map { it.user.ifEmpty { tr("(bez lietotājvārda)") } }.toTypedArray()) { _, i -> fillPw(view, creds[i]) }
+                            .setItems(creds.map { c -> c.user.ifEmpty { tr("(bez lietotājvārda)") } + if (c.host != host) "  ·  ${c.host}" else "" }.toTypedArray()) { _, i -> fillPw(view, creds[i]) }
                             .setNegativeButton(tr("Atcelt"), null)
                             .show()
                     }

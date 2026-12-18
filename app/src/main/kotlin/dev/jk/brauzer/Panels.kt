@@ -245,6 +245,7 @@ fun BrowserActivity.openSettings() {
         box.addView(buttonRow(tr("Sinhronizēt tagad")) {
             Sync.now(this) { e -> toast(if (e == null) tr("Sinhronizēts") else tr("Neizdevās: {0}", e)); if (popup?.isShowing == true) openSettings() }
         })
+        box.addView(switchRow(tr("Sinhronizēt vēsturi"), prefs.syncHistory) { prefs.syncHistory = it; if (it) Sync.now(this) {} })
         box.addView(buttonRow(tr("Ierīces")) { openDevices() })
         box.addView(buttonRow(tr("Kopēt kodu citai ierīcei")) {
             getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("sync", Sync.pairCode(this)))
@@ -469,20 +470,44 @@ fun BrowserActivity.openHistory() {
         importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
     }
     body.addView(search, lp().apply { setMargins(dp(12), dp(10), dp(12), dp(6)) })
+    // ierīču filtrs – tikai, ja vēsturē ir ieraksti no citām ierīcēm (sinhronizācija)
+    var devFilter: String? = null // null – visas, "" – šis telefons, citādi ierīces id
+    val devs = if (mode == Mode.NORMAL) st.historyLatest(0).filter { it.dev.isNotEmpty() }.groupBy { it.dev }
+        .map { (id, l) -> id to (l.firstOrNull { it.devName.isNotEmpty() }?.devName ?: tr("cita ierīce")) }.sortedBy { it.second } else emptyList()
+    lateinit var refreshFn: () -> Unit
+    if (devs.isNotEmpty()) {
+        val opts = listOf<Pair<String?, String>>(null to tr("Visas ierīces"), "" to tr("Šis telefons")) + devs
+        val chips = row().apply { setPadding(dp(12), 0, dp(12), dp(4)) }
+        val views = ArrayList<android.widget.TextView>()
+        fun paint() = opts.forEachIndexed { i, o -> val on = o.first == devFilter
+            views[i].setTextColor(if (on) pal.bg else pal.text); views[i].background = rounded(if (on) pal.accent else pal.field, dp(16).toFloat(), if (on) 0 else 1, pal.divider) }
+        for (o in opts) {
+            val tv = label(o.second, pal.text, 13f).apply {
+                setPadding(dp(12), dp(6), dp(12), dp(6)); maxLines = 1
+                setOnClickListener { devFilter = o.first; paint(); refreshFn() }
+            }
+            views += tv
+            chips.addView(tv, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(6) })
+        }
+        paint()
+        body.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(chips) })
+    }
     val lv = ListView(this).apply { divider = null; selector = transparent() }
     val empty = emptyText(tr("Vēsture ir tukša.\nTā tiek glabāta 30 dienas."))
     lateinit var adapter: LambdaAdapter<HistoryItem>
     fun refresh() {
-        adapter.items = st.history(search.text.toString())
+        adapter.items = st.history(search.text.toString()).let { l -> devFilter?.let { f -> l.filter { it.dev == f } } ?: l }
         adapter.notifyDataSetChanged()
         empty.visibility = if (adapter.items.isEmpty()) View.VISIBLE else View.GONE
     }
     adapter = LambdaAdapter(emptyList()) { h ->
         listRow(R.drawable.ic_history, h.title.ifBlank { h.url },
-            DateUtils.getRelativeTimeSpanString(h.ts).toString() + " · " + (Uri.parse(h.url).host ?: h.url),
+            DateUtils.getRelativeTimeSpanString(h.ts).toString() + " · " + (Uri.parse(h.url).host ?: h.url) +
+                (if (h.dev.isNotEmpty()) " · " + h.devName.ifEmpty { tr("cita ierīce") } else ""),
             { closePanel(); cur?.let { load(it, h.url) } },
             { st.deleteHistory(h.id); refresh() })
     }
+    refreshFn = { refresh() }
     lv.adapter = adapter
     body.addView(empty)
     body.addView(lv, lp(h = 0, weight = 1f))

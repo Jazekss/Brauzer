@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 
 namespace Brauzer;
 
-public record HistoryItem(string Url, string Title, long Last, int Visits);
+public record HistoryItem(string Url, string Title, long Last, int Visits, string Dev = "", string DevName = "");
 public record Bookmark(string Url, string Title, long Ts, long Folder = 0, double Pos = 0, byte[]? Icon = null, string Orig = "", string Glyph = "")
 {
     /// <summary>Rādāmais nosaukums: pārdēvētais, ja tukšs – sākotnējais (piem. importētais), citādi adrese</summary>
@@ -57,6 +57,10 @@ public static class Store
             if (!cols.Contains("orig")) Exec("ALTER TABLE bookmarks ADD COLUMN orig TEXT DEFAULT ''");
             if (!cols.Contains("glyph")) Exec("ALTER TABLE bookmarks ADD COLUMN glyph TEXT DEFAULT ''"); // sava ikona (svg:<id>), tukšs – vietnes ikona
             if (!Query("PRAGMA table_info(folders)", r => r.GetString(1)).Contains("orig")) Exec("ALTER TABLE folders ADD COLUMN orig TEXT DEFAULT ''");
+            // vēstures ieraksts no citas ierīces (sinhronizācija): dev – ierīces id, dn – nosaukums; tukšs – šī ierīce
+            var hcols = Query("PRAGMA table_info(history)", r => r.GetString(1));
+            if (!hcols.Contains("dev")) Exec("ALTER TABLE history ADD COLUMN dev TEXT DEFAULT ''");
+            if (!hcols.Contains("dn")) Exec("ALTER TABLE history ADD COLUMN dn TEXT DEFAULT ''");
             Exec("CREATE TABLE IF NOT EXISTS import_map(imp TEXT, guid TEXT, kind TEXT, local TEXT, title TEXT, PRIMARY KEY(imp, guid))");
             Exec("DELETE FROM history WHERE last < $t", ("$t", Now() - HistoryDays * 86400_000L));
             return db;
@@ -178,7 +182,7 @@ public static class Store
             return;
         }
         Exec(@"INSERT INTO history(url, title, host, visits, last) VALUES($u, $t, $h, 1, $n)
-               ON CONFLICT(url) DO UPDATE SET visits = visits + 1, last = $n, title = CASE WHEN $t <> '' THEN $t ELSE title END",
+               ON CONFLICT(url) DO UPDATE SET visits = visits + 1, last = $n, dev = '', dn = '', title = CASE WHEN $t <> '' THEN $t ELSE title END",
             ("$u", url), ("$t", title ?? ""), ("$h", u.Host), ("$n", Now()));
     }
 
@@ -200,8 +204,8 @@ public static class Store
     {
         if (secret) return SecretList().Where(v => Match(v, q)).OrderByDescending(v => v.Last).Take(limit).Select(v => new HistoryItem(v.Url, v.Title, v.Last, v.Visits)).ToList();
         var like = "%" + q + "%";
-        return Query("SELECT url, title, last, visits FROM history WHERE $q = '' OR url LIKE $l OR title LIKE $l ORDER BY last DESC LIMIT $n",
-            r => new HistoryItem(r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt64(2), r.GetInt32(3)),
+        return Query("SELECT url, title, last, visits, dev, dn FROM history WHERE $q = '' OR url LIKE $l OR title LIKE $l ORDER BY last DESC LIMIT $n",
+            ReadHist,
             ("$q", q), ("$l", like), ("$n", limit));
     }
 
@@ -210,9 +214,26 @@ public static class Store
     {
         if (secret) return SecretList().Where(v => v.Last >= from && v.Last < to && Match(v, q)).OrderByDescending(v => v.Last).Take(limit).Select(v => new HistoryItem(v.Url, v.Title, v.Last, v.Visits)).ToList();
         var like = "%" + q + "%";
-        return Query("SELECT url, title, last, visits FROM history WHERE last >= $f AND last < $t AND ($q = '' OR url LIKE $l OR title LIKE $l) ORDER BY last DESC LIMIT $n",
-            r => new HistoryItem(r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt64(2), r.GetInt32(3)),
+        return Query("SELECT url, title, last, visits, dev, dn FROM history WHERE last >= $f AND last < $t AND ($q = '' OR url LIKE $l OR title LIKE $l) ORDER BY last DESC LIMIT $n",
+            ReadHist,
             ("$f", from), ("$t", to), ("$q", q), ("$l", like), ("$n", limit));
+    }
+
+    static HistoryItem ReadHist(SqliteDataReader r) => new(r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt64(2), r.GetInt32(3),
+        r.IsDBNull(4) ? "" : r.GetString(4), r.IsDBNull(5) ? "" : r.GetString(5));
+
+    /// <summary>Sinhronizācijai: visa (parastā) vēsture kopš laika</summary>
+    public static List<HistoryItem> HistorySince(long since) =>
+        Query("SELECT url, title, last, visits, dev, dn FROM history WHERE last >= $f", ReadHist, ("$f", since));
+
+    /// <summary>Apmeklējums no citas ierīces: ieraksta tikai, ja tas ir jaunāks par vietējo</summary>
+    public static void ApplySyncedVisit(string url, string title, long last, string dev, string devName)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https")) return;
+        if (last < Now() - HistoryDays * 86400_000L) return;
+        Exec(@"INSERT INTO history(url, title, host, visits, last, dev, dn) VALUES($u, $t, $h, 1, $n, $d, $dn)
+               ON CONFLICT(url) DO UPDATE SET last = $n, dev = $d, dn = $dn, title = CASE WHEN $t <> '' THEN $t ELSE title END WHERE $n > last",
+            ("$u", url), ("$t", title ?? ""), ("$h", u.Host), ("$n", last), ("$d", dev), ("$dn", devName));
     }
 
     public static void DeleteHistory(string url, bool secret = false)
@@ -488,6 +509,33 @@ public static class Store
         Exec("INSERT OR REPLACE INTO " + PwTable(secret) + "(host, user, enc, ts) VALUES($h, $u, $e, $n)", ("$h", host), ("$u", user), ("$e", Enc(pass)), ("$n", Now()));
 
     public static List<Credential> PasswordsFor(string host, bool secret = false) => ReadPw(secret, "WHERE host = $h", ("$h", host));
+
+    /// <summary>Tās pašas vietnes citu adrešu paroles (m.facebook.com ↔ www.facebook.com, oho.lv ↔ www.oho.lv) –
+    /// tās netiek aizpildītas pašas, tikai piedāvātas izvēlnē ar adresi (kā Chrome)</summary>
+    public static List<Credential> RelatedPasswords(string host, bool secret = false)
+    {
+        var site = Site(host);
+        if (site == host.ToLowerInvariant() && !site.Contains('.')) return new();
+        return ReadPw(secret, "WHERE host <> $h AND (host = $s OR host LIKE $l)", ("$h", host), ("$s", site), ("$l", "%." + site))
+            .Where(c => Site(c.Host) == site).ToList();
+    }
+
+    static readonly HashSet<string> SharedHosts = new(StringComparer.OrdinalIgnoreCase)
+    { "github.io", "blogspot.com", "herokuapp.com", "netlify.app", "vercel.app", "pages.dev", "workers.dev", "web.app", "firebaseapp.com",
+      "azurewebsites.net", "wordpress.com", "appspot.com", "cloudfront.net", "wixsite.com", "weebly.com", "tumblr.com", "gitlab.io" };
+    static readonly HashSet<string> SecondLevel = new(StringComparer.OrdinalIgnoreCase) { "co", "com", "net", "org", "gov", "edu", "ac", "or", "ne", "go", "gv" };
+
+    /// <summary>Vietne (reģistrējamais domēns): www.oho.lv → oho.lv, m.bbc.co.uk → bbc.co.uk</summary>
+    public static string Site(string host)
+    {
+        var h = host.ToLowerInvariant().TrimEnd('.');
+        if (System.Net.IPAddress.TryParse(h, out _)) return h;
+        var p = h.Split('.');
+        if (p.Length <= 2) return h;
+        int n = p[^1].Length == 2 && SecondLevel.Contains(p[^2]) ? 3 : 2;
+        if (SharedHosts.Contains(p[^2] + "." + p[^1])) n = 3;
+        return p.Length <= n ? h : string.Join('.', p[^n..]);
+    }
     public static List<Credential> AllPasswords(string q = "", bool secret = false) =>
         ReadPw(secret, "WHERE $q = '' OR host LIKE $l OR user LIKE $l", ("$q", q), ("$l", "%" + q + "%"));
 

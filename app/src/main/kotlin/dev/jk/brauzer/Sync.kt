@@ -244,9 +244,13 @@ object Sync {
     }
 
     // ---------- Kolekcijas ----------
-    private class Coll(val name: String, val snap: () -> Map<String, JSONObject>, val apply: (String, JSONObject?) -> Unit)
+    /** lean – stāvoklī glabā tikai {last, dev} (vēsture: tūkstošiem ierakstu) */
+    private class Coll(val name: String, val snap: () -> Map<String, JSONObject>, val apply: (String, JSONObject?) -> Unit, val lean: Boolean = false)
+    private const val HIST_DAYS = 30L
+    private fun histCut() = System.currentTimeMillis() - HIST_DAYS * 86_400_000L
+    private fun leanV(c: Coll?, v: JSONObject?): JSONObject? = if (v == null || c?.lean != true) v else JSONObject().put("last", v.optLong("last"))
 
-    private fun colls(a: BrowserActivity): List<Coll> {
+    private fun colls(a: BrowserActivity, s0: State): List<Coll> {
         val n = a.store(Mode.NORMAL); val sec = a.store(Mode.SECRET)
         fun pwColl(name: String, s: Store) = Coll(name,
             { s.allPasswords().associate { (it.host + "\n" + it.user) to JSONObject().put("host", it.host).put("user", it.user).put("pass", it.pass) } },
@@ -264,6 +268,24 @@ object Sync {
                 }
             }),
             pwColl("pw", n), pwColl("s.pw", sec),
+            Coll("hist", {
+                val m = LinkedHashMap<String, JSONObject>()
+                if (a.prefs.syncHistory) for (h in n.historyLatest(histCut())) {
+                    if (h.url.length > 2000) continue
+                    val mine = h.dev.isEmpty()
+                    m[h.url] = JSONObject().put("url", h.url).put("title", h.title).put("last", h.ts)
+                        .put("dev", if (mine) s0.device else h.dev).put("dn", if (mine) s0.name else h.devName)
+                }
+                m
+            }, { url, v ->
+                if (a.prefs.syncHistory) {
+                    if (v == null) n.deleteHistoryUrl(url)
+                    else {
+                        val dev = v.optString("dev"); val mine = dev == s0.device
+                        n.applySyncedVisit(url, v.optString("title"), v.optLong("last"), if (mine) "" else dev, if (mine) "" else v.optString("dn"))
+                    }
+                }
+            }, lean = true),
             Coll("rule", { n.allRules().filter { it.selector != UNLOCK_SCROLL }.associate { (it.host + "\n" + it.selector) to JSONObject().put("host", it.host).put("sel", it.selector) } }, { key, v ->
                 val i = key.indexOf('\n')
                 if (i >= 0) {
@@ -312,7 +334,7 @@ object Sync {
 
     private fun cycle(a: BrowserActivity, s: State, mine: JSONArray, curObj: JSONObject?, ui: Handler): String? {
         val k = keyBytes(s); val ek = encKey(k); val mk = macKey(k); val acct = acct(k); val tok = token(k)
-        val cs = colls(a).associateBy { it.name }
+        val cs = colls(a, s).associateBy { it.name }
         val incoming = ArrayList<Triple<String, String, JSONObject?>>()
         val inbox = ArrayList<Pair<String, JSONObject>>()
         val tabs = HashMap<String, JSONObject?>()
@@ -337,7 +359,7 @@ object Sync {
                         val sk = "$c\n$key"
                         val cur = s.items[sk]
                         if (cur != null && cur.t >= t) continue
-                        s.items[sk] = Item(t, v?.let { hash(it) } ?: "", del, v)
+                        s.items[sk] = Item(t, v?.let { hash(it) } ?: "", del, leanV(cs[c], v))
                         if (cs.containsKey(c)) incoming += Triple(c, key, v)
                     }
                 }
@@ -376,10 +398,12 @@ object Sync {
             for ((key, local) in snap) {
                 val sk = c.name + "\n" + key
                 val prev = s.items[sk]
-                val v = merge(local, prev?.v)
+                // citas ierīces vēstures ierakstu atpakaļ nesūta (tikai dzēšanu)
+                if (c.lean && prev != null && !prev.d && local.optString("dev") != s.device) continue
+                val v = if (c.lean) local else merge(local, prev?.v)
                 val h = hash(v)
                 if (prev != null && !prev.d && prev.h == h) continue
-                s.items[sk] = Item(now, h, false, v)
+                s.items[sk] = Item(now, h, false, leanV(c, v))
                 pushes += makeRec(k, c.name, key, JSONObject().put("c", c.name).put("k", key).put("t", now).put("d", 0).put("v", v))
             }
             for (sk in s.items.keys.filter { it.startsWith(c.name + "\n") }) {
@@ -387,6 +411,8 @@ object Sync {
                 if (it.d) continue
                 val key = sk.substring(c.name.length + 1)
                 if (snap.containsKey(key)) continue
+                // vēsture, kas vienkārši novecojusi vai sinhronizācija izslēgta – citās ierīcēs nedzēš
+                if (c.lean && (!a.prefs.syncHistory || (it.v?.optLong("last") ?: 0L) < histCut() + 3_600_000)) { s.items.remove(sk); continue }
                 s.items[sk] = Item(now, "", true, null)
                 pushes += makeRec(k, c.name, key, JSONObject().put("c", c.name).put("k", key).put("t", now).put("d", 1))
             }

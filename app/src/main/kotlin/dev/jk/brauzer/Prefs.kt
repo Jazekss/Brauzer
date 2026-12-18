@@ -95,6 +95,8 @@ class Prefs(ctx: Context) {
     var javascript: Boolean get() = b("js", true); set(v) = setB("js", v)
     var desktopDefault: Boolean get() = b("desktop", false); set(v) = setB("desktop", v)
     var savePasswords: Boolean get() = b("savepw", true); set(v) = setB("savepw", v)
+    /** Sinhronizēt vēsturi (pēdējās 30 dienas) ar citām ierīcēm */
+    var syncHistory: Boolean get() = b("synchist", true); set(v) = setB("synchist", v)
     var darkPages: Boolean get() = b("darkpages", false); set(v) = setB("darkpages", v)
 
     fun searchUrl(q: String): String {

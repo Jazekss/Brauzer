@@ -324,13 +324,16 @@ public partial class MainWindow
                 if (user.Length > 200) user = user[..200];
                 if (pass.Length == 0 || pass.Length > 500) return;
                 if (pass.Equals(host, StringComparison.OrdinalIgnoreCase) || source.Contains(pass, StringComparison.OrdinalIgnoreCase) && pass.Contains('.')) return; // adrese, nevis parole
-                if (Store.PasswordsFor(host, sec).Any(c => c.User == user && c.Pass == pass)) return;
+                if (Store.PasswordsFor(host, sec).Concat(Store.RelatedPasswords(host, sec)).Any(c => c.User == user && c.Pass == pass)) return;
                 ShowSavePrompt(host, user, pass, sec);
                 break;
             case "need":
                 var creds = Store.PasswordsFor(host, sec);
-                if (creds.Count == 1) FillPassword(t, creds[0]);
-                else if (creds.Count > 1)
+                // tās pašas vietnes citas adreses (piem. saglabāts telefonā m.… vai importēts ar www.) – tikai izvēlnē, ar adresi
+                var related = Store.RelatedPasswords(host, sec).Where(r => !creds.Any(c => c.User == r.User && c.Pass == r.Pass))
+                    .GroupBy(r => r.User + "\n" + r.Pass).Select(g => g.First()).ToList();
+                if (creds.Count == 1) FillPassword(t, creds[0]); // precīza adrese – kā līdz šim
+                else if (creds.Count + related.Count > 0)
                 {
                     var m = new ContextMenu { PlacementTarget = AddressBox, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
                     var head = new MenuItem { Header = L.T("Pieteikties vietnē {0}", host), IsEnabled = false };
@@ -338,6 +341,12 @@ public partial class MainWindow
                     foreach (var c in creds)
                     {
                         var mi = new MenuItem { Header = c.User.Length > 0 ? c.User : L.T("(bez lietotājvārda)"), Tag = "" };
+                        mi.Click += (_, _) => FillPassword(t, c);
+                        m.Items.Add(mi);
+                    }
+                    foreach (var c in related)
+                    {
+                        var mi = new MenuItem { Header = (c.User.Length > 0 ? c.User : L.T("(bez lietotājvārda)")) + "  ·  " + c.Host, Tag = "" };
                         mi.Click += (_, _) => FillPassword(t, c);
                         m.Items.Add(mi);
                     }
@@ -499,7 +508,7 @@ public partial class MainWindow
                     var t = DateTimeOffset.FromUnixTimeMilliseconds(h.Last).LocalDateTime;
                     var day = DayLabel(t);
                     if (day != lastDay) { items.Add(new PanelItem { Glyph = "", Title = day, Sub = "" }); lastDay = day; }
-                    items.Add(new PanelItem { Glyph = "", Title = h.Title.Length > 0 ? h.Title : h.Url, Sub = t.ToString("HH:mm") + " · " + HostOf(h.Url), Url = h.Url, Data = h });
+                    items.Add(new PanelItem { Glyph = "", Title = h.Title.Length > 0 ? h.Title : h.Url, Sub = t.ToString("HH:mm") + " · " + HostOf(h.Url) + (h.Dev.Length > 0 ? " · " + (h.DevName.Length > 0 ? h.DevName : L.T("cita ierīce")) : ""), Url = h.Url, Data = h });
                 }
                 if (items.Count == 0) items.Add(new PanelItem { Title = L.T("Vēsture ir tukša.\nTā tiek glabāta 30 dienas.").Replace("\n", " ") });
                 break;

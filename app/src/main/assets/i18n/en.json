@@ -451,5 +451,9 @@
   "Aizsargāts (DRM) saturs netiek atbalstīts.": "Protected (DRM) content is not supported.",
   "GitHub lapa": "GitHub page",
   "Mājaslapa – visas JKapps lietotnes": "Website – all JKapps apps",
-  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Another version is out – the previous update was not installed. You have {0}."
+  "Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.": "Another version is out – the previous update was not installed. You have {0}.",
+  "Sinhronizēt vēsturi": "Sync history",
+  "cita ierīce": "another device",
+  "Visas ierīces": "All devices",
+  "Šis telefons": "This phone"
 }
