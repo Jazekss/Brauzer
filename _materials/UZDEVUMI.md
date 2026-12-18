@@ -8,32 +8,32 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
 
 ## Attēli un lapas
 
-1. **oho.lv attēli.**
+1. ✅ **oho.lv attēli.** (2026-12-18: neaizveras pats, lightbox ar lejupielādi un «Atvērt jaunā cilnē», labais klikšķis)
    - Problēma: attēls atveras jaunā cilnē (agrāk atvērās jaunā logā). Tam nav labā klikšķa izvēlnes (saglabāt, lejupielādēt, atvērt attēlu jaunā cilnē) ne datorā, ne telefonā.
    - Problēma: datorā cilne pati aizveras, kad noklikšķina citā aplikācijā, piemēram, lai pārrakstītu informāciju no attēla. Tā nedrīkst aizvērties pati.
    - Ideāli: šādi attēli atveras lightbox logā ar pogām «Lejupielādēt» un «Atvērt jaunā cilnē».
-2. **Attēls tukšā lapā** (tieša saite uz attēlu).
+2. ✅ **Attēls tukšā lapā** (2026-12-18; telefonā tuvināšana vienmēr) (tieša saite uz attēlu).
    - Attēlam jābūt iecentrētam un glītam.
    - Tuvināšanai jāstrādā vienmēr, arī tur, kur lapa to bloķē.
 
 ## Sīkdatnes
 
-3. **Sīkdatņu logu aizvērējs bojā lapas**, piemēram, Google lapas. Vajag sarakstu ar vietnēm, kurās sīkdatņu logi tiek rādīti, nevis aizvērti.
-8. **Sīkdatņu noraidītājam jābūt izslēgtam pēc noklusējuma**, jo daudzās lapās tas traucē.
+3. ✅ **Sīkdatņu logu aizvērējs bojā lapas** (2026-12-18: Google/YouTube izņēmumi pēc noklusējuma; saraksts iestatījumos), piemēram, Google lapas. Vajag sarakstu ar vietnēm, kurās sīkdatņu logi tiek rādīti, nevis aizvērti.
+8. ✅ **Sīkdatņu noraidītājam jābūt izslēgtam pēc noklusējuma** (Windows + Android), jo daudzās lapās tas traucē.
 
 ## Uzstādīšana un Windows
 
-4. **Uzstādot jāpiedāvā sinhronizēt (importēt) datus no cita pārlūka.**
-6. **Windows uzdevumjoslā** (labais klikšķis uz ikonas, jump list) jābūt «Jauns inkognito logs», kā citiem pārlūkiem.
+4. ✅ **Uzstādot jāpiedāvā sinhronizēt (importēt) datus no cita pārlūka.** (Windows ceļvedis)
+6. ✅ **Windows uzdevumjoslā** (labais klikšķis uz ikonas, jump list) jābūt «Jauns inkognito logs», kā citiem pārlūkiem.
 7. **Lapas tulkošana** – iespējams, jāpievieno.
 
 ## Saskarne
 
-5. **Grāmatzīmju lapa** (`uzdevumi/05_gramatzimes_saspiests.png`).
+5. ✅ **Grāmatzīmju lapa** (`uzdevumi/05_gramatzimes_saspiests.png`).
    - Problēma: joslu var smagi saspiest, un meklēšanas lauks pārklājas ar slēdžiem «Bookmarks bar» / «Icons only».
    - Vajag minimālo platumu, un meklēšanas laukam jābūt saprātīga izmēra.
    - Pārbaudīt to pašu arī citās iestatījumu lapās.
-11. **Lapas dizainers: stila dzēšana** (`uzdevumi/11_dizainers_dzest.png`).
+11. ✅ **Lapas dizainers: stila dzēšana** (hold to delete paplašinājumos un Brauzer iestatījumos) (`uzdevumi/11_dizainers_dzest.png`).
    - Problēma: apstiprinājuma teksts «Click again to confirm» tiek saspiests šaurā pogā un izlīst pāri malai, parādās horizontālā ritjosla.
    - Risinājums: dzēšanas pogām «turēt, lai dzēstu» (hold to delete) – bez apstiprinājumiem, daudz kompaktāk.
    - Pārbaudīt arī citus paplašinājumus (lapas krātuvi u.c.).
@@ -55,4 +55,4 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
 
 ## Paplašinājumi
 
-12. **Paplašinājuma uzstādīšana no Chrome Web Store neizdodas** – kļūda «nevarēja lejupielādēt». Jānoskaidro un jāsalabo.
+12. ✅ **Paplašinājuma uzstādīšana no Chrome Web Store neizdodas** (Windows) – kļūda «nevarēja lejupielādēt». Jānoskaidro un jāsalabo.
