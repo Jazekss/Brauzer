@@ -23,6 +23,7 @@ var BZX = (function () {
       'textarea{resize:vertical;font-family:Consolas,"Cascadia Mono",monospace;line-height:1.45}.m{color:#9a9aa6;font-size:12px}'+
       '.ib{border:0;background:#303037;color:#cfcfd8;border-radius:6px;width:28px;height:28px;cursor:pointer;font-size:14px;display:inline-grid;place-items:center;flex:none}.ib:hover{background:#3a3a44;color:#fff}'+
       '.row{display:flex;gap:6px;align-items:center;margin:4px 0}' +
+      '.hd{background-image:linear-gradient(90deg,rgba(255,90,100,.55) var(--hp,0%),transparent var(--hp,0%))!important;touch-action:none;user-select:none}' +
       '.t{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1a8cff;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}';
     root.appendChild(st);
     return root;
@@ -58,11 +59,27 @@ var BZX = (function () {
     fallback(); return Promise.resolve();
     function fallback() { var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { } ta.remove(); }
   }
+  // «Turi, lai dzēstu»: poga pildās, kamēr to tur; atlaižot agrāk – nekas nenotiek (bez apstiprinājuma teksta)
+  var HT = T({ en: { h: 'Hold to delete' }, lv: { h: 'Turi, lai dzēstu' }, ru: { h: 'Удерживайте, чтобы удалить' }, uk: { h: 'Утримуйте, щоб видалити' }, de: { h: 'Zum Löschen gedrückt halten' } });
+  function hold(btn, fn, ms) {
+    ms = ms || 700; var t0 = 0, raf = 0, fired = false;
+    btn.classList.add('hd'); btn.title = (btn.title ? btn.title + ' · ' : '') + HT('h');
+    function set(p) { btn.style.setProperty('--hp', (p * 100).toFixed(1) + '%'); }
+    function stop() { t0 = 0; cancelAnimationFrame(raf); set(0); }
+    function start() {
+      if (t0 || btn.disabled) return; t0 = performance.now(); fired = false;
+      (function tick() { if (!t0) return; var p = (performance.now() - t0) / ms; if (p >= 1) { stop(); fired = true; fn(); return; } set(p); raf = requestAnimationFrame(tick); })();
+    }
+    btn.addEventListener('pointerdown', function (e) { if (e.button === 0) start(); });
+    ['pointerup', 'pointerleave', 'pointercancel', 'keyup', 'blur'].forEach(function (ev) { btn.addEventListener(ev, stop); });
+    btn.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); start(); } });
+    btn.addEventListener('click', function () { if (!fired) toast(HT('h'), 1200); fired = false; });
+  }
   function onAction(id, fn) {
     if (window.top !== window) return;
     addEventListener('message', function (e) { if (e.source === window && e.data && e.data.bzExtAction === id) { api.brauzer = true; fn(); } });
     try { chrome.runtime.onMessage.addListener(function (m) { if (m && m.bzAction) fn(); }); } catch (e) { }
   }
-  var api = { T: T, root: shadow, panel: panel, el: el, toast: toast, copy: copy, onAction: onAction, lang: lang, brauzer: false };
+  var api = { T: T, root: shadow, panel: panel, el: el, toast: toast, copy: copy, hold: hold, onAction: onAction, lang: lang, brauzer: false };
   return api;
 })();

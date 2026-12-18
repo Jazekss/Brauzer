@@ -415,11 +415,10 @@ public partial class MainWindow
         if (kind == "history")
         {
             var clear = new Button { Style = (Style)FindResource("IconBtn"), Content = "", ToolTip = L.T("Notīrīt vēsturi") };
-            clear.Click += (_, _) =>
+            UI.Hold(clear, () =>
             {
-                if (MessageBox.Show(this, L.T("Notīrīt visu vēsturi?"), "Brauzer", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
                 Store.ClearHistory(SecretMode); RefreshPanel();
-            };
+            });
             DockPanel.SetDock(clear, Dock.Right);
             head.Children.Add(clear);
         }

@@ -760,5 +760,8 @@
   "planšete": "tablet",
   "telefons": "phone",
   "Pārlādēt visus": "Reload all",
-  "Sinhronizēt ritināšanu un saites": "Sync scrolling and links"
+  "Sinhronizēt ritināšanu un saites": "Sync scrolling and links",
+  "Notīrīt": "Clear",
+  "Dzēst": "Delete",
+  "Turi, lai dzēstu": "Hold to delete"
 }

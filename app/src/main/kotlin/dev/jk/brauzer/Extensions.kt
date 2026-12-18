@@ -54,6 +54,8 @@ object Extensions {
 
     /** Ielādē iebūvētos (assets/extensions) un instalētos (files/extensions) paplašinājumus. */
     fun load(ctx: Context) {
+        // Vienreiz: sīkdatņu logu noraidītājs daudzās vietnēs (piem., Google) traucē – pēc noklusējuma izslēgts
+        prefs(ctx).let { p -> if (!p.getBoolean("mig1", false)) p.edit().putBoolean("on_lv.brauzer.cookies", false).putBoolean("mig1", true).apply() }
         val out = ArrayList<Ext>()
         ctx.assets.list("extensions")?.forEach { name ->
             runCatching {

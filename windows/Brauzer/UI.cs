@@ -42,6 +42,66 @@ public static class UI
         return b;
     }
 
+    /// <summary>«Turi, lai dzēstu»: darbība notiek tikai, ja pogu notur ~0,7 s (poga pildās sarkana); īss klikšķis parāda padomu.
+    /// Aizstāj apstiprinājuma logus dzēšanas pogām.</summary>
+    public static Button Hold(Button b, Action act, int ms = 700)
+    {
+        var hint = L.T("Turi, lai dzēstu");
+        b.ToolTip = b.ToolTip is string t0 && t0.Length > 0 ? t0 + " · " + hint : hint;
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
+        DateTime start = default; bool fired = false; HoldAdorner? ad = null;
+        void Stop()
+        {
+            timer.Stop(); start = default;
+            if (ad != null) { System.Windows.Documents.AdornerLayer.GetAdornerLayer(b)?.Remove(ad); ad = null; }
+        }
+        void Start()
+        {
+            if (start != default || !b.IsEnabled) return;
+            fired = false; start = DateTime.UtcNow; timer.Start();
+            if (System.Windows.Documents.AdornerLayer.GetAdornerLayer(b) is { } layer) layer.Add(ad = new HoldAdorner(b));
+        }
+        timer.Tick += (_, _) =>
+        {
+            var p = (DateTime.UtcNow - start).TotalMilliseconds / ms;
+            if (p >= 1) { Stop(); fired = true; act(); return; }
+            if (ad != null) { ad.Progress = p; ad.InvalidateVisual(); }
+        };
+        b.PreviewMouseLeftButtonDown += (_, _) => Start();
+        b.PreviewMouseLeftButtonUp += (_, _) => Stop();
+        b.MouseLeave += (_, _) => Stop();
+        b.LostKeyboardFocus += (_, _) => Stop();
+        b.PreviewKeyDown += (_, e) => { if ((e.Key is System.Windows.Input.Key.Space or System.Windows.Input.Key.Enter) && !e.IsRepeat) { e.Handled = true; Start(); } };
+        b.PreviewKeyUp += (_, e) => { if (e.Key is System.Windows.Input.Key.Space or System.Windows.Input.Key.Enter) { e.Handled = true; Stop(); } };
+        b.Click += (_, _) =>
+        {
+            if (fired) { fired = false; return; }
+            if (b.ToolTip is ToolTip tt) { tt.IsOpen = true; return; }
+            var tip = new ToolTip { Content = hint, PlacementTarget = b, IsOpen = true };
+            var close = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1.4) };
+            close.Tick += (_, _) => { close.Stop(); tip.IsOpen = false; };
+            close.Start();
+        };
+        return b;
+    }
+    /// <summary>Sarkans aizpildījums pāri pogai, kamēr to tur (pogas veidne virs peles pati maina fonu, tāpēc atsevišķā slānī)</summary>
+    sealed class HoldAdorner : System.Windows.Documents.Adorner
+    {
+        public double Progress;
+        static readonly Brush Fill = Frozen(new SolidColorBrush(Color.FromArgb(140, 232, 72, 85)));
+        static Brush Frozen(Brush b) { b.Freeze(); return b; }
+        public HoldAdorner(UIElement e) : base(e) { IsHitTestVisible = false; }
+        protected override void OnRender(DrawingContext dc)
+        {
+            var sz = AdornedElement.RenderSize;
+            dc.PushClip(new RectangleGeometry(new Rect(sz), 6, 6));
+            dc.DrawRectangle(Fill, null, new Rect(0, 0, sz.Width * Math.Clamp(Progress, 0, 1), sz.Height));
+            dc.Pop();
+        }
+    }
+    public static Button HoldButton(string text, Action act, string? glyph = null, string style = "Btn") => Hold(Button(text, () => { }, style, glyph), act);
+    public static Button HoldIconButton(string glyph, Action act, string tip = "", double size = 14) => Hold(IconButton(glyph, () => { }, tip, size), act);
+
     public static Button IconButton(string glyph, Action click, string tip = "", double size = 14)
     {
         var b = new Button { Content = glyph, FontSize = size, ToolTip = tip.Length > 0 ? tip : null };

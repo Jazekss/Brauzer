@@ -460,12 +460,7 @@
       inp.dispatchEvent(new Event('input'));
     });
   }
-  function sureBtn(btn, label, fn) {
-    btn.onclick = function () {
-      if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = T('sure'); setTimeout(function () { if (btn.isConnected) { btn.dataset.sure = ''; btn.textContent = label; } }, 4000); return; }
-      fn();
-    };
-  }
+  function sureBtn(btn, label, fn) { BZX.hold(btn, fn); }
   function grow(b) { var s = E('span'); s.style.flex = '1'; b.appendChild(s); }
 
   function draw() {

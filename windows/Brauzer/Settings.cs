@@ -125,11 +125,29 @@ public class Settings
             {
                 var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), Json) ?? new();
                 if (s.TabRows == 0) s.TabRows = s.TwoRows ? 2 : 1;
+                s.Migrate();
                 return s;
             }
         }
         catch { }
-        return new() { TabRows = 1 };
+        var n = new Settings { TabRows = 1 };
+        n.Migrate();
+        return n;
+    }
+
+    /// <summary>Vienreizējas noklusējumu maiņas esošajiem iestatījumiem</summary>
+    public int Migrated { get; set; }
+    void Migrate()
+    {
+        if (Migrated < 1)
+        {
+            // Sīkdatņu logu noraidītājs daudzās vietnēs traucē (piem., Google) – pēc noklusējuma izslēgts;
+            // ja to ieslēdz, Google un YouTube sīkdatņu logi tik un tā tiek rādīti (izņēmumus var noņemt iestatījumos).
+            var c = Ext("cookies"); c.Normal = false; c.Incognito = false;
+            foreach (var h in new[] { "google.com", "google.lv", "youtube.com" })
+                if (!ConsentAllow.Contains(h)) ConsentAllow.Add(h);
+            Migrated = 1;
+        }
     }
 
     public void Save()

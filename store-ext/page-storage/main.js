@@ -44,10 +44,7 @@
     try { items = s.list(); } catch (e) { b.appendChild(BZX.el('div', 'm', String(e))); return; }
     // "Dzēst visu" uzreiz augšā – ar vienu pogu (apstiprinājums lapā, nevis pārlūka dialogā)
     var cl = BZX.el('button', 'k', '🗑 ' + T('clear') + (items.length ? ' (' + items.length + ')' : '')); cl.style.color = '#ff8a8e'; cl.disabled = !items.length;
-    cl.onclick = function () {
-      if (cl.dataset.sure !== '1') { cl.dataset.sure = '1'; cl.textContent = T('sure2'); cl.style.background = '#5a1f24'; setTimeout(function () { if (cl.isConnected) { cl.dataset.sure = ''; cl.textContent = '🗑 ' + T('clear') + ' (' + items.length + ')'; cl.style.background = ''; } }, 4000); return; }
-      items.forEach(function (i) { s.del(i[0]); }); report(items.length); draw();
-    };
+    BZX.hold(cl, function () { items.forEach(function (i) { s.del(i[0]); }); report(items.length); draw(); }, 900);
     tabs.appendChild(cl);
     if (tab === 'cookies') b.appendChild(BZX.el('div', 'm', T('note')));
     if (!items.length) b.appendChild(BZX.el('div', 'm', T('empty')));
@@ -57,7 +54,7 @@
       var cp = BZX.el('button', 'ib', '⧉'); cp.title = T('copy'); cp.onclick = function () { BZX.copy(v.value); BZX.toast(T('copied')); }; top.appendChild(cp);
       var js = null; try { js = /^\s*[\[{]/.test(it[1]) ? JSON.parse(it[1]) : null; } catch (e) { }
       if (js) { var pf = BZX.el('button', 'ib', '{ }'); pf.title = T('pretty'); pf.style.fontSize = '11px'; pf.onclick = function () { v.value = JSON.stringify(js, null, 2); v.rows = Math.min(18, v.value.split('\n').length + 1); }; top.appendChild(pf); }
-      var del = BZX.el('button', 'ib', '🗑'); del.title = T('del'); del.style.color = '#ff8a8e'; del.onclick = function () { s.del(it[0]); report(1); draw(); }; top.appendChild(del);
+      var del = BZX.el('button', 'ib', '🗑'); del.title = T('del'); del.style.color = '#ff8a8e'; BZX.hold(del, function () { s.del(it[0]); report(1); draw(); }); top.appendChild(del);
       var v = BZX.el('textarea'); v.value = it[1]; v.rows = Math.min(10, Math.max(1, Math.ceil(it[1].length / 60), it[1].split('\n').length));
       v.onchange = function () { s.set(it[0], v.value); BZX.toast(T('save') + ' ✓'); };
       box.appendChild(top); box.appendChild(v); b.appendChild(box);

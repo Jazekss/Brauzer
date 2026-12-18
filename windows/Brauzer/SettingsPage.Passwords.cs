@@ -92,9 +92,8 @@ public partial class SettingsPage
                     Store.SavePassword(c.Host, nu, np, secret);
                     win.Toast(L.T("Parole saglabāta")); Load();
                 }, L.T("Labot"), 13),
-                UI.IconButton("", () =>
+                UI.HoldIconButton("", () =>
                 {
-                    if (MessageBox.Show(win, L.T("Dzēst paroli vietnei {0}?", c.Host), "Brauzer", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
                     Store.DeletePassword(c.Host, c.User, secret); pwShown.Remove(key); Load();
                 }, L.T("Dzēst"), 13));
             Grid.SetColumn(acts, 4); g.Children.Add(acts);
@@ -175,9 +174,8 @@ public partial class SettingsPage
             p.Children.Add(rs);
             p.Children.Add(UI.HStack(8,
                 UI.Button(L.T("Labot lapā…"), () => win.EditHiddenOnSite(host), "AccentBtn", ""),
-                UI.Button(L.T("Dzēst visus"), async () =>
+                UI.HoldButton(L.T("Dzēst visus"), async () =>
                 {
-                    if (MessageBox.Show(win, L.T("Rādīt atkal visus paslēptos elementus vietnē {0}?", host), "Brauzer", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
                     await MainWindow.UnhideAsync(host, null, null); Load();
                 }, glyph: "")));
             var c = Card(p);

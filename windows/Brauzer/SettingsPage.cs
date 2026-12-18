@@ -303,7 +303,7 @@ public partial class SettingsPage : Grid, IDisposable
         }
         Add(pr, L.T("Uznirstošo logu aizvērējs"), L.T("Aizver logus, kas aizsedz lapu"), UI.Switch(S.ExtOn("popups", false), v => Extensions.Set("popups", false, v)));
         Add(pr, L.T("Notīrīt pārlūkošanas datus"), L.T("Dzēš sīkdatnes, kešatmiņu un vietņu datus parastajā režīmā (vēsture, grāmatzīmes un paroles paliek)"),
-            UI.Button(L.T("Notīrīt…"), ClearData));
+            UI.HoldButton(L.T("Notīrīt"), ClearData));
         Add(pr, L.T("Bloķētie elementi"), S.HideRules.Count == 0
                 ? L.T("Lapā: izvēlne vai labais klikšķis → «Bloķēt elementu»")
                 : L.T("Vietnes ar paslēptiem elementiem: {0}", S.HideRules.Count), UI.Button(L.T("Atvērt"), () => Show("blocked")));
@@ -346,9 +346,8 @@ public partial class SettingsPage : Grid, IDisposable
                 Grid.SetColumn(col, 1); row.Children.Add(col);
                 if (revokeId != null)
                 {
-                    var btn = UI.Button(L.T("Atslēgt"), async () =>
+                    var btn = UI.HoldButton(L.T("Atslēgt"), async () =>
                     {
-                        if (MessageBox.Show(win, L.T("Atslēgt ierīci \"{0}\" no sinhronizācijas? Tā vairs nesaņems un nesūtīs datus. Ja ierīce ir pazaudēta, labāk izdzēs visu no servera un pāro ierīces no jauna – tad vecais kods vairs neder.", title), "Brauzer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
                         var e = await Sync.RevokeAsync(revokeId); win.Toast(e == null ? L.T("Ierīce atslēgta") : L.T("Neizdevās: {0}", e)); Refresh();
                     }, glyph: "\uE711");
                     btn.VerticalAlignment = VerticalAlignment.Center; btn.Margin = new Thickness(8, 0, 0, 0);
@@ -405,9 +404,8 @@ public partial class SettingsPage : Grid, IDisposable
             pair.Children.Add(qr);
             Add(sy, L.T("Pievienot ierīci"), L.T("Telefonā: Brauzer izvēlne → Iestatījumi → Sinhronizācija → Skenēt QR. Kods dod pilnu piekļuvi tavām parolēm – nerādi to citiem."), pair);
             Add(sy, L.T("Izslēgt šajā datorā"), L.T("Dati paliek gan šeit, gan citās ierīcēs"), UI.Button(L.T("Izslēgt"), () => { Sync.Disable(); Refresh(); }));
-            Add(sy, L.T("Dzēst visu no servera"), L.T("Izdzēš sinhronizētos datus no servera visām ierīcēm (šajās ierīcēs dati paliek)"), UI.Button(L.T("Dzēst…"), async () =>
+            Add(sy, L.T("Dzēst visu no servera"), L.T("Izdzēš sinhronizētos datus no servera visām ierīcēm (šajās ierīcēs dati paliek)"), UI.HoldButton(L.T("Dzēst"), async () =>
             {
-                if (MessageBox.Show(win, L.T("Dzēst visus sinhronizētos datus no servera? Sinhronizācija izslēgsies visās ierīcēs."), "Brauzer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
                 var e = await Sync.WipeServerAsync(); win.Toast(e == null ? L.T("Dati no servera izdzēsti") : L.T("Neizdevās: {0}", e)); Refresh();
             }, glyph: "\uE74D"));
         }
@@ -483,6 +481,7 @@ public partial class SettingsPage : Grid, IDisposable
         var root = new Grid();
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(250) });
         root.ColumnDefinitions.Add(new ColumnDefinition());
+        AdaptiveSidebar(root, 250);
         var nav = new StackPanel { Margin = new Thickness(16, 20, 12, 16) };
         root.Children.Add(Scroll(nav));
         var right = new DockPanel { Margin = new Thickness(8, 16, 0, 0) };
@@ -570,7 +569,6 @@ public partial class SettingsPage : Grid, IDisposable
 
     async void ClearData()
     {
-        if (MessageBox.Show(win, L.T("Dzēst sīkdatnes, kešatmiņu un vietņu datus? Tiksi izrakstīts no vietnēm."), "Brauzer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         var t = App.Windows.SelectMany(w => w.Tabs).FirstOrDefault(x => !x.Incognito && x.Web.CoreWebView2 != null);
         if (t == null) { win.Toast(L.T("Vispirms atver kādu lapu parastajā režīmā")); return; }
         try
@@ -594,6 +592,16 @@ public partial class SettingsPage : Grid, IDisposable
         sp.Children.Add(UI.Text(title, 24, "Text", FontWeights.SemiBold));
         if (desc.Length > 0) sp.Children.Add(UI.Text(desc, 12.5, "Dim", wrap: true, margin: new Thickness(0, 4, 0, 0)));
         d.Children.Add(sp);
+        // šaurā logā pogas pārceļas zem apraksta, lai teksts netiek saspiests šaurā kolonnā
+        d.SizeChanged += (_, e) =>
+        {
+            var narrow = actions.Length > 0 && e.NewSize.Width < 300 + acts.DesiredSize.Width;
+            var dock = narrow ? Dock.Bottom : Dock.Right;
+            if (DockPanel.GetDock(acts) == dock) return;
+            DockPanel.SetDock(acts, dock);
+            acts.HorizontalAlignment = narrow ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
+            acts.Margin = narrow ? new Thickness(-8, 10, 0, 0) : new Thickness(0);
+        };
         return d;
     }
 
@@ -667,10 +675,9 @@ public partial class SettingsPage : Grid, IDisposable
             }
             if (x.Removable)
             {
-                var rm = UI.Button(L.T("Noņemt"), async () =>
+                var rm = UI.HoldButton(L.T("Noņemt"), async () =>
                 {
-                    if (MessageBox.Show(win, L.T("Noņemt paplašinājumu «{0}»?", x.Name), "Brauzer", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
-                    { await Extensions.RemoveAsync(x.Id); Refresh(); }
+                    await Extensions.RemoveAsync(x.Id); Refresh();
                 }, glyph: "");
                 acts.Children.Add(rm);
             }
@@ -836,9 +843,8 @@ public partial class SettingsPage : Grid, IDisposable
         toolbar.Children.Add(UI.HStack(10, search, range));
         Load();
         return Page(Header(L.T("Vēsture"), L.T("Apmeklētās lapas pēdējās 30 dienās. Inkognito režīmā vēsture netiek saglabāta."),
-                UI.Button(L.T("Notīrīt visu vēsturi"), () =>
+                UI.HoldButton(L.T("Notīrīt visu vēsturi"), () =>
                 {
-                    if (MessageBox.Show(win, L.T("Notīrīt visu vēsturi?"), "Brauzer", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
                     Store.ClearHistory(win.SecretMode); Load();
                 }, glyph: "")),
             toolbar, Scroll(new Border { Child = list, Padding = new Thickness(0, 0, 0, 30) }));
@@ -919,11 +925,22 @@ public partial class SettingsPage : Grid, IDisposable
     string? bmAnchor;
     static string Key(object o) => o is BmFolder f ? "f:" + f.Id : "b:" + ((Bookmark)o).Url;
 
+    /// <summary>Šaurā logā sānu josla sašaurinās (līdz 170 px), lai saturam paliek vieta; saturam minimālais platums – tālāk ritina horizontāli</summary>
+    static void AdaptiveSidebar(Grid root, double max)
+    {
+        root.SizeChanged += (_, e) =>
+        {
+            var w = Math.Clamp(e.NewSize.Width * 0.26, 170, max);
+            if (Math.Abs(root.ColumnDefinitions[0].Width.Value - w) > 1) root.ColumnDefinitions[0].Width = new GridLength(w);
+        };
+    }
+
     UIElement BuildBookmarks()
     {
         var root = new Grid();
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
         root.ColumnDefinitions.Add(new ColumnDefinition());
+        AdaptiveSidebar(root, 260);
         var tree = new StackPanel { Margin = new Thickness(16, 20, 12, 16) };
         root.Children.Add(Scroll(tree));
         var items = new StackPanel();
@@ -996,16 +1013,21 @@ public partial class SettingsPage : Grid, IDisposable
 
         var card = new Border { Child = items };
         card.SetResourceReference(StyleProperty, "Card");
-        var (search, _) = UI.Search(L.T("Meklēt grāmatzīmēs"), q => { bmQuery = q; Reload(); }, 320);
-        var toolbar = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-        var opts = UI.HStack(16,
-            UI.HStack(8, UI.Switch(S.BookmarksBar, v => { S.BookmarksBar = v; MainWindow.SettingsChanged(); }), UI.Text(L.T("Grāmatzīmju josla"), 12.5)),
-            UI.HStack(8, UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }), UI.Text(L.T("Tikai ikonas"), 12.5)),
-            UI.Combo(new[] { L.T("Krāsainas ikonas"), L.T("Pelēkas ikonas") }, S.BookmarksMono ? 1 : 0, i => { S.BookmarksMono = i == 1; MainWindow.SettingsChanged(); }, 160));
-        opts.VerticalAlignment = VerticalAlignment.Center;
-        DockPanel.SetDock(opts, Dock.Right);
-        toolbar.Children.Add(opts);
+        var (search, _) = UI.Search(L.T("Meklēt grāmatzīmēs"), q => { bmQuery = q; Reload(); }, 280);
+        search.Margin = new Thickness(0, 0, 16, 8);
+        var toolbar = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
+        UIElement Opt(UIElement sw, string text) { var t = UI.Text(text, 12.5); t.VerticalAlignment = VerticalAlignment.Center; return UI.HStack(8, sw, t); }
         toolbar.Children.Add(search);
+        foreach (var o in new[]
+        {
+            Opt(UI.Switch(S.BookmarksBar, v => { S.BookmarksBar = v; MainWindow.SettingsChanged(); }), L.T("Grāmatzīmju josla")),
+            Opt(UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }), L.T("Tikai ikonas")),
+            UI.Combo(new[] { L.T("Krāsainas ikonas"), L.T("Pelēkas ikonas") }, S.BookmarksMono ? 1 : 0, i => { S.BookmarksMono = i == 1; MainWindow.SettingsChanged(); }, 160),
+        })
+        {
+            var fe = (FrameworkElement)o; fe.VerticalAlignment = VerticalAlignment.Center; fe.Margin = new Thickness(0, 0, 16, 8);
+            toolbar.Children.Add(fe);
+        }
         var header = Header("", L.T("Velc ierakstus, lai mainītu secību, vai ievelc tos mapē. Mapēm var izvēlēties ikonu un krāsu (labais klikšķis)."),
             UI.Button(L.T("Jauna mape"), () =>
             {
