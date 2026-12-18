@@ -115,6 +115,7 @@ public partial class MainWindow
             if (kind == "unhide") { OnUnhideMessage(t, r); return; }
             if (kind == "dev") { DevOnMessage(t, r); return; }
             if (kind == "eyedrop") { OnEyeDropMessage(t); return; }
+            if (kind == "saveimg" && r.TryGetProperty("u", out var su) && su.GetString() is { } sus) { Dispatcher.BeginInvoke(() => SaveImageFromPage(t, sus)); return; }
             if (kind == "media" && r.TryGetProperty("d", out var d))
             {
                 var url = d.TryGetProperty("url", out var u) ? u.GetString() ?? "" : "";

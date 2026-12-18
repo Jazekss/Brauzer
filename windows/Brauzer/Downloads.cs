@@ -172,7 +172,7 @@ public static class Downloads
         };
     }
 
-    static string Unique(string path)
+    internal static string Unique(string path)
     {
         if (!File.Exists(path)) return path;
         var dir = System.IO.Path.GetDirectoryName(path)!;

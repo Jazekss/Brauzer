@@ -61,6 +61,8 @@ fun BrowserActivity.onCoreMessage(t: Tab, d: String, origin: Uri, isMain: Boolea
             if (t === cur && t.overlays == 1) toast(tr("Paslēpts uznirstošais logs"))
         }
         'p' -> if (isMain && pickerTab === t) onPickerUpdate(d.substring(1))
+        // attēla lapas (lightbox) poga «Lejupielādēt»
+        'g' -> if (isMain) d.substring(1).takeIf { it.startsWith("http") }?.let { u -> runOnUiThread { startDownload(t, u, t.web?.settings?.userAgentString, null, null, t.web?.url) } }
     }
 }
 

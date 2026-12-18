@@ -1,3 +1,4 @@
+using System.IO;
 using Microsoft.Web.WebView2.Core;
 
 namespace Brauzer;
@@ -116,6 +117,47 @@ if(t==='BODY'||t==='HTML')break;}}catch(e){}return null;})(" + x.ToString(System
         items.Add(Cmd(L.T("Izstrādātāja rīki"), () => { if (cur == t) _ = ToggleDevBoxAsync(t); }));
         items.Add(Cmd(L.T("Ekrāna izmēri"), () => { if (cur == t) ToggleResponsive(t); }));
         if (inspect != null) { Sep(); items.Add(inspect); }
+    }
+
+    static readonly System.Net.Http.HttpClient ImgHttp = new(new System.Net.Http.HttpClientHandler { UseCookies = false, AutomaticDecompression = System.Net.DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(40) };
+
+    /// <summary>Attēla lapas (lightbox) poga «Lejupielādēt»: attēls no lapas kešatmiņas → lejupielāžu mapē</summary>
+    async void SaveImageFromPage(BrowserTab t, string url)
+    {
+        if (!(url.StartsWith("https://") || url.StartsWith("http://") || url.StartsWith("data:image/")) || t.Web.CoreWebView2 is not { } cw) return;
+        try
+        {
+            var got = await FromPageAsync(cw, url);
+            if (got == null && url.StartsWith("http"))
+            {
+                // rezerve: tā pati pieprasījuma forma kā lapai (sīkdatnes + Referer)
+                var cookies = await cw.CookieManager.GetCookiesAsync(url);
+                using var req = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Get, url);
+                if (cookies.Count > 0) req.Headers.TryAddWithoutValidation("Cookie", string.Join("; ", cookies.Select(c => c.Name + "=" + c.Value)));
+                if (t.Url.StartsWith("http")) req.Headers.Referrer = new Uri(t.Url);
+                req.Headers.TryAddWithoutValidation("User-Agent", cw.Settings.UserAgent);
+                using var res = await ImgHttp.SendAsync(req);
+                var data = res.IsSuccessStatusCode ? await res.Content.ReadAsByteArrayAsync() : Array.Empty<byte>();
+                var ct = res.Content.Headers.ContentType?.MediaType ?? "";
+                if (data.Length > 16 && ct.StartsWith("image/")) got = (data, ct[6..].Replace("jpeg", "jpg").Replace("svg+xml", "svg"));
+            }
+            if (got is not var (bytes, kind)) { Toast(L.T("Lejupielāde neizdevās")); return; }
+            var ext = "." + (kind.Length is > 0 and < 6 ? kind : "jpg");
+            var name = "";
+            if (url.StartsWith("http")) try { name = Path.GetFileNameWithoutExtension(Uri.UnescapeDataString(new Uri(url).AbsolutePath)); } catch { }
+            name = string.Concat((name.Length > 0 ? name : (t.Host.Length > 0 ? t.Host : "attels")).Split(Path.GetInvalidFileNameChars()));
+            if (name.Length > 80) name = name[..80];
+            Directory.CreateDirectory(S.Downloads);
+            var path = Downloads.Unique(Path.Combine(S.Downloads, name + ext));
+            await File.WriteAllBytesAsync(path, bytes);
+            Downloads.Load();
+            var it = new DlEntry { Url = url.StartsWith("data:") ? t.Url : url, Path = path, Total = bytes.Length, Received = bytes.Length, Started = Store.Now(), Ended = Store.Now(), State = 1 };
+            try { it.Id = Store.AddDownload(it.Url, it.Path, it.Total); Store.FinishDownload(it.Id, it.Path, it.Total, 1); } catch { }
+            Downloads.Items.Insert(0, it);
+            Downloads.Unseen = true; Downloads.RaiseChanged();
+            Toast(L.T("Lejupielādēts: {0}", Path.GetFileName(path)));
+        }
+        catch (Exception ex) { App.Log(ex); Toast(L.T("Neizdevās: {0}", ex.Message)); }
     }
 
     /// <summary>Attēls no lapas kešatmiņas (DevTools Page.getResourceContent) – arī ja vietne bloķē tiešu lejupielādi</summary>

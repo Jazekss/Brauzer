@@ -8,6 +8,52 @@ document.addEventListener('DOMContentLoaded',put);addEventListener('load',put);
 function ready(f){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f()}
 var phone=/Android|Mobile/i.test(navigator.userAgent)&&Math.min(screen.width,screen.height)<=820;
 
+// --- Visām vietnēm ---
+// Lapa neaizver pati sevi, kad logs zaudē fokusu (piem., oho.lv attēla logs ar onblur="self.close()" – Brauzer to atver cilnē)
+(function(){var lb=0;addEventListener('blur',function(){lb=Date.now()},true);
+  try{var oc=window.close;window.close=function(){if(!document.hasFocus()||Date.now()-lb<2000)return;return oc.apply(window,arguments)}}catch(e){}})();
+// Telefonā tuvināšana strādā vienmēr (arī ja lapa to aizliedz ar user-scalable=no / maximum-scale)
+function unlockZoom(){var m=document.querySelector('meta[name="viewport" i]');if(!m)return;var c=m.getAttribute('content')||'';
+  var n=c.replace(/(^|,)\s*(user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*[\d.]+)\s*/gi,'$1').replace(/,{2,}/g,',').replace(/^,|,$/g,'');if(n!==c)m.setAttribute('content',n)}
+if(phone){ready(unlockZoom);addEventListener('load',unlockZoom)}
+// Lapa ar vienu attēlu (uznirstošs attēla logs; telefonā arī tieša saite uz attēlu): centrēts uz tumša fona, klikšķis tuvina,
+// labais klikšķis / turēšana strādā, pogas «Lejupielādēt» un «Atvērt jaunā cilnē»
+var LBT={lv:['Lejupielādēt','Atvērt jaunā cilnē'],en:['Download','Open in new tab'],ru:['Скачать','Открыть в новой вкладке'],uk:['Завантажити','Відкрити в новій вкладці'],de:['Herunterladen','In neuem Tab öffnen']};
+['contextmenu','mousedown','dragstart','selectstart'].forEach(function(n){addEventListener(n,function(e){var t=e.target;if(t&&t.closest&&t.closest('[data-bz-lb]'))e.stopImmediatePropagation()},true)});
+function lightbox(){
+  var b=document.body;if(!b||document.querySelector('[data-bz-lb]'))return;
+  var doc=/^image\//.test(document.contentType||'');
+  if(doc&&!phone)return; // datorā pārlūka attēlu skatītājs jau centrē un tuvina
+  var im=document.images;if(im.length!==1)return;var g=im[0],src=g.currentSrc||g.src;
+  if(!/^(https?:|data:image\/)/.test(src))return;
+  if(!doc){
+    if(b.querySelectorAll('*').length>15||document.querySelector('form,input,textarea,select,video,iframe,canvas,embed,object'))return;
+    if((b.innerText||'').replace(/\s+/g,' ').trim().length>150)return;
+    if(g.naturalWidth&&g.naturalWidth<120&&g.naturalHeight<120)return;
+  }
+  var L=LBT[(navigator.language||'en').slice(0,2).toLowerCase()]||LBT.en;
+  var o=document.createElement('div');o.setAttribute('data-bz-lb','');o.setAttribute('data-bz-keep','1');
+  o.style.cssText='all:initial;position:fixed;inset:0;z-index:2147483646;background:#111;overflow:auto;display:flex';
+  var i=document.createElement('img');i.src=src;i.alt='';
+  i.style.cssText='margin:auto;max-width:100%;max-height:100%;object-fit:contain;display:block;flex:none;cursor:zoom-in';
+  var z=false;i.onclick=function(){if(!z&&i.naturalWidth<=o.clientWidth&&i.naturalHeight<=o.clientHeight)return;
+    z=!z;i.style.maxWidth=i.style.maxHeight=z?'none':'100%';i.style.cursor=z?'zoom-out':'zoom-in'};
+  o.appendChild(i);
+  var bar=document.createElement('div');bar.style.cssText='position:fixed;top:10px;right:10px;display:flex;gap:6px;z-index:2147483647';
+  function btn(t,f){var x=document.createElement('button');x.textContent=t;
+    x.style.cssText='all:initial;font:13px "Segoe UI",system-ui,sans-serif;color:#fff;background:rgba(40,40,46,.88);border-radius:8px;padding:7px 12px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45)';
+    x.onclick=function(e){e.stopPropagation();f()};bar.appendChild(x)}
+  btn('⤓ '+L[0],function(){
+    try{if(window.chrome&&chrome.webview){chrome.webview.postMessage(JSON.stringify({t:'saveimg',u:src}));return}}catch(e){}
+    try{if(window.BzC){BzC.postMessage('g'+src);return}}catch(e){}
+    var a=document.createElement('a');a.href=src;a.download='';document.body.appendChild(a);a.click();a.remove()});
+  if(!doc)btn('↗ '+L[1],function(){window.open(src,'_blank')});
+  o.appendChild(bar);
+  document.documentElement.appendChild(o);
+  document.documentElement.style.setProperty('overflow','hidden','important');
+}
+ready(lightbox);addEventListener('load',lightbox);
+
 if(/(^|\.)oho\.lv$/.test(h)){
   // Reklāmas par maksas pakalpojumu "Nepatīk reklāmas?" un reklāmu vietas
   css('#funclist_ad_table,#left_col_ad_1,.gaWrapper,[id^="div-gpt-ad"],ins.adsbygoogle{display:none!important}');
