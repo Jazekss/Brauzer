@@ -55,6 +55,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         RefreshPinnedExts();
         PerfBox.Visibility = S.ShowPerf ? Visibility.Visible : Visibility.Collapsed;
         CaptionBtns.SizeChanged += (_, _) => UpdateTabWidth();
+        InitDownloadIndicator();
     }
 
     public void PlaceFromSettings()
@@ -194,6 +195,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.NavigationCompleted += (_, e) =>
         {
             t.Loading = false;
+            UpdateStart(t); // arī ja navigācija kļuva par lejupielādi (SourceChanged nepienāk)
             if (e.IsSuccess) RecordVisit(t);
             if (e.IsSuccess && pendingHideEdit.Remove(t)) _ = RunHideEditorAsync(t);
             if (t == cur && panelKind == "dev") { devPick = null; DevRefresh(); }

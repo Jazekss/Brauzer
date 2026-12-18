@@ -472,15 +472,79 @@ public partial class MainWindow
 
     internal void CloseFlyouts() { if (openFlyout?.IsOpen == true) openFlyout.IsOpen = false; Suggest.IsOpen = false; }
 
+    System.Windows.Threading.DispatcherTimer? dlTimer, dlFlash;
+    int dlPrevRunning;
+    bool dlMoving;
+
+    /// <summary>Svītriņa zem lejupielāžu pogas seko visām lejupielādēm (arī YouTube/HLS) – kamēr kāda notiek, atjauno ik 0,4 s</summary>
+    void InitDownloadIndicator()
+    {
+        void Kick() => Dispatcher.BeginInvoke(() =>
+        {
+            if (dlTimer == null) { dlTimer = new() { Interval = TimeSpan.FromMilliseconds(400) }; dlTimer.Tick += (_, _) => UpdateDownloadButton(); }
+            UpdateDownloadButton();
+        });
+        System.Collections.Specialized.NotifyCollectionChangedEventHandler onItems = (_, _) => Kick();
+        Action onChanged = Kick;
+        Downloads.Items.CollectionChanged += onItems;
+        Downloads.Changed += onChanged;
+        Closed += (_, _) => { Downloads.Items.CollectionChanged -= onItems; Downloads.Changed -= onChanged; dlTimer?.Stop(); dlFlash?.Stop(); };
+    }
+
     void UpdateDownloadButton()
     {
         var running = Downloads.Items.Where(x => x.Running).ToList();
-        DlTrack.Visibility = running.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        const double W = 20;
         if (running.Count > 0)
         {
+            dlFlash?.Stop();
+            DlBar.SetResourceReference(Border.BackgroundProperty, "Accent");
+            DlTrack.Visibility = Visibility.Visible;
             long tot = running.Sum(x => x.Total), rec = running.Sum(x => x.Received);
-            DlBar.Width = tot > 0 ? 18.0 * rec / tot : 6;
+            var unknown = running.Any(x => x.Total <= 0);
+            if (unknown)
+            {
+                // izmērs nav zināms – īss gabaliņš lēni skrien pa svītru
+                DlBar.Width = 7;
+                if (!dlMoving)
+                {
+                    dlMoving = true;
+                    DlBarMove.BeginAnimation(TranslateTransform.XProperty, new System.Windows.Media.Animation.DoubleAnimation(-7, W, TimeSpan.FromSeconds(1.1)) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever });
+                }
+            }
+            else
+            {
+                if (dlMoving) { dlMoving = false; DlBarMove.BeginAnimation(TranslateTransform.XProperty, null); DlBarMove.X = 0; }
+                DlBar.Width = Math.Max(2, W * rec / Math.Max(1, tot));
+            }
+            if (dlTimer != null && !dlTimer.IsEnabled) dlTimer.Start();
         }
-        DlDot.Visibility = Downloads.Unseen && running.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        else
+        {
+            dlTimer?.Stop();
+            if (dlMoving) { dlMoving = false; DlBarMove.BeginAnimation(TranslateTransform.XProperty, null); DlBarMove.X = 0; }
+            var justDone = dlPrevRunning > 0 && Downloads.Items.Any(x => x.Done && x.Ended > Store.Now() - 5000);
+            if (justDone)
+            {
+                // pabeigts – uz brīdi pilna zaļa svītra
+                DlTrack.Visibility = Visibility.Visible;
+                DlBar.Width = W;
+                DlBar.Background = new SolidColorBrush(Color.FromRgb(0x22, 0xC5, 0x5E));
+                dlFlash ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1400) };
+                dlFlash.Tick -= EndFlash; dlFlash.Tick += EndFlash;
+                dlFlash.Stop(); dlFlash.Start();
+            }
+            else if (dlFlash?.IsEnabled != true) DlTrack.Visibility = Visibility.Collapsed;
+        }
+        dlPrevRunning = running.Count;
+        DlDot.Visibility = Downloads.Unseen && running.Count == 0 && dlFlash?.IsEnabled != true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void EndFlash(object? s, EventArgs e)
+    {
+        dlFlash?.Stop();
+        DlTrack.Visibility = Visibility.Collapsed;
+        DlBar.SetResourceReference(Border.BackgroundProperty, "Accent");
+        DlDot.Visibility = Downloads.Unseen && !Downloads.Items.Any(x => x.Running) ? Visibility.Visible : Visibility.Collapsed;
     }
 }
