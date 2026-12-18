@@ -79,7 +79,7 @@ public partial class MainWindow
         if (!Dialog(L.T("Importēt no {0}", src.Name), body, L.T("Importēt"), L.T("Atcelt"))) return;
         if (bm.IsChecked != true && hi.IsChecked != true && pw.IsChecked != true) return;
         RunImports(new List<(Importer.Source, bool, bool, string)> { (src, bm.IsChecked == true, hi.IsChecked == true, mode == 1 ? "bar" : "folder") }, done, false,
-            pw.IsChecked == true ? src : null);
+            pw.IsChecked == true ? new() { src } : null);
     }
 
     internal void SyncImports(IEnumerable<BrowserImport> imports, Action? done, bool quietIfNothing = false)
@@ -96,19 +96,25 @@ public partial class MainWindow
     internal void RunSetupImport(List<Importer.Source> src, bool bm, bool hist, bool pw)
     {
         var jobs = src.Select((s, i) => (s, bm, hist, i == 0 && Store.BookmarksIn(0).Count == 0 ? "bar" : "folder")).ToList();
-        RunImports(jobs, null, false, pw ? src.FirstOrDefault(s => !s.Firefox) : null);
+        RunImports(jobs, null, false, pw ? src.Where(s => !s.Firefox).ToList() : null);
     }
 
-    async void RunImports(List<(Importer.Source Src, bool Bm, bool Hist, string Mode)> jobs, Action? done, bool quietIfNothing, Importer.Source? passwordsFrom = null)
+    async void RunImports(List<(Importer.Source Src, bool Bm, bool Hist, string Mode)> jobs, Action? done, bool quietIfNothing, List<Importer.Source>? passwordsFrom = null)
     {
         if (!quietIfNothing) Toast(L.T("Importē…"));
         var results = new List<Importer.Result>();
-        string? pwMsg = null;
-        if (passwordsFrom != null)
+        var pwMsgs = new List<string>();
+        var pwHelp = new List<string>();   // pārlūki, kuru paroles neizdevās nolasīt – tiem rāda CSV soļus
+        foreach (var ps in passwordsFrom ?? new())
         {
             var sec = SecretMode;
-            try { pwMsg = PwMessage(passwordsFrom.Name, await Task.Run(() => Importer.ChromiumPasswords(passwordsFrom.Profile, sec))); }
-            catch (Exception ex) { App.Log(ex); pwMsg = L.T("Neizdevās importēt paroles: {0}", ex.Message); }
+            try
+            {
+                var r = await Task.Run(() => Importer.ChromiumPasswords(ps.Profile, sec));
+                pwMsgs.Add(PwMessage(ps.Name, r, false));
+                if (r.Locked > 0) pwHelp.Add(ps.Browser);
+            }
+            catch (Exception ex) { App.Log(ex); pwMsgs.Add(L.T("Neizdevās importēt paroles: {0}", ex.Message)); pwHelp.Add(ps.Browser); }
         }
         foreach (var j in jobs)
         {
@@ -125,7 +131,7 @@ public partial class MainWindow
             else if (r.Added.Count > 0)
                 msgs.Add(L.T("{0}: pievienotas grāmatzīmes – {1}", r.Browser, string.Join(", ", r.Added.Take(4).Select(a => "«" + Short(a, 30) + "»")) + (r.Added.Count > 4 ? " +" + (r.Added.Count - 4) : "")));
         }
-        if (pwMsg != null) msgs.Add(pwMsg);
+        msgs.AddRange(pwMsgs);
         if (msgs.Count > 0) Toast(string.Join("\n", msgs));
         else if (!quietIfNothing) Toast(L.T("Nekā jauna – viss jau sinhronizēts"));
         // Avotā izdzēstās – jautā
@@ -140,14 +146,55 @@ public partial class MainWindow
             if (Dialog(title, list, L.T("Noņemt"), L.T("Paturēt"))) Importer.RemoveGone(r); else Importer.KeepGone(r);
             foreach (var w in App.Windows) w.RefreshBookmarksBar();
         }
+        foreach (var b in pwHelp.Distinct()) PasswordExportHelp(b, done);
         done?.Invoke();
     }
 
-    internal static string PwMessage(string from, Importer.PwResult r)
+    /// <summary>Paroļu lapas adrese pārlūkā (CSV eksportam)</summary>
+    static string? PasswordPage(string browser) => browser switch
+    {
+        "Chrome" => "chrome://password-manager/settings",
+        "Brave" => "brave://password-manager/settings",
+        "Edge" => "edge://settings/passwords",
+        "Opera" or "Opera GX" => "opera://settings/passwords",
+        "Vivaldi" => "vivaldi://settings/passwords",
+        _ => null,
+    };
+
+    /// <summary>Paskaidro, kāpēc paroles nevarēja nolasīt tieši, un soli pa solim parāda CSV ceļu</summary>
+    internal void PasswordExportHelp(string browser, Action? done)
+    {
+        var body = new StackPanel();
+        body.Children.Add(UI.Text(L.T("Kāpēc?"), 13, "Text", FontWeights.SemiBold, margin: new Thickness(0, 0, 0, 4)));
+        body.Children.Add(UI.Text(L.T("{0} paroles šifrē ar atslēgu, ko var izmantot tikai pats pārlūks. Tā ir aizsardzība pret programmām, kas mēģina nozagt paroles, tāpēc arī Brauzer tās nevar nolasīt tieši. Pārlūka eksports CSV failā ir oficiālais veids, kā paroles pārnest.", browser), 12.5, "Dim", wrap: true));
+        body.Children.Add(UI.Text(L.T("Kā pārnest"), 13, "Text", FontWeights.SemiBold, margin: new Thickness(0, 12, 0, 4)));
+        var page = PasswordPage(browser);
+        var steps = new List<string>
+        {
+            page != null ? L.T("Atver {0} un adreses joslā ieraksti: {1}", browser, page) : L.T("Atver {0} → Iestatījumi → Paroles", browser),
+            L.T("Pie «Eksportēt paroles» spied «Lejupielādēt failu» un saglabā to, piemēram, darbvirsmā."),
+            L.T("Šeit spied «Izvēlēties CSV failu…» un norādi saglabāto failu."),
+            L.T("Pēc importa Brauzer piedāvās failu izdzēst – izdzēs to, jo tajā paroles ir atklātā tekstā."),
+        };
+        for (var i = 0; i < steps.Count; i++)
+            body.Children.Add(UI.Text((i + 1) + ". " + steps[i], 12.5, "Text", wrap: true, margin: new Thickness(0, 2, 0, 2)));
+        if (page != null)
+        {
+            var copy = UI.Button(L.T("Kopēt adresi"), () => { try { Clipboard.SetText(page); Toast(L.T("Nokopēts: {0}", page)); } catch (Exception ex) { App.Log(ex); } }, glyph: "\uE8C8");
+            copy.HorizontalAlignment = HorizontalAlignment.Left;
+            copy.Margin = new Thickness(0, 8, 0, 0);
+            body.Children.Add(copy);
+        }
+        if (Dialog(L.T("{0}: dažas paroles neizdevās nolasīt", browser), body, L.T("Izvēlēties CSV failu…"), L.T("Vēlāk")))
+            ImportPasswordsCsv(done);
+    }
+
+    internal static string PwMessage(string from, Importer.PwResult r, bool hint = true)
     {
         var m = L.T("{0}: importētas paroles – {1}", from, r.Added);
         if (r.Same > 0) m += " · " + L.T("jau bija: {0}", r.Same);
-        if (r.Locked > 0) m += "\n" + L.T("{0} paroles {1} aizsargā ar savu šifrēšanu – tur Iestatījumos → Paroles → Eksportēt, tad importē CSV failu šeit.", r.Locked, from);
+        if (r.Locked > 0 && !hint) m += " · " + L.T("neizdevās nolasīt: {0}", r.Locked);
+        else if (r.Locked > 0) m += "\n" + L.T("{0} paroles {1} aizsargā ar savu šifrēšanu – tur Iestatījumos → Paroles → Eksportēt, tad importē CSV failu šeit.", r.Locked, from);
         return m;
     }
 

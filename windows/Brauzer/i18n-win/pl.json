@@ -770,5 +770,18 @@
   "Imports": "Import",
   "Dati no cita pārlūka": "Dane z innej przeglądarki",
   "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Przenieś zakładki, historię i hasła z dotychczasowej przeglądarki. Możesz to zrobić także później w ustawieniach.",
-  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "Z pierwszej wybranej przeglądarki (Firefox – później z CSV)"
+  "No izvēlētajiem pārlūkiem; ja kādas nevarēs nolasīt, Brauzer parādīs, kā tās pārnest": "Z wybranych przeglądarek; jeśli niektórych nie da się odczytać, Brauzer pokaże, jak je przenieść",
+  "Kāpēc?": "Dlaczego?",
+  "{0} paroles šifrē ar atslēgu, ko var izmantot tikai pats pārlūks. Tā ir aizsardzība pret programmām, kas mēģina nozagt paroles, tāpēc arī Brauzer tās nevar nolasīt tieši. Pārlūka eksports CSV failā ir oficiālais veids, kā paroles pārnest.": "{0} szyfruje hasła kluczem, którego może używać tylko sama przeglądarka. To ochrona przed programami próbującymi ukraść hasła, dlatego również Brauzer nie może ich odczytać bezpośrednio. Eksport do pliku CSV to oficjalny sposób przenoszenia haseł.",
+  "Kā pārnest": "Jak przenieść",
+  "Atver {0} un adreses joslā ieraksti: {1}": "Otwórz {0} i wpisz w pasku adresu: {1}",
+  "Atver {0} → Iestatījumi → Paroles": "Otwórz {0} → Ustawienia → Hasła",
+  "Pie «Eksportēt paroles» spied «Lejupielādēt failu» un saglabā to, piemēram, darbvirsmā.": "Przy «Eksportuj hasła» kliknij «Pobierz plik» i zapisz go, np. na pulpicie.",
+  "Šeit spied «Izvēlēties CSV failu…» un norādi saglabāto failu.": "Tutaj kliknij «Wybierz plik CSV…» i wskaż zapisany plik.",
+  "Pēc importa Brauzer piedāvās failu izdzēst – izdzēs to, jo tajā paroles ir atklātā tekstā.": "Po imporcie Brauzer zaproponuje usunięcie pliku – usuń go, bo zawiera hasła zwykłym tekstem.",
+  "Kopēt adresi": "Kopiuj adres",
+  "{0}: dažas paroles neizdevās nolasīt": "{0}: nie udało się odczytać niektórych haseł",
+  "Izvēlēties CSV failu…": "Wybierz plik CSV…",
+  "Vēlāk": "Później",
+  "neizdevās nolasīt: {0}": "nie odczytano: {0}"
 }

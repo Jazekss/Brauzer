@@ -18,7 +18,7 @@ public class SetupWizard : Window
     /// <summary>Citi pārlūki datorā – solis «Imports» tiek rādīts tikai, ja tādi ir</summary>
     readonly List<Importer.Source> sources = SafeFind();
     readonly HashSet<string> pick = new();
-    bool impBm = true, impHist = true, impPw, importShown;
+    bool impBm = true, impHist = true, impPw = true, importShown;
     /// <summary>Ceļvedī izvēlētais imports – izpildās, kad atvēries galvenais logs</summary>
     public static (List<Importer.Source> Src, bool Bm, bool Hist, bool Pw)? Pending;
     static List<Importer.Source> SafeFind() { try { return Importer.Find(); } catch { return new(); } }
@@ -179,7 +179,7 @@ public class SetupWizard : Window
                 sp.Children.Add(UI.Card(
                     UI.Row(L.T("Grāmatzīmes"), "", UI.Switch(impBm, v => impBm = v), ""),
                     UI.Row(L.T("Vēsture"), L.T("Pēdējās 30 dienas – ieteikumiem adreses joslā"), UI.Switch(impHist, v => impHist = v), ""),
-                    UI.Row(L.T("Paroles"), L.T("No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)"), UI.Switch(impPw, v => impPw = v), "")));
+                    UI.Row(L.T("Paroles"), L.T("No izvēlētajiem pārlūkiem; ja kādas nevarēs nolasīt, Brauzer parādīs, kā tās pārnest"), UI.Switch(impPw, v => impPw = v), "")));
                 break;
             }
             case "look":

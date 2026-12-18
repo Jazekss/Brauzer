@@ -770,5 +770,18 @@
   "Imports": "Import",
   "Dati no cita pārlūka": "Data from another browser",
   "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Bring over bookmarks, history and passwords from the browser you have been using. You can also do this later in settings.",
-  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "From the first selected browser (Firefox – later from CSV)"
+  "No izvēlētajiem pārlūkiem; ja kādas nevarēs nolasīt, Brauzer parādīs, kā tās pārnest": "From the selected browsers; if some can't be read, Brauzer will show how to transfer them",
+  "Kāpēc?": "Why?",
+  "{0} paroles šifrē ar atslēgu, ko var izmantot tikai pats pārlūks. Tā ir aizsardzība pret programmām, kas mēģina nozagt paroles, tāpēc arī Brauzer tās nevar nolasīt tieši. Pārlūka eksports CSV failā ir oficiālais veids, kā paroles pārnest.": "{0} encrypts passwords with a key only the browser itself can use. This protects against programs that try to steal passwords, so Brauzer can't read them directly either. Exporting to a CSV file is the official way to transfer passwords.",
+  "Kā pārnest": "How to transfer",
+  "Atver {0} un adreses joslā ieraksti: {1}": "Open {0} and type in the address bar: {1}",
+  "Atver {0} → Iestatījumi → Paroles": "Open {0} → Settings → Passwords",
+  "Pie «Eksportēt paroles» spied «Lejupielādēt failu» un saglabā to, piemēram, darbvirsmā.": "Next to «Export passwords» click «Download file» and save it, e.g. on the desktop.",
+  "Šeit spied «Izvēlēties CSV failu…» un norādi saglabāto failu.": "Here click «Choose CSV file…» and select the saved file.",
+  "Pēc importa Brauzer piedāvās failu izdzēst – izdzēs to, jo tajā paroles ir atklātā tekstā.": "After the import Brauzer will offer to delete the file – delete it, because it contains the passwords in plain text.",
+  "Kopēt adresi": "Copy address",
+  "{0}: dažas paroles neizdevās nolasīt": "{0}: some passwords could not be read",
+  "Izvēlēties CSV failu…": "Choose CSV file…",
+  "Vēlāk": "Later",
+  "neizdevās nolasīt: {0}": "could not read: {0}"
 }

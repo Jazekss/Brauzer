@@ -770,5 +770,18 @@
   "Imports": "Import",
   "Dati no cita pārlūka": "Data från en annan webbläsare",
   "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Flytta bokmärken, historik och lösenord från webbläsaren du använt hittills. Det går också att göra senare i inställningarna.",
-  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "Från den första valda webbläsaren (Firefox – senare från CSV)"
+  "No izvēlētajiem pārlūkiem; ja kādas nevarēs nolasīt, Brauzer parādīs, kā tās pārnest": "Från de valda webbläsarna; om några inte kan läsas visar Brauzer hur du flyttar dem",
+  "Kāpēc?": "Varför?",
+  "{0} paroles šifrē ar atslēgu, ko var izmantot tikai pats pārlūks. Tā ir aizsardzība pret programmām, kas mēģina nozagt paroles, tāpēc arī Brauzer tās nevar nolasīt tieši. Pārlūka eksports CSV failā ir oficiālais veids, kā paroles pārnest.": "{0} krypterar lösenord med en nyckel som bara webbläsaren själv kan använda. Det skyddar mot program som försöker stjäla lösenord, så inte heller Brauzer kan läsa dem direkt. Export till en CSV-fil är det officiella sättet att flytta lösenord.",
+  "Kā pārnest": "Så flyttar du dem",
+  "Atver {0} un adreses joslā ieraksti: {1}": "Öppna {0} och skriv i adressfältet: {1}",
+  "Atver {0} → Iestatījumi → Paroles": "Öppna {0} → Inställningar → Lösenord",
+  "Pie «Eksportēt paroles» spied «Lejupielādēt failu» un saglabā to, piemēram, darbvirsmā.": "Vid «Exportera lösenord» klickar du på «Ladda ned fil» och sparar den, t.ex. på skrivbordet.",
+  "Šeit spied «Izvēlēties CSV failu…» un norādi saglabāto failu.": "Klicka här på «Välj CSV-fil…» och välj den sparade filen.",
+  "Pēc importa Brauzer piedāvās failu izdzēst – izdzēs to, jo tajā paroles ir atklātā tekstā.": "Efter importen erbjuder Brauzer att radera filen – radera den, eftersom den innehåller lösenorden i klartext.",
+  "Kopēt adresi": "Kopiera adress",
+  "{0}: dažas paroles neizdevās nolasīt": "{0}: några lösenord kunde inte läsas",
+  "Izvēlēties CSV failu…": "Välj CSV-fil…",
+  "Vēlāk": "Senare",
+  "neizdevās nolasīt: {0}": "kunde inte läsas: {0}"
 }

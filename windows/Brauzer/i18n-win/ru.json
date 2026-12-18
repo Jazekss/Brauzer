@@ -770,5 +770,18 @@
   "Imports": "Импорт",
   "Dati no cita pārlūka": "Данные из другого браузера",
   "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Перенесите закладки, историю и пароли из браузера, которым пользовались. Это можно сделать и позже в настройках.",
-  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "Из первого выбранного браузера (Firefox – позже из CSV)"
+  "No izvēlētajiem pārlūkiem; ja kādas nevarēs nolasīt, Brauzer parādīs, kā tās pārnest": "Из выбранных браузеров; если какие-то не удастся прочитать, Brauzer покажет, как их перенести",
+  "Kāpēc?": "Почему?",
+  "{0} paroles šifrē ar atslēgu, ko var izmantot tikai pats pārlūks. Tā ir aizsardzība pret programmām, kas mēģina nozagt paroles, tāpēc arī Brauzer tās nevar nolasīt tieši. Pārlūka eksports CSV failā ir oficiālais veids, kā paroles pārnest.": "{0} шифрует пароли ключом, который может использовать только сам браузер. Это защита от программ, пытающихся украсть пароли, поэтому и Brauzer не может прочитать их напрямую. Экспорт в CSV-файл — официальный способ перенести пароли.",
+  "Kā pārnest": "Как перенести",
+  "Atver {0} un adreses joslā ieraksti: {1}": "Откройте {0} и введите в адресной строке: {1}",
+  "Atver {0} → Iestatījumi → Paroles": "Откройте {0} → Настройки → Пароли",
+  "Pie «Eksportēt paroles» spied «Lejupielādēt failu» un saglabā to, piemēram, darbvirsmā.": "У пункта «Экспорт паролей» нажмите «Скачать файл» и сохраните его, например, на рабочем столе.",
+  "Šeit spied «Izvēlēties CSV failu…» un norādi saglabāto failu.": "Здесь нажмите «Выбрать CSV-файл…» и укажите сохранённый файл.",
+  "Pēc importa Brauzer piedāvās failu izdzēst – izdzēs to, jo tajā paroles ir atklātā tekstā.": "После импорта Brauzer предложит удалить файл — удалите его, так как в нём пароли открытым текстом.",
+  "Kopēt adresi": "Копировать адрес",
+  "{0}: dažas paroles neizdevās nolasīt": "{0}: некоторые пароли не удалось прочитать",
+  "Izvēlēties CSV failu…": "Выбрать CSV-файл…",
+  "Vēlāk": "Позже",
+  "neizdevās nolasīt: {0}": "не удалось прочитать: {0}"
 }

@@ -770,5 +770,18 @@
   "Imports": "Import",
   "Dati no cita pārlūka": "Daten aus einem anderen Browser",
   "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Übernimm Lesezeichen, Verlauf und Passwörter aus dem bisherigen Browser. Das geht auch später in den Einstellungen.",
-  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "Aus dem ersten gewählten Browser (Firefox – später per CSV)"
+  "No izvēlētajiem pārlūkiem; ja kādas nevarēs nolasīt, Brauzer parādīs, kā tās pārnest": "Aus den gewählten Browsern; wenn einige nicht gelesen werden können, zeigt Brauzer, wie man sie überträgt",
+  "Kāpēc?": "Warum?",
+  "{0} paroles šifrē ar atslēgu, ko var izmantot tikai pats pārlūks. Tā ir aizsardzība pret programmām, kas mēģina nozagt paroles, tāpēc arī Brauzer tās nevar nolasīt tieši. Pārlūka eksports CSV failā ir oficiālais veids, kā paroles pārnest.": "{0} verschlüsselt Passwörter mit einem Schlüssel, den nur der Browser selbst nutzen kann. Das schützt vor Programmen, die Passwörter stehlen wollen – daher kann auch Brauzer sie nicht direkt lesen. Der Export als CSV-Datei ist der offizielle Weg, Passwörter zu übertragen.",
+  "Kā pārnest": "So überträgst du sie",
+  "Atver {0} un adreses joslā ieraksti: {1}": "Öffne {0} und gib in die Adressleiste ein: {1}",
+  "Atver {0} → Iestatījumi → Paroles": "Öffne {0} → Einstellungen → Passwörter",
+  "Pie «Eksportēt paroles» spied «Lejupielādēt failu» un saglabā to, piemēram, darbvirsmā.": "Klicke bei «Passwörter exportieren» auf «Datei herunterladen» und speichere sie, z. B. auf dem Desktop.",
+  "Šeit spied «Izvēlēties CSV failu…» un norādi saglabāto failu.": "Klicke hier auf «CSV-Datei wählen…» und wähle die gespeicherte Datei.",
+  "Pēc importa Brauzer piedāvās failu izdzēst – izdzēs to, jo tajā paroles ir atklātā tekstā.": "Nach dem Import bietet Brauzer an, die Datei zu löschen – lösche sie, denn sie enthält die Passwörter im Klartext.",
+  "Kopēt adresi": "Adresse kopieren",
+  "{0}: dažas paroles neizdevās nolasīt": "{0}: einige Passwörter konnten nicht gelesen werden",
+  "Izvēlēties CSV failu…": "CSV-Datei wählen…",
+  "Vēlāk": "Später",
+  "neizdevās nolasīt: {0}": "nicht lesbar: {0}"
 }

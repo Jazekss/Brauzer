@@ -770,5 +770,18 @@
   "Imports": "Import",
   "Dati no cita pārlūka": "Data fra en annen nettleser",
   "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Flytt bokmerker, historikk og passord fra nettleseren du har brukt. Du kan også gjøre dette senere i innstillingene.",
-  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "Fra den første valgte nettleseren (Firefox – senere fra CSV)"
+  "No izvēlētajiem pārlūkiem; ja kādas nevarēs nolasīt, Brauzer parādīs, kā tās pārnest": "Fra de valgte nettleserne; hvis noen ikke kan leses, viser Brauzer hvordan du overfører dem",
+  "Kāpēc?": "Hvorfor?",
+  "{0} paroles šifrē ar atslēgu, ko var izmantot tikai pats pārlūks. Tā ir aizsardzība pret programmām, kas mēģina nozagt paroles, tāpēc arī Brauzer tās nevar nolasīt tieši. Pārlūka eksports CSV failā ir oficiālais veids, kā paroles pārnest.": "{0} krypterer passord med en nøkkel som bare nettleseren selv kan bruke. Det beskytter mot programmer som prøver å stjele passord, så heller ikke Brauzer kan lese dem direkte. Eksport til en CSV-fil er den offisielle måten å overføre passord på.",
+  "Kā pārnest": "Slik overfører du",
+  "Atver {0} un adreses joslā ieraksti: {1}": "Åpne {0} og skriv i adressefeltet: {1}",
+  "Atver {0} → Iestatījumi → Paroles": "Åpne {0} → Innstillinger → Passord",
+  "Pie «Eksportēt paroles» spied «Lejupielādēt failu» un saglabā to, piemēram, darbvirsmā.": "Ved «Eksporter passord» klikker du «Last ned fil» og lagrer den, f.eks. på skrivebordet.",
+  "Šeit spied «Izvēlēties CSV failu…» un norādi saglabāto failu.": "Klikk her på «Velg CSV-fil…» og velg den lagrede filen.",
+  "Pēc importa Brauzer piedāvās failu izdzēst – izdzēs to, jo tajā paroles ir atklātā tekstā.": "Etter importen tilbyr Brauzer å slette filen – slett den, for den inneholder passordene i klartekst.",
+  "Kopēt adresi": "Kopier adresse",
+  "{0}: dažas paroles neizdevās nolasīt": "{0}: noen passord kunne ikke leses",
+  "Izvēlēties CSV failu…": "Velg CSV-fil…",
+  "Vēlāk": "Senere",
+  "neizdevās nolasīt: {0}": "kunne ikke leses: {0}"
 }

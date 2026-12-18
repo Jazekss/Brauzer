@@ -140,6 +140,15 @@ See [extensions/README.md](extensions/README.md). An extension is a `.zip` with 
 ## Windows
 Download `Brauzer_<version>_windows-setup_<date>.exe` from [Releases](https://github.com/Jazekss/Brauzer/releases/latest) and run it – it installs into `Program Files\JKapps\Brauzer` (uninstall in Settings → Apps). Or take the portable `Brauzer_<version>_windows_<date>.exe`, which installs nothing. It needs the WebView2 runtime, which comes with Windows 10/11. Data lives in `%LOCALAPPDATA%\JKapps\Brauzer`.
 
+### Importing passwords from Chrome, Brave or Edge
+Brauzer imports bookmarks and history from other browsers directly. With passwords it depends on the browser. Newer Chromium browsers encrypt saved passwords with a key that only the browser itself can use ("app-bound encryption"). This protects against malware that steals passwords, so no other program can read them directly, including Brauzer. Brauzer then says how many passwords it could not read and shows the steps:
+1. In the other browser open the passwords page (e.g. `brave://password-manager/settings`, `chrome://password-manager/settings`, `edge://settings/passwords`).
+2. Next to «Export passwords» choose «Download file».
+3. In Brauzer choose «Choose CSV file…» (or Settings → Passwords → Import from CSV).
+4. Delete the CSV file afterwards: it holds the passwords in plain text. Brauzer offers to do this.
+
+Firefox passwords are moved the same way (Firefox → Passwords → ⋯ → Export).
+
 ## Build
 Windows (.NET 8 SDK):
 
