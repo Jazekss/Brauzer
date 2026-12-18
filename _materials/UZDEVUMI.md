@@ -49,7 +49,7 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
 
 ## Sinhronizācija
 
-10. **Sinhronizācija starp ierīcēm.**
+10. ✅ **Sinhronizācija starp ierīcēm.** (2026-12-18, cbe52f7: vēsture 30 d. + ierīču filtrs; paroles piedāvā arī www./m. adresēm; Windows jaunpievienotās ierīces avārija labota. Android telefonā vēl nav testēts)
     - Sinhronizēt arī vēsturi. Vēstures lapā vajag cilnes/filtru, no kuras ierīces ieraksti.
     - **Svarīgi:** joprojām nesinhronizējas citu vietņu e-pasti/lietotājvārdi un paroles.
 
