@@ -16,6 +16,10 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.17 · Windows 0.2.27**
+- **Smoother YouTube on older computers**: the glowing update button no longer redraws the whole window 60 times a second (it used ~15% of a CPU core all the time). New setting «YouTube for older computers (H.264)» makes YouTube use the format the graphics card decodes; on by default on PCs with 4 cores or fewer.
+- **Video ads on streaming sites**: the ad skipper never fast-forwards a video longer than 3 minutes and restores sound and speed after the ad, so the real video plays after «Skip». With the ad blocker on, blocked ad requests get an empty "no ad" answer so the player starts the video right away.
+
 **Android 0.9.16 · Windows 0.2.26**
 - **Download progress under the menu button**: a thin bar fills as files download (it moves back and forth when the size is unknown) and turns green for a moment when done. On Android the menu also shows the percentage next to «Downloads».
 - Windows: quick links come back on a new tab whose link turned into a download.
