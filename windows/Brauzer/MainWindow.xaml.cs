@@ -180,12 +180,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (!e.IsNewDocument) RecordVisit(t); // lapas iekšēja pāreja (history.pushState)
             if (e.IsNewDocument) { t.Media.Clear(); t.MediaChildren.Clear(); t.MediaDirs.Clear(); }
             ApplySiteMute(t);
+            UpdateStart(t);
             if (t == cur) { UpdateAddress(); UpdateMedia(); }
         };
         cw.NavigationStarting += (_, e) =>
         {
             t.Loading = true;
             t.Sleeping = false;
+            if (!IsBlank(e.Uri)) UpdateStart(t, hide: true);
             if (e.IsUserInitiated || !e.IsRedirected) { t.Blocked = 0; }
             if (t == cur) { StartProgress(); UpdateBlocked(); }
         };
@@ -338,6 +340,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (framed) t.Frame.SetResourceReference(Border.BorderBrushProperty, active ? "Accent" : "Divider");
         t.Frame.Visibility = Visibility.Visible;
         t.Web.Visibility = Visibility.Visible;
+        UpdateStart(t);
     }
 
     public void CloseTab(BrowserTab t)
@@ -661,6 +664,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             w.RefreshPinnedExts();
             w.UpdateBlocked();
             w.UpdateAddress();
+            foreach (var t in w.Tabs) w.UpdateStart(t, rebuild: true);
             w.PerfBox.Visibility = App.S.ShowPerf ? Visibility.Visible : Visibility.Collapsed;
         }
     }

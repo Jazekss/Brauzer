@@ -63,6 +63,9 @@ public partial class MainWindow
         var hi = UI.Switch(prev?.History ?? true, _ => { });
         body.Children.Add(OptionRow(bm, L.T("Grāmatzīmes"), ""));
         body.Children.Add(OptionRow(hi, L.T("Vēsture"), L.T("Pēdējās 30 dienas – ieteikumiem adreses joslā")));
+        var ql = UI.Switch(!src.Firefox && S.QuickLinks.Count == 0, _ => { });
+        if (src.Firefox) ql.IsEnabled = false;
+        body.Children.Add(OptionRow(ql, L.T("Ātrās saites"), src.Firefox ? L.T("No Firefox vēl nevar") : L.T("Jaunās cilnes flīzes – kā pārlūkā {0}", src.Name)));
         var pw = UI.Switch(prev == null && !src.Firefox, _ => { });
         if (src.Firefox) pw.IsEnabled = false;
         body.Children.Add(OptionRow(pw, L.T("Paroles"), src.Firefox
@@ -77,6 +80,7 @@ public partial class MainWindow
         body.Children.Add(combo);
         body.Children.Add(UI.Text(L.T("Vēlāk, sinhronizējot, tavs sakārtojums netiek mainīts: pievienojas tikai jaunās grāmatzīmes, un par izdzēstajām tiks pajautāts."), 12, "Dim", wrap: true, margin: new Thickness(0, 12, 0, 0)));
         if (!Dialog(L.T("Importēt no {0}", src.Name), body, L.T("Importēt"), L.T("Atcelt"))) return;
+        if (ql.IsChecked == true) ImportQuickLinks(src, quiet: true);
         if (bm.IsChecked != true && hi.IsChecked != true && pw.IsChecked != true) return;
         RunImports(new List<(Importer.Source, bool, bool, string)> { (src, bm.IsChecked == true, hi.IsChecked == true, mode == 1 ? "bar" : "folder") }, done, false,
             pw.IsChecked == true ? new() { src } : null);
@@ -93,8 +97,9 @@ public partial class MainWindow
     }
 
     /// <summary>Iestatīšanas ceļvedī izvēlētais imports (pirmais pārlūks – kā joslā, pārējie – savās mapēs)</summary>
-    internal void RunSetupImport(List<Importer.Source> src, bool bm, bool hist, bool pw)
+    internal void RunSetupImport(List<Importer.Source> src, bool bm, bool hist, bool pw, bool ql = false)
     {
+        if (ql && S.QuickLinks.Count == 0 && src.FirstOrDefault(s => !s.Firefox) is { } qs) ImportQuickLinks(qs, quiet: true);
         var jobs = src.Select((s, i) => (s, bm, hist, i == 0 && Store.BookmarksIn(0).Count == 0 ? "bar" : "folder")).ToList();
         RunImports(jobs, null, false, pw ? src.Where(s => !s.Firefox).ToList() : null);
     }

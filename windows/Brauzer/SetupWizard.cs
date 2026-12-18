@@ -18,9 +18,9 @@ public class SetupWizard : Window
     /// <summary>Citi pārlūki datorā – solis «Imports» tiek rādīts tikai, ja tādi ir</summary>
     readonly List<Importer.Source> sources = SafeFind();
     readonly HashSet<string> pick = new();
-    bool impBm = true, impHist = true, impPw = true, importShown;
+    bool impBm = true, impHist = true, impPw = true, impQl = true, importShown;
     /// <summary>Ceļvedī izvēlētais imports – izpildās, kad atvēries galvenais logs</summary>
-    public static (List<Importer.Source> Src, bool Bm, bool Hist, bool Pw)? Pending;
+    public static (List<Importer.Source> Src, bool Bm, bool Hist, bool Pw, bool Ql)? Pending;
     static List<Importer.Source> SafeFind() { try { return Importer.Find(); } catch { return new(); } }
     readonly Grid root = new();
     readonly (long TotalRam, int Cores, string Os, string WebView) sys;
@@ -173,13 +173,14 @@ public class SetupWizard : Window
             case "import":
             {
                 importShown = true;
-                sp.Children.Add(Title2(L.T("Dati no cita pārlūka"), L.T("Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.")));
+                sp.Children.Add(Title2(L.T("Dati no cita pārlūka"), L.T("Pārnes grāmatzīmes, vēsturi, paroles un ātrās saites no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.")));
                 sp.Children.Add(UI.Card(sources.Select(s => (UIElement)UI.Row(s.Name, "", UI.Switch(pick.Contains(s.Profile), v => { if (v) pick.Add(s.Profile); else pick.Remove(s.Profile); }), "")).ToArray()));
                 sp.Children.Add(new Border { Height = 10 });
                 sp.Children.Add(UI.Card(
                     UI.Row(L.T("Grāmatzīmes"), "", UI.Switch(impBm, v => impBm = v), ""),
                     UI.Row(L.T("Vēsture"), L.T("Pēdējās 30 dienas – ieteikumiem adreses joslā"), UI.Switch(impHist, v => impHist = v), ""),
-                    UI.Row(L.T("Paroles"), L.T("No izvēlētajiem pārlūkiem; ja kādas nevarēs nolasīt, Brauzer parādīs, kā tās pārnest"), UI.Switch(impPw, v => impPw = v), "")));
+                    UI.Row(L.T("Paroles"), L.T("No izvēlētajiem pārlūkiem; ja kādas nevarēs nolasīt, Brauzer parādīs, kā tās pārnest"), UI.Switch(impPw, v => impPw = v), ""),
+                    UI.Row(L.T("Ātrās saites"), L.T("Jaunās cilnes flīzes no pirmā izvēlētā pārlūka"), UI.Switch(impQl, v => impQl = v), "")));
                 break;
             }
             case "look":
@@ -248,8 +249,8 @@ public class SetupWizard : Window
     void Finish()
     {
         // «Izlaist» pirms importa soļa – nekas netiek importēts bez lietotāja ziņas
-        if (importShown && pick.Count > 0 && (impBm || impHist || impPw))
-            Pending = (sources.Where(s => pick.Contains(s.Profile)).ToList(), impBm, impHist, impPw);
+        if (importShown && pick.Count > 0 && (impBm || impHist || impPw || impQl))
+            Pending = (sources.Where(s => pick.Contains(s.Profile)).ToList(), impBm, impHist, impPw, impQl);
         S.SetupDone = true;
         S.Save();
         Close();

@@ -182,6 +182,8 @@ public partial class SettingsPage : Grid, IDisposable
         Add(a, L.T("Cilnes noslodze, uzbraucot ar peli"), L.T("Cilnes paskaidrē zem nosaukuma rāda, cik tā noslogo procesoru un atmiņu"),
             UI.Switch(S.TabStats, v => { S.TabStats = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Grāmatzīmju josla"), L.T("Josla zem adreses joslas (Ctrl+Shift+B)"), UI.Switch(S.BookmarksBar, v => { S.BookmarksBar = v; MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Ātrās saites jaunā cilnē"), L.T("Flīzes ar biežāk lietotajām lapām. Pievieno ar «+», labais klikšķis – rediģēt vai importēt no cita pārlūka."),
+            UI.Switch(S.QuickLinksOn, v => { S.QuickLinksOn = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Grāmatzīmju ikonas"), L.T("Krāsainas – kā vietnē; pelēkas – vienā tonī, labi saskatāmas gan tumšā, gan gaišā tēmā"),
             UI.Combo(new[] { L.T("Krāsainas ikonas"), L.T("Pelēkas ikonas") }, S.BookmarksMono ? 1 : 0, i => { S.BookmarksMono = i == 1; MainWindow.SettingsChanged(); }, 200));
         Add(a, L.T("Grāmatzīmes atvērt jaunā cilnē"), L.T("Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā."),

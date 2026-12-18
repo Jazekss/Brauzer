@@ -55,9 +55,15 @@ public class BrowserTab : INotifyPropertyChanged
         Incognito = incognito;
         PendingUrl = url;
         this.title = title;
-        Frame.Child = Web;
+        View.Children.Add(Web);
+        View.Children.Add(StartLayer);
+        Frame.Child = View;
         LastActive = DateTime.Now;
     }
+
+    /// <summary>Lapa + virs tās jaunās cilnes ātrās saites (kamēr tās redzamas, WebView2 ir paslēpts – HWND vienmēr būtu virspusē)</summary>
+    public Grid View { get; } = new();
+    public Border StartLayer { get; } = new() { Visibility = Visibility.Collapsed };
 
     // ---------- Iekšējā lapa (brauzer://...) ----------
     FrameworkElement? page;
@@ -67,7 +73,7 @@ public class BrowserTab : INotifyPropertyChanged
         set
         {
             page = value;
-            Frame.Child = value ?? (UIElement)Web;
+            Frame.Child = value ?? (UIElement)View;
             On(); On(nameof(IsInternal));
         }
     }

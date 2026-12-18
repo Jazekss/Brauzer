@@ -34,6 +34,9 @@ public class Settings
     public bool ShowPerf { get; set; }
     /// <summary>Piespraustie paplašinājumi (ikonas blakus paplašinājumu pogai)</summary>
     public List<string> PinnedExts { get; set; } = new();
+    /// <summary>Jaunās cilnes ātrās saites (flīzes)</summary>
+    public List<QuickLink> QuickLinks { get; set; } = new();
+    public bool QuickLinksOn { get; set; } = true;
     /// <summary>Imports no citiem pārlūkiem (sinhronizēšanai)</summary>
     public List<BrowserImport> Imports { get; set; } = new();
     public bool ImportAutoSync { get; set; }
@@ -205,6 +208,12 @@ public class ExtPref
     public string Description { get; set; } = "";
     /// <summary>WebView2 piešķirtais paplašinājuma ID</summary>
     public string WvId { get; set; } = "";
+}
+
+public class QuickLink
+{
+    public string Url { get; set; } = "";
+    public string Title { get; set; } = "";
 }
 
 public class SavedTab

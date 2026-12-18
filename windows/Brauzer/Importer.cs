@@ -292,6 +292,59 @@ public static class Importer
         return n;
     }
 
+    // ---------- Ātrās saites ----------
+
+    /// <summary>Jaunās cilnes saites no Chromium pārlūka: lietotāja paša pievienotās (Preferences → custom_links),
+    /// citādi biežāk apmeklētās (Top Sites), kā pārlūks tās rāda jaunā cilnē.</summary>
+    public static List<QuickLink> ChromiumQuickLinks(string profile, int max = 12)
+    {
+        var list = new List<QuickLink>();
+        void Add(string? url, string? title)
+        {
+            if (string.IsNullOrWhiteSpace(url) || !(url.StartsWith("http://") || url.StartsWith("https://"))) return;
+            if (list.Any(q => q.Url == url) || list.Count >= max) return;
+            list.Add(new QuickLink { Url = url, Title = (title ?? "").Trim() });
+        }
+        try
+        {
+            var pf = Path.Combine(profile, "Preferences");
+            if (File.Exists(pf))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(pf));
+                if (doc.RootElement.TryGetProperty("custom_links", out var cl) && cl.ValueKind == JsonValueKind.Object
+                    && cl.TryGetProperty("list", out var arr) && arr.ValueKind == JsonValueKind.Array)
+                    foreach (var x in arr.EnumerateArray())
+                        Add(x.TryGetProperty("url", out var u) ? u.GetString() : null, x.TryGetProperty("title", out var t) ? t.GetString() : null);
+            }
+        }
+        catch (Exception ex) { App.Log(ex); }
+        if (list.Count > 0) return list;
+        var copy = CopyDb(Path.Combine(profile, "Top Sites"));
+        if (copy == null) return list;
+        try
+        {
+            using var c = new SqliteConnection("Data Source=" + copy + ";Mode=ReadOnly;Pooling=False");
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "SELECT url, title FROM top_sites ORDER BY url_rank";
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) Add(r.IsDBNull(0) ? null : r.GetString(0), r.IsDBNull(1) ? null : r.GetString(1));
+        }
+        catch (Exception ex) { App.Log(ex); }
+        finally { Cleanup(copy); }
+        return list;
+    }
+
+    /// <summary>Pievieno ātrās saites (bez dublikātiem); atgriež pievienoto skaitu</summary>
+    public static int AddQuickLinks(IEnumerable<QuickLink> links)
+    {
+        var n = 0;
+        foreach (var q in links)
+            if (!App.S.QuickLinks.Any(x => x.Url.TrimEnd('/').Equals(q.Url.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))) { App.S.QuickLinks.Add(q); n++; }
+        if (n > 0) App.S.Save();
+        return n;
+    }
+
     // ---------- Paroles ----------
 
     /// <summary>Paroļu importa rezultāts. Locked – Chrome jaunā "app-bound" šifrēšana (v20), ko cita programma nevar atšifrēt.</summary>

@@ -54,6 +54,7 @@ public partial class MainWindow
         }
         MI(m, L.T("Uzdevumu pārvaldnieks"), "", OpenTaskManager, keys: "Shift+Esc");
 
+        MI(m, L.T("Pievienot ātrajām saitēm"), "\uE840", () => EditQuickLink(null, t!.Url, t.Title), page && !SecretMode);
         var watched = page && Store.IsWatched(t!.Url);
         MI(m, watched ? L.T("Pārtraukt sekot šai lapai") : L.T("Sekot lapas izmaiņām"), "", () => ToggleWatch(t!), page && !t!.Private);
         var ws = Store.Watches();
