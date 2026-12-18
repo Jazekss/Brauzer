@@ -766,5 +766,9 @@
   "Turi, lai dzēstu": "Håll ned för att radera",
   "Lejupielāde neizdevās": "Hämtningen misslyckades",
   "Pievienot Brauzer": "Lägg till i Brauzer",
-  "Lejupielādē paplašinājumu…": "Hämtar tillägg…"
+  "Lejupielādē paplašinājumu…": "Hämtar tillägg…",
+  "Imports": "Import",
+  "Dati no cita pārlūka": "Data från en annan webbläsare",
+  "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Flytta bokmärken, historik och lösenord från webbläsaren du använt hittills. Det går också att göra senare i inställningarna.",
+  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "Från den första valda webbläsaren (Firefox – senare från CSV)"
 }

@@ -766,5 +766,9 @@
   "Turi, lai dzēstu": "Удерживайте, чтобы удалить",
   "Lejupielāde neizdevās": "Не удалось скачать",
   "Pievienot Brauzer": "Добавить в Brauzer",
-  "Lejupielādē paplašinājumu…": "Скачивание расширения…"
+  "Lejupielādē paplašinājumu…": "Скачивание расширения…",
+  "Imports": "Импорт",
+  "Dati no cita pārlūka": "Данные из другого браузера",
+  "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Перенесите закладки, историю и пароли из браузера, которым пользовались. Это можно сделать и позже в настройках.",
+  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "Из первого выбранного браузера (Firefox – позже из CSV)"
 }

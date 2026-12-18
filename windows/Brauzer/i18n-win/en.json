@@ -766,5 +766,9 @@
   "Turi, lai dzēstu": "Hold to delete",
   "Lejupielāde neizdevās": "Download failed",
   "Pievienot Brauzer": "Add to Brauzer",
-  "Lejupielādē paplašinājumu…": "Downloading extension…"
+  "Lejupielādē paplašinājumu…": "Downloading extension…",
+  "Imports": "Import",
+  "Dati no cita pārlūka": "Data from another browser",
+  "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Bring over bookmarks, history and passwords from the browser you have been using. You can also do this later in settings.",
+  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "From the first selected browser (Firefox – later from CSV)"
 }

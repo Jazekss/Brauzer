@@ -766,5 +766,9 @@
   "Turi, lai dzēstu": "Hold inne for å slette",
   "Lejupielāde neizdevās": "Nedlasting mislyktes",
   "Pievienot Brauzer": "Legg til i Brauzer",
-  "Lejupielādē paplašinājumu…": "Laster ned utvidelse…"
+  "Lejupielādē paplašinājumu…": "Laster ned utvidelse…",
+  "Imports": "Import",
+  "Dati no cita pārlūka": "Data fra en annen nettleser",
+  "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Flytt bokmerker, historikk og passord fra nettleseren du har brukt. Du kan også gjøre dette senere i innstillingene.",
+  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "Fra den første valgte nettleseren (Firefox – senere fra CSV)"
 }

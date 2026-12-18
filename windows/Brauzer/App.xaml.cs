@@ -77,6 +77,7 @@ public partial class App : Application
         MainWindow = w;
         ShutdownMode = ShutdownMode.OnLastWindowClose;
         w.Show();
+        if (SetupWizard.Pending is { } imp) { SetupWizard.Pending = null; w.Dispatcher.BeginInvoke(() => w.RunSetupImport(imp.Src, imp.Bm, imp.Hist, imp.Pw), System.Windows.Threading.DispatcherPriority.ApplicationIdle); }
         SingleInstance.Listen();
         SingleInstance.ApplyJumpList();
     }

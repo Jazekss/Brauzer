@@ -766,5 +766,9 @@
   "Turi, lai dzēstu": "Laikykite, kad ištrintumėte",
   "Lejupielāde neizdevās": "Atsisiųsti nepavyko",
   "Pievienot Brauzer": "Pridėti į Brauzer",
-  "Lejupielādē paplašinājumu…": "Atsisiunčiamas plėtinys…"
+  "Lejupielādē paplašinājumu…": "Atsisiunčiamas plėtinys…",
+  "Imports": "Importas",
+  "Dati no cita pārlūka": "Duomenys iš kitos naršyklės",
+  "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Perkelkite žymes, istoriją ir slaptažodžius iš iki šiol naudotos naršyklės. Tai galima padaryti ir vėliau nustatymuose.",
+  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "Iš pirmos pasirinktos naršyklės (Firefox – vėliau iš CSV)"
 }

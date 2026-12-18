@@ -766,5 +766,9 @@
   "Turi, lai dzēstu": "Zum Löschen gedrückt halten",
   "Lejupielāde neizdevās": "Download fehlgeschlagen",
   "Pievienot Brauzer": "Zu Brauzer hinzufügen",
-  "Lejupielādē paplašinājumu…": "Erweiterung wird heruntergeladen…"
+  "Lejupielādē paplašinājumu…": "Erweiterung wird heruntergeladen…",
+  "Imports": "Import",
+  "Dati no cita pārlūka": "Daten aus einem anderen Browser",
+  "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Übernimm Lesezeichen, Verlauf und Passwörter aus dem bisherigen Browser. Das geht auch später in den Einstellungen.",
+  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "Aus dem ersten gewählten Browser (Firefox – später per CSV)"
 }

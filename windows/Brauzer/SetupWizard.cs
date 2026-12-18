@@ -14,7 +14,14 @@ public class SetupWizard : Window
 {
     Settings S => App.S;
     int step;
-    readonly string[] stepIds = { "system", "language", "look", "search", "downloads", "protect", "done" };
+    readonly string[] stepIds;
+    /// <summary>Citi pārlūki datorā – solis «Imports» tiek rādīts tikai, ja tādi ir</summary>
+    readonly List<Importer.Source> sources = SafeFind();
+    readonly HashSet<string> pick = new();
+    bool impBm = true, impHist = true, impPw, importShown;
+    /// <summary>Ceļvedī izvēlētais imports – izpildās, kad atvēries galvenais logs</summary>
+    public static (List<Importer.Source> Src, bool Bm, bool Hist, bool Pw)? Pending;
+    static List<Importer.Source> SafeFind() { try { return Importer.Find(); } catch { return new(); } }
     readonly Grid root = new();
     readonly (long TotalRam, int Cores, string Os, string WebView) sys;
 
@@ -30,6 +37,10 @@ public class SetupWizard : Window
         Title = "Brauzer";
         Content = root;
         sys = CheckSystem();
+        stepIds = sources.Count > 0
+            ? new[] { "system", "language", "import", "look", "search", "downloads", "protect", "done" }
+            : new[] { "system", "language", "look", "search", "downloads", "protect", "done" };
+        if (sources.Count > 0) pick.Add(sources[0].Profile);
         // Ieteikums pēc datora jaudas
         if (S.Saver == 1 && sys.TotalRam > 0 && sys.TotalRam < 8L * 1024 * 1024 * 1024) S.Saver = 2;
         Build();
@@ -49,7 +60,11 @@ public class SetupWizard : Window
     struct MEMORYSTATUSEX { public uint dwLength, dwMemoryLoad; public ulong ullTotalPhys, ullAvailPhys, ullTotalPageFile, ullAvailPageFile, ullTotalVirtual, ullAvailVirtual, ullAvailExtendedVirtual; }
     [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX m);
 
-    string[] StepNames => new[] { L.T("Sistēma"), L.T("Valoda"), L.T("Izskats"), L.T("Meklētājs"), L.T("Lejupielādes"), L.T("Aizsardzība"), L.T("Gatavs") };
+    string[] StepNames => stepIds.Select(id => id switch
+    {
+        "system" => L.T("Sistēma"), "language" => L.T("Valoda"), "import" => L.T("Imports"), "look" => L.T("Izskats"), "search" => L.T("Meklētājs"),
+        "downloads" => L.T("Lejupielādes"), "protect" => L.T("Aizsardzība"), _ => L.T("Gatavs"),
+    }).ToArray();
 
     void Build()
     {
@@ -155,6 +170,18 @@ public class SetupWizard : Window
                 sp.Children.Add(UI.Chips(items.ToArray(), Math.Max(0, codes.IndexOf(S.Lang)), i => { S.Lang = codes[i]; L.Init(S.Lang); Dispatcher.BeginInvoke(Build); }));
                 break;
             }
+            case "import":
+            {
+                importShown = true;
+                sp.Children.Add(Title2(L.T("Dati no cita pārlūka"), L.T("Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.")));
+                sp.Children.Add(UI.Card(sources.Select(s => (UIElement)UI.Row(s.Name, "", UI.Switch(pick.Contains(s.Profile), v => { if (v) pick.Add(s.Profile); else pick.Remove(s.Profile); }), "")).ToArray()));
+                sp.Children.Add(new Border { Height = 10 });
+                sp.Children.Add(UI.Card(
+                    UI.Row(L.T("Grāmatzīmes"), "", UI.Switch(impBm, v => impBm = v), ""),
+                    UI.Row(L.T("Vēsture"), L.T("Pēdējās 30 dienas – ieteikumiem adreses joslā"), UI.Switch(impHist, v => impHist = v), ""),
+                    UI.Row(L.T("Paroles"), L.T("No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)"), UI.Switch(impPw, v => impPw = v), "")));
+                break;
+            }
             case "look":
             {
                 sp.Children.Add(Title2(L.T("Izskats"), L.T("Izvēlies tēmu un to, kā rādīt cilnes un grāmatzīmes.")));
@@ -220,6 +247,9 @@ public class SetupWizard : Window
 
     void Finish()
     {
+        // «Izlaist» pirms importa soļa – nekas netiek importēts bez lietotāja ziņas
+        if (importShown && pick.Count > 0 && (impBm || impHist || impPw))
+            Pending = (sources.Where(s => pick.Contains(s.Profile)).ToList(), impBm, impHist, impPw);
         S.SetupDone = true;
         S.Save();
         Close();

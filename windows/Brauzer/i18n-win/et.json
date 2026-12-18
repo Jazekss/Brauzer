@@ -766,5 +766,9 @@
   "Turi, lai dzēstu": "Kustutamiseks hoia all",
   "Lejupielāde neizdevās": "Allalaadimine ebaõnnestus",
   "Pievienot Brauzer": "Lisa Brauzerisse",
-  "Lejupielādē paplašinājumu…": "Laiendust laaditakse alla…"
+  "Lejupielādē paplašinājumu…": "Laiendust laaditakse alla…",
+  "Imports": "Import",
+  "Dati no cita pārlūka": "Andmed teisest brauserist",
+  "Pārnes grāmatzīmes, vēsturi un paroles no pārlūka, ko lietoji līdz šim. To var izdarīt arī vēlāk iestatījumos.": "Too järjehoidjad, ajalugu ja paroolid üle senisest brauserist. Seda saab teha ka hiljem seadetes.",
+  "No pirmā izvēlētā pārlūka (Firefox – vēlāk no CSV)": "Esimesest valitud brauserist (Firefox – hiljem CSV-st)"
 }

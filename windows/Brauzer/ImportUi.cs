@@ -92,6 +92,13 @@ public partial class MainWindow
         if (jobs.Count > 0) RunImports(jobs, done, quietIfNothing);
     }
 
+    /// <summary>Iestatīšanas ceļvedī izvēlētais imports (pirmais pārlūks – kā joslā, pārējie – savās mapēs)</summary>
+    internal void RunSetupImport(List<Importer.Source> src, bool bm, bool hist, bool pw)
+    {
+        var jobs = src.Select((s, i) => (s, bm, hist, i == 0 && Store.BookmarksIn(0).Count == 0 ? "bar" : "folder")).ToList();
+        RunImports(jobs, null, false, pw ? src.FirstOrDefault(s => !s.Firefox) : null);
+    }
+
     async void RunImports(List<(Importer.Source Src, bool Bm, bool Hist, string Mode)> jobs, Action? done, bool quietIfNothing, Importer.Source? passwordsFrom = null)
     {
         if (!quietIfNothing) Toast(L.T("Importē…"));
