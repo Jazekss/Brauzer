@@ -328,6 +328,7 @@ private fun BrowserActivity.startHls(t: Tab, name: String, video: String, audio:
     val modeKey = if (t.incognito) null else t.base.key
     if (modeKey != null) store(t.base).addDownload(id, "$name.mp4", "")
     HlsService.start(applicationContext, HlsService.Job(id, name, video, audio, mediaHeaders(t, video), modeKey))
+    watchDownloads()
     toast(tr("Lejupielādē straumi: {0}", name))
 }
 

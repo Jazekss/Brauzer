@@ -108,7 +108,10 @@ fun BrowserActivity.openMenu() {
         })
     if (mode != Mode.SECRET && Sync.on(this) && synchronized(Sync.otherTabs) { Sync.otherTabs.isNotEmpty() })
         box.addView(menuItem(R.drawable.ic_desktop, tr("Cilnes citās ierīcēs")).apply { setOnClickListener { popup?.dismiss(); openOtherTabs() } })
-    box.addView(menuItem(R.drawable.ic_download, tr("Lejupielādes")).apply { setOnClickListener { popup?.dismiss(); openDownloads() } })
+    box.addView(menuItem(R.drawable.ic_download, tr("Lejupielādes"), badge = dlBadge()).apply {
+        if (childCount > 2) (getChildAt(childCount - 1) as android.widget.TextView).setTextColor(p.accent)
+        setOnClickListener { popup?.dismiss(); openDownloads() }
+    })
     box.addView(menuItem(R.drawable.ic_qr, tr("Skenēt QR")).apply { setOnClickListener { popup?.dismiss(); scanQr() } })
     box.addView(menuItem(R.drawable.ic_bookmark, tr("Lasīt vēlāk")).apply { setOnClickListener { popup?.dismiss(); openSaved() } })
     box.addView(menuItem(R.drawable.ic_eye, tr("Lapu sargi"), badge = st.watches().count { it.unseen }.takeIf { it > 0 }?.let { "● $it" }).apply {

@@ -155,9 +155,13 @@ class HlsService : Service() {
         /** Darba statuss lejupielāžu sarakstam (id -> teksts) */
         val status = ConcurrentHashMap<Long, String>()
         @Volatile private var cancelId = 0L
+        /** Pašreizējās straumes progress svītriņai zem izvēlnes pogas: -1 – nekas nenotiek, 0 – sākas */
+        @Volatile var liveDone = 0
+        @Volatile var liveTotal = -1
 
         fun start(ctx: Context, job: Job) {
             status[job.id] = "Gaida…"
+            if (liveTotal < 0) { liveDone = 0; liveTotal = 0 }
             queue += job
             ctx.startForegroundService(Intent(ctx, HlsService::class.java))
         }
@@ -201,6 +205,7 @@ class HlsService : Service() {
                 if (status[job.id] != tr("Atcelts")) status[job.id] = tr("Neizdevās: {0}", e.message ?: e.javaClass.simpleName).take(80)
             }
         }
+        liveTotal = -1
         stopForeground(STOP_FOREGROUND_DETACH)
         stopSelf()
     }
@@ -213,7 +218,9 @@ class HlsService : Service() {
             val aMedia = job.audio?.let { load(it, job.headers) }
             val total = vMedia.segments.size + (aMedia?.segments?.size ?: 0)
             var done = 0
+            liveDone = 0; liveTotal = total
             fun progress() {
+                liveDone = done
                 val pct = if (total > 0) done * 100 / total else 0
                 status[job.id] = tr("Lejupielādē {0}%", pct)
                 nm.notify(1, notif("${job.name} · $pct%", done, total))

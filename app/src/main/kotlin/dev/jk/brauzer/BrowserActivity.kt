@@ -105,6 +105,12 @@ class BrowserActivity : Activity() {
     lateinit var pullIcon: ImageView
     lateinit var navIcon: ImageView
     lateinit var updateDot: View
+    lateinit var dlTrack: FrameLayout
+    lateinit var dlBar: View
+    var dlWatching = false
+    var dlWasActive = false
+    var dlAnim: android.animation.ValueAnimator? = null
+    val hideDl = Runnable { dlTrack.visibility = View.GONE }
     private lateinit var reloadBtn: ImageView
     lateinit var mediaIcon: ImageView
     lateinit var mediaCount: TextView
@@ -217,6 +223,7 @@ class BrowserActivity : Activity() {
         Usage.resetBaseline()
         WatchJob.schedule(this)
         root.post(usageTicker)
+        watchDownloads()
         Sync.onChanged = { refreshSyncDot() }
         Sync.kick(this)
         refreshSyncDot()
@@ -361,9 +368,13 @@ class BrowserActivity : Activity() {
         menuBtn = iconView(R.drawable.ic_menu, 0)
         menuBtn.setOnClickListener { openMenu() }
         updateDot = View(this).apply { visibility = View.GONE }
+        dlTrack = FrameLayout(this).apply { visibility = View.GONE; clipChildren = true; clipToOutline = true }
+        dlBar = View(this)
+        dlTrack.addView(dlBar, FrameLayout.LayoutParams(0, FrameLayout.LayoutParams.MATCH_PARENT))
         bar.addView(FrameLayout(this).apply {
             addView(menuBtn)
             addView(updateDot, FrameLayout.LayoutParams(dp(10), dp(10), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(8), dp(6), 0) })
+            addView(dlTrack, FrameLayout.LayoutParams(dp(22), dp(3), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(5) })
         })
 
         address.setOnEditorActionListener { _, id, ev ->
@@ -1008,6 +1019,7 @@ class BrowserActivity : Activity() {
             val id = getSystemService(DownloadManager::class.java).enqueue(req)
             if (!t.incognito) store(t.base).addDownload(id, name, url)
             toast(tr("Lejupielādē: {0}", name))
+            watchDownloads()
         }.onFailure { toast(tr("Lejupielāde neizdevās")) }
     }
 
