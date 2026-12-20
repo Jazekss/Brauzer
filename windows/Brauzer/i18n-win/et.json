@@ -811,5 +811,8 @@
   "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Viimase 30 päeva külastatud lehed on nähtavad kõigis seadmetes; ajaloolehel saab filtreerida seadme järgi. Salarežiimi ja inkognito ajalugu ei saadeta kunagi.",
   "Paroles inkognito režīmā": "Paroolid inkognito režiimis",
   "Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā.": "Pakub inkognito akendes salvestatud paroole, kuid uusi ei salvesta.",
-  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Pakub pärast sisselogimist parooli salvestada ja täidab selle järgmisel korral. Paroolid salvestatakse Windows DPAPI-ga krüpteeritult – neid saab dekrüpteerida ainult sinu Windowsi kasutaja. Inkognito režiimis ainult täidab, uusi ei salvesta."
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Pakub pärast sisselogimist parooli salvestada ja täidab selle järgmisel korral. Paroolid salvestatakse Windows DPAPI-ga krüpteeritult – neid saab dekrüpteerida ainult sinu Windowsi kasutaja. Inkognito režiimis ainult täidab, uusi ei salvesta.",
+  "Mainīt adresi…": "Muuda aadressi…",
+  "Šāda grāmatzīme jau ir vai adrese nav derīga": "Selline järjehoidja on juba olemas või aadress ei sobi",
+  "Pievienots grāmatzīmēm": "Lisatud järjehoidjatesse"
 }

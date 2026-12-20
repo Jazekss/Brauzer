@@ -358,8 +358,10 @@ public partial class MainWindow
             detached = false;
             var screen = PointToScreen(Mouse.GetPosition(this));
             ghost?.Land(); ghost = null;
-            if (e != null && DropOnOtherWindow(set, g, screen)) return;
-            if (e != null && Tabs.Count > set.Count && !set.Any(x => x.Secret))
+            // uz grāmatzīmju joslas – grāmatzīme, cilne paliek savā vietā
+            if (e != null && set.Count == 1 && DropTabOnBar(set[0], screen)) { foreach (var x in set) if (Container(x) is { } c) Collapse(c, false); }
+            else if (e != null && DropOnOtherWindow(set, g, screen)) return;
+            else if (e != null && Tabs.Count > set.Count && !set.Any(x => x.Secret))
             {
                 var dpi = VisualTreeHelper.GetDpi(this);
                 var at = new Point(screen.X / dpi.DpiScaleX - grabOffset.X - 60, screen.Y / dpi.DpiScaleY - 20);
@@ -367,7 +369,7 @@ public partial class MainWindow
                 return;
             }
             // Nav kur likt – atgriežas savā vietā
-            foreach (var x in set) if (Container(x) is { } c) Collapse(c, false);
+            else foreach (var x in set) if (Container(x) is { } c) Collapse(c, false);
         }
         // Gluda "nosēšanās" savā vietā
         var ease = new QuadraticEase { EasingMode = EasingMode.EaseOut };

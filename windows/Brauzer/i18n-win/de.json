@@ -811,5 +811,8 @@
   "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Besuchte Seiten der letzten 30 Tage sind auf allen Geräten sichtbar; im Verlauf kann nach Gerät gefiltert werden. Verlauf aus Geheimmodus und Inkognito wird nie gesendet.",
   "Paroles inkognito režīmā": "Passwörter im Inkognito-Modus",
   "Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā.": "Bietet in Inkognito-Fenstern gespeicherte Passwörter an, speichert aber keine neuen.",
-  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Bietet nach der Anmeldung an, das Passwort zu speichern, und füllt es beim nächsten Mal aus. Passwörter werden mit Windows DPAPI verschlüsselt gespeichert – nur dein Windows-Benutzer kann sie entschlüsseln. Im Inkognito-Modus füllt er nur aus und speichert keine neuen."
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Bietet nach der Anmeldung an, das Passwort zu speichern, und füllt es beim nächsten Mal aus. Passwörter werden mit Windows DPAPI verschlüsselt gespeichert – nur dein Windows-Benutzer kann sie entschlüsseln. Im Inkognito-Modus füllt er nur aus und speichert keine neuen.",
+  "Mainīt adresi…": "Adresse ändern…",
+  "Šāda grāmatzīme jau ir vai adrese nav derīga": "Dieses Lesezeichen gibt es schon oder die Adresse ist ungültig",
+  "Pievienots grāmatzīmēm": "Zu Lesezeichen hinzugefügt"
 }

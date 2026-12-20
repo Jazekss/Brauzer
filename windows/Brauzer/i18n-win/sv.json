@@ -811,5 +811,8 @@
   "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Sidor besökta de senaste 30 dagarna syns på alla enheter; i historiken kan du filtrera per enhet. Historik från hemligt läge och inkognito skickas aldrig.",
   "Paroles inkognito režīmā": "Lösenord i inkognito",
   "Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā.": "Föreslår sparade lösenord i inkognitofönster men sparar aldrig nya.",
-  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Erbjuder att spara lösenordet efter inloggning och fyller i det nästa gång. Lösenord lagras krypterade med Windows DPAPI – bara din Windows-användare kan dekryptera dem. I inkognito fyller den bara i och sparar aldrig nya."
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Erbjuder att spara lösenordet efter inloggning och fyller i det nästa gång. Lösenord lagras krypterade med Windows DPAPI – bara din Windows-användare kan dekryptera dem. I inkognito fyller den bara i och sparar aldrig nya.",
+  "Mainīt adresi…": "Ändra adress…",
+  "Šāda grāmatzīme jau ir vai adrese nav derīga": "Ett sådant bokmärke finns redan eller adressen är ogiltig",
+  "Pievienots grāmatzīmēm": "Tillagt i bokmärken"
 }

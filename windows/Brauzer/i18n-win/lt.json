@@ -811,5 +811,8 @@
   "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Per pastarąsias 30 dienų aplankyti puslapiai matomi visuose įrenginiuose; istorijos puslapyje galima filtruoti pagal įrenginį. Slaptojo režimo ir inkognito istorija niekada nesiunčiama.",
   "Paroles inkognito režīmā": "Slaptažodžiai inkognito režimu",
   "Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā.": "Inkognito languose siūlo išsaugotus slaptažodžius, bet naujų neišsaugo.",
-  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Po prisijungimo pasiūlo įrašyti slaptažodį ir kitą kartą jį užpildo. Slaptažodžiai saugomi užšifruoti su Windows DPAPI – iššifruoti juos gali tik tavo Windows naudotojas. Inkognito režimu tik užpildo, naujų neišsaugo."
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Po prisijungimo pasiūlo įrašyti slaptažodį ir kitą kartą jį užpildo. Slaptažodžiai saugomi užšifruoti su Windows DPAPI – iššifruoti juos gali tik tavo Windows naudotojas. Inkognito režimu tik užpildo, naujų neišsaugo.",
+  "Mainīt adresi…": "Keisti adresą…",
+  "Šāda grāmatzīme jau ir vai adrese nav derīga": "Tokia žymelė jau yra arba adresas netinkamas",
+  "Pievienots grāmatzīmēm": "Pridėta prie žymelių"
 }

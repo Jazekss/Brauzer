@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -12,6 +13,7 @@ public partial class MainWindow
     internal void RefreshBookmarksBar()
     {
         BookmarksBarBox.Visibility = S.BookmarksBar && !fullScreen ? Visibility.Visible : Visibility.Collapsed;
+        if (!barDropInit) { barDropInit = true; InitBarDrop(); }
         if (!S.BookmarksBar) { BookmarksBar.ItemsSource = null; return; }
         var items = new List<UIElement>();
         barEntries = new();
@@ -38,7 +40,8 @@ public partial class MainWindow
         string name, tip;
         if (e is BmFolder f)
         {
-            sp.Children.Add(BmIcons.Element(f.Glyph.Length > 0 ? f.Glyph : "", 16, "Dim", f.Color.Length > 0 ? BookmarkColors.Brush(f.Color) : null));
+            var fic = BmIcons.Element(f.Glyph.Length > 0 ? f.Glyph : "", 16, "Dim", f.Color.Length > 0 ? BookmarkColors.Brush(f.Color) : null);
+            sp.Children.Add(fic);
             name = f.Name; tip = f.Label; // tukšs nosaukums – tikai ikona; "Tikai ikonas" mapes neskar (visām mapēm līdzīga ikona)
         }
         else
@@ -55,6 +58,12 @@ public partial class MainWindow
             t.TextTrimming = TextTrimming.CharacterEllipsis;
             t.MaxWidth = 150; t.Margin = new Thickness(7, 0, 0, 0); t.VerticalAlignment = VerticalAlignment.Center;
             sp.Children.Add(t);
+        }
+        // mape ar savu ikonu – aiz nosaukuma maza bultiņa, lai atšķiras no saites
+        if (e is BmFolder bf && bf.Glyph.Length > 0)
+        {
+            var chev = UI.Icon("\uE70D", 8, "Dim"); chev.Margin = new Thickness(name.Length > 0 ? 5 : 3, 2, 0, 0); chev.VerticalAlignment = VerticalAlignment.Center;
+            sp.Children.Add(chev);
         }
         var iconOnly = hideName || name.Length == 0;
         // IconBtn stils neņem vērā Padding – atstarpes liek pašam saturam
@@ -84,14 +93,8 @@ public partial class MainWindow
             {
                 ev.Handled = true;
                 var m = new ContextMenu { PlacementTarget = btn, Placement = PlacementMode.Bottom };
-                if (e is Bookmark bm)
-                {
-                    MI(m, L.T("Atvērt jaunā cilnē"), "", () => OpenTab(bm.Url));
-                    if (!SecretMode) MI(m, L.T("Atvērt inkognito cilnē"), "", () => OpenTab(bm.Url, incognito: true));
-                    BookmarkIconItems(m, this, bm);
-                    MI(m, L.T("Pārdēvēt"), "", () => { var n = Prompt(L.T("Nosaukums"), bm.Title, L.T("Atstāj tukšu – joslā būs tikai ikona, sākotnējais nosaukums saglabāsies")); if (n != null) { Store.RenameBookmark(bm.Url, n); SettingsChanged(); } });
-                    MI(m, L.T("Dzēst"), "", () => { Store.DeleteBookmark(bm.Url); SettingsChanged(); });
-                }
+                if (e is BmFolder fo2) { var fm = SettingsPage.FolderMenu(this, fo2, () => { }); Sep(fm); MI(fm, L.T("Pārvaldīt grāmatzīmes"), "\uE8A4", () => OpenSettings("bookmarks")); fm.IsOpen = true; return; } // mapes izvēlne: ikona, krāsa, pārdēvēt, dzēst
+                if (e is Bookmark bm) BookmarkActions(m, bm);
                 Sep(m);
                 MI(m, L.T("Pārvaldīt grāmatzīmes"), "", () => OpenSettings("bookmarks"));
                 MI(m, L.T("Grāmatzīmēm tikai ikonas"), "", () => { S.BookmarksIconsOnly = !S.BookmarksIconsOnly; SettingsChanged(); }, check: S.BookmarksIconsOnly);
@@ -103,6 +106,141 @@ public partial class MainWindow
         };
         BarDrag(btn, e);
         return btn;
+    }
+
+    // ---------- ievilkšana no ārpuses: saites no lapām un citām programmām, adreses josla, cilnes ----------
+
+    bool barDropInit;
+    Point siteDown; bool siteDragging;
+
+    void InitBarDrop()
+    {
+        BookmarksBarBox.AllowDrop = true;
+        BookmarksBarBox.DragOver += (_, ev) =>
+        {
+            if (ev.Data.GetDataPresent("bz-bar") || DraggedUrl(ev.Data) is null) return;
+            ev.Effects = DragDropEffects.Copy | DragDropEffects.Link; ev.Handled = true;
+            ShowDropMark(ev.GetPosition(BookmarksBar));
+        };
+        BookmarksBarBox.DragLeave += (_, _) => BmDropMark.Visibility = Visibility.Collapsed;
+        BookmarksBarBox.Drop += (_, ev) =>
+        {
+            BmDropMark.Visibility = Visibility.Collapsed;
+            if (ev.Data.GetDataPresent("bz-bar") || DraggedUrl(ev.Data) is not { } d) return;
+            ev.Handled = true;
+            AddBarBookmark(d.Url, d.Title, ev.GetPosition(BookmarksBar));
+        };
+        // adreses joslas ikonu (slēdzene) var aizvilkt uz grāmatzīmju joslu vai citu programmu
+        SiteIcon.Cursor = Cursors.Hand;
+        SiteIcon.PreviewMouseLeftButtonDown += (_, ev) => { siteDown = ev.GetPosition(this); SiteIcon.CaptureMouse(); };
+        SiteIcon.PreviewMouseLeftButtonUp += (_, _) => SiteIcon.ReleaseMouseCapture();
+        SiteIcon.PreviewMouseMove += (_, ev) =>
+        {
+            if (ev.LeftButton != MouseButtonState.Pressed || siteDragging || cur == null || IsBlank(cur.Url) || !cur.Url.StartsWith("http")) return;
+            var p = ev.GetPosition(this);
+            if (Math.Abs(p.X - siteDown.X) < 6 && Math.Abs(p.Y - siteDown.Y) < 6) return;
+            siteDragging = true;
+            SiteIcon.ReleaseMouseCapture();
+            try { DragDrop.DoDragDrop(SiteIcon, UrlData(cur.Url, cur.Title), DragDropEffects.Copy | DragDropEffects.Link); }
+            finally { siteDragging = false; BmDropMark.Visibility = Visibility.Collapsed; }
+        };
+    }
+
+    static DataObject UrlData(string url, string title)
+    {
+        var d = new DataObject();
+        d.SetData("bz-url", url + "\n" + title);
+        d.SetData(DataFormats.UnicodeText, url);
+        d.SetData("UniformResourceLocatorW", new MemoryStream(System.Text.Encoding.Unicode.GetBytes(url + "\0")));
+        return d;
+    }
+
+    /// <summary>Adrese un nosaukums no ievilktajiem datiem (Brauzer, Chromium/Edge saite, Firefox, .url fails, teksts)</summary>
+    static (string Url, string Title)? DraggedUrl(IDataObject d)
+    {
+        try
+        {
+            if (d.GetData("bz-url") is string bz) { var i = bz.IndexOf('\n'); return (bz[..i], bz[(i + 1)..]); }
+            string? url = null, title = null;
+            if (d.GetData("UniformResourceLocatorW") is MemoryStream w) url = System.Text.Encoding.Unicode.GetString(w.ToArray()).TrimEnd('\0');
+            else if (d.GetData("UniformResourceLocator") is MemoryStream a) url = System.Text.Encoding.Default.GetString(a.ToArray()).TrimEnd('\0');
+            else if (d.GetData("text/x-moz-url") is MemoryStream mz) { var l = System.Text.Encoding.Unicode.GetString(mz.ToArray()).TrimEnd('\0').Split('\n'); url = l[0]; if (l.Length > 1) title = l[1]; }
+            else if (d.GetData(DataFormats.FileDrop) is string[] files && files.Length == 1 && files[0].EndsWith(".url", StringComparison.OrdinalIgnoreCase))
+            {
+                url = File.ReadLines(files[0]).FirstOrDefault(x => x.StartsWith("URL=", StringComparison.OrdinalIgnoreCase))?[4..];
+                title = Path.GetFileNameWithoutExtension(files[0]);
+            }
+            else if (d.GetData(DataFormats.UnicodeText) is string t && t.Trim() is var tt && !tt.Contains(' ') && !tt.Contains('\n')) url = tt;
+            if (url == null || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) return null;
+            // Chromium saitei nosaukums ir faila vārdā (<saites teksts>.url)
+            if (title == null && d.GetData("FileGroupDescriptorW") is MemoryStream fg)
+            {
+                var b = fg.ToArray();
+                if (b.Length >= 76 + 2) { var n = System.Text.Encoding.Unicode.GetString(b, 76, Math.Min(520, b.Length - 76)); n = n[..Math.Max(0, n.IndexOf('\0') is var z && z >= 0 ? z : n.Length)]; if (n.EndsWith(".url", StringComparison.OrdinalIgnoreCase)) title = n[..^4]; }
+            }
+            return (u.AbsoluteUri, title ?? "");
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Joslas vieta pēc X: (indekss starp joslas elementiem, mape, kurā ielikt, vai -1)</summary>
+    (int Index, long Into, Button? Over) BarSlot(Point p)
+    {
+        var btns = BookmarksBar.Items.OfType<Button>().ToList();
+        for (int i = 0; i < btns.Count && i < barEntries.Count; i++)
+        {
+            var b = btns[i];
+            var x0 = b.TranslatePoint(new Point(0, 0), BookmarksBar).X;
+            if (x0 > BookmarksBar.ActualWidth) break;
+            var f = (p.X - x0) / Math.Max(1, b.ActualWidth);
+            if (f < 0) return (i, -1, null);
+            if (f <= 1)
+            {
+                if (barEntries[i] is BmFolder fo && f > 0.25 && f < 0.75) return (i, fo.Id, b);
+                return (f < 0.5 ? i : i + 1, -1, b);
+            }
+        }
+        return (barEntries.Count, -1, null);
+    }
+
+    void ShowDropMark(Point p)
+    {
+        var (idx, into, _) = BarSlot(p);
+        if (into >= 0) { BmDropMark.Visibility = Visibility.Collapsed; return; }
+        var btns = BookmarksBar.Items.OfType<Button>().ToList();
+        double x = 0;
+        if (idx < btns.Count) x = btns[idx].TranslatePoint(new Point(0, 0), BookmarksBar).X - 2;
+        else if (btns.Count > 0) { var last = btns[^1]; x = last.TranslatePoint(new Point(last.ActualWidth, 0), BookmarksBar).X; }
+        if (x > BookmarksBar.ActualWidth) x = BookmarksBar.ActualWidth - 2;
+        System.Windows.Controls.Canvas.SetLeft(BmDropMark, Math.Max(0, x));
+        BmDropMark.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Pievieno (vai pārvieto) grāmatzīmi joslā vietā, kur nomesta</summary>
+    internal void AddBarBookmark(string url, string title, Point p)
+    {
+        var (idx, into, _) = BarSlot(p);
+        var folder = into >= 0 ? into : 0;
+        if (Store.IsBookmarked(url)) Store.MoveBookmark(url, folder);
+        else Store.AddBookmark(url, title.Length > 0 ? title : (Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host : url), null, folder);
+        if (into < 0)
+        {
+            var entries = Store.Entries(0);
+            var me = entries.FirstOrDefault(x => x is Bookmark b && b.Url == url);
+            if (me != null) { var old = entries.IndexOf(me); entries.Remove(me); if (old < idx) idx--; entries.Insert(Math.Clamp(idx, 0, entries.Count), me); Store.Reorder(0, entries); }
+        }
+        SettingsChanged();
+        Toast(L.T("Pievienots grāmatzīmēm"));
+    }
+
+    /// <summary>Cilne nomesta uz grāmatzīmju joslas (punkts ekrānā) – grāmatzīme</summary>
+    internal bool DropTabOnBar(BrowserTab t, Point screen)
+    {
+        if (!BookmarksBarBox.IsVisible || t.Secret || IsBlank(t.Url) || !t.Url.StartsWith("http")) return false;
+        var p = BookmarksBarBox.PointFromScreen(screen);
+        if (p.X < 0 || p.Y < 0 || p.X > BookmarksBarBox.ActualWidth || p.Y > BookmarksBarBox.ActualHeight) return false;
+        AddBarBookmark(t.Url, t.Title, BookmarksBarBox.TranslatePoint(p, BookmarksBar));
+        return true;
     }
 
     // ---------- » pārpilde un pārvilkšana ----------
@@ -225,6 +363,17 @@ public partial class MainWindow
     {
         mi.Icon = BookmarkIcon(b, 18);
         mi.ToolTip = b.Url;
+        // labais klikšķis – grāmatzīmes darbības (MenuItem citādi to uztver kā klikšķi un atver lapu)
+        mi.PreviewMouseRightButtonDown += (_, ev) => ev.Handled = true;
+        mi.PreviewMouseRightButtonUp += (_, ev) =>
+        {
+            ev.Handled = true;
+            for (DependencyObject? p = mi; p != null; p = p is FrameworkElement fe ? fe.Parent ?? VisualTreeHelper.GetParent(p) : VisualTreeHelper.GetParent(p))
+                if (p is ContextMenu cm) { cm.IsOpen = false; break; }
+            var m = new ContextMenu { Placement = PlacementMode.MousePoint };
+            BookmarkActions(m, b);
+            m.IsOpen = true;
+        };
         mi.PreviewMouseUp += (_, ev) =>
         {
             if (ev.ChangedButton != MouseButton.Middle) return;
@@ -233,6 +382,24 @@ public partial class MainWindow
             for (DependencyObject? p = mi; p != null; p = p is FrameworkElement fe ? fe.Parent ?? VisualTreeHelper.GetParent(p) : VisualTreeHelper.GetParent(p))
                 if (p is ContextMenu cm) { cm.IsOpen = false; break; }
         };
+    }
+
+    /// <summary>Grāmatzīmes darbības (joslā un izvēlnēs – labais klikšķis)</summary>
+    void BookmarkActions(ItemsControl m, Bookmark bm)
+    {
+        MI(m, L.T("Atvērt jaunā cilnē"), "", () => OpenTab(bm.Url));
+        if (!SecretMode) MI(m, L.T("Atvērt inkognito cilnē"), "", () => OpenTab(bm.Url, incognito: true));
+        BookmarkIconItems(m, this, bm);
+        MI(m, L.T("Pārdēvēt"), "", () => { var n = Prompt(L.T("Nosaukums"), bm.Title, L.T("Atstāj tukšu – joslā būs tikai ikona, sākotnējais nosaukums saglabāsies")); if (n != null) { Store.RenameBookmark(bm.Url, n); SettingsChanged(); } });
+        MI(m, L.T("Mainīt adresi…"), "\uE70F", () =>
+        {
+            var u = Prompt(L.T("Adrese"), bm.Url, "")?.Trim();
+            if (string.IsNullOrEmpty(u) || u == bm.Url) return;
+            if (!u.Contains("://")) u = "https://" + u;
+            if (!Uri.TryCreate(u, UriKind.Absolute, out _) || Store.IsBookmarked(u)) { Toast(L.T("Šāda grāmatzīme jau ir vai adrese nav derīga")); return; }
+            Store.SetBookmarkUrl(bm.Url, u); SettingsChanged();
+        });
+        MI(m, L.T("Dzēst"), "", () => { Store.DeleteBookmark(bm.Url); SettingsChanged(); });
     }
 
     /// <summary>Grāmatzīmes ikona: sava (SVG), vietnes ikona vai, ja tādas nav, globuss</summary>

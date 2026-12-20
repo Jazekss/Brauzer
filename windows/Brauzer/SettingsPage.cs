@@ -979,7 +979,7 @@ public partial class SettingsPage : Grid, IDisposable
                 r.DragOver += (_, e) => { e.Effects = DragDropEffects.Move; e.Handled = true; };
                 r.Drop += (_, e) => { DropInto(e.Data.GetData(typeof(object)) ?? e.Data.GetData(e.Data.GetFormats()[0]), id); Reload(); };
                 if (id != 0)
-                    r.MouseRightButtonUp += (_, e) => { e.Handled = true; FolderMenu(Store.AllFolders().First(f => f.Id == id), Reload).IsOpen = true; };
+                    r.MouseRightButtonUp += (_, e) => { e.Handled = true; FolderMenu(win, Store.AllFolders().First(f => f.Id == id), Reload, this).IsOpen = true; };
                 tree.Children.Add(r);
                 foreach (var f in Store.Folders(id)) AddFolder(f.Id, f.Label, f.Glyph, f.Color, depth + 1);
             }
@@ -1117,7 +1117,7 @@ public partial class SettingsPage : Grid, IDisposable
         row.MouseEnter += (_, _) => { if (!selected) row.SetResourceReference(Border.BackgroundProperty, "Hover"); more.Opacity = 1; };
         row.MouseLeave += (_, _) => { Idle(); more.Opacity = 0; };
 
-        ContextMenu Menu() => e is BmFolder fo ? FolderMenu(fo, reload) : BookmarkMenu((Bookmark)e, reload);
+        ContextMenu Menu() => e is BmFolder fo ? FolderMenu(win, fo, reload, this) : BookmarkMenu((Bookmark)e, reload);
         more.Click += (_, _) => { var m = Menu(); m.PlacementTarget = more; m.Placement = PlacementMode.Bottom; m.IsOpen = true; };
         row.MouseRightButtonUp += (_, ev) => { ev.Handled = true; Menu().IsOpen = true; };
         row.MouseUp += (_, ev) => { if (ev.ChangedButton == MouseButton.Middle && e is Bookmark mb) { ev.Handled = true; win.OpenTab(mb.Url, activate: false); } };
@@ -1224,7 +1224,8 @@ public partial class SettingsPage : Grid, IDisposable
         return m;
     }
 
-    ContextMenu FolderMenu(BmFolder f, Action reload)
+    /// <summary>Mapes izvēlne (iestatījumu lapā un grāmatzīmju joslā)</summary>
+    internal static ContextMenu FolderMenu(MainWindow win, BmFolder f, Action reload, SettingsPage? page = null)
     {
         var m = new ContextMenu();
         MainWindow.MI(m, L.T("Atvērt visas cilnēs"), "", () => { foreach (var b in Store.BookmarksIn(f.Id)) win.OpenTab(b.Url, activate: false); });
@@ -1269,17 +1270,17 @@ public partial class SettingsPage : Grid, IDisposable
         MainWindow.MI(m, L.T("Dzēst mapi (saturs paliek)"), "", () =>
         {
             Store.DeleteFolder(f.Id);
-            if (bmFolder == f.Id) bmFolder = f.Parent;
+            if (page != null && page.bmFolder == f.Id) page.bmFolder = f.Parent;
             reload(); MainWindow.SettingsChanged();
         });
         // sarkanā – mape ar visu saturu (ar apstiprinājumu)
         var all = MainWindow.MI(m, L.T("Dzēst mapi ar visu saturu"), "\uE74D", () =>
         {
             var n = Store.CountInTree(f.Id);
-            if (n > 0 && MessageBox.Show(Window.GetWindow(this), L.T("Dzēst mapi «{0}» un visas tajā esošās grāmatzīmes ({1})? To nevar atsaukt.", f.Label, n), "Brauzer",
+            if (n > 0 && MessageBox.Show(win, L.T("Dzēst mapi «{0}» un visas tajā esošās grāmatzīmes ({1})? To nevar atsaukt.", f.Label, n), "Brauzer",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
             Store.DeleteFolderAll(f.Id);
-            if (Store.GetFolder(bmFolder) == null) bmFolder = f.Parent;
+            if (page != null && Store.GetFolder(page.bmFolder) == null) page.bmFolder = f.Parent;
             reload(); MainWindow.SettingsChanged();
         });
         all.SetResourceReference(Control.ForegroundProperty, "Danger");

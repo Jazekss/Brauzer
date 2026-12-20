@@ -811,5 +811,8 @@
   "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Pages visited in the last 30 days are visible on all devices; the history page can filter by device. Secret mode and incognito history is never sent.",
   "Paroles inkognito režīmā": "Passwords in incognito",
   "Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā.": "Offers saved passwords in incognito windows but never saves new ones.",
-  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Offers to save a password after you sign in and fills it in next time. Passwords are stored encrypted with Windows DPAPI – only your Windows user can decrypt them. In incognito it only fills in and never saves new ones."
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Offers to save a password after you sign in and fills it in next time. Passwords are stored encrypted with Windows DPAPI – only your Windows user can decrypt them. In incognito it only fills in and never saves new ones.",
+  "Mainīt adresi…": "Change address…",
+  "Šāda grāmatzīme jau ir vai adrese nav derīga": "Such a bookmark already exists or the address is not valid",
+  "Pievienots grāmatzīmēm": "Added to bookmarks"
 }
