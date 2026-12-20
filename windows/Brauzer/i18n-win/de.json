@@ -670,7 +670,6 @@
   "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.": "Blendet Abo-, Werbe- und «Deaktiviere deinen Blocker»-Fenster aus, die den Großteil der Seite verdecken. Videos und Altersabfragen bleiben unberührt.",
   "Paroļu pārvaldnieks": "Passwortmanager",
   "Saglabā un aizpilda paroles": "Speichert und füllt Passwörter aus",
-  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.": "Bietet nach der Anmeldung an, das Passwort zu speichern, und füllt es beim nächsten Mal aus. Passwörter werden mit Windows DPAPI verschlüsselt gespeichert – nur dein Windows-Benutzer kann sie entschlüsseln. Funktioniert nicht im Inkognito-Modus.",
   "Atrod lapā audio un video failus": "Findet Audio- und Videodateien auf der Seite",
   "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.": "Findet Audio- und Videodateien auf der Seite (auch HLS-Streams) und zeigt sie in der Adressleiste zum Herunterladen an. Videos von YouTube und ähnlichen Seiten werden in einem Download-Dienst geöffnet. DRM-geschützte Inhalte (Netflix, Spotify) werden nicht heruntergeladen.",
   "15 sekundes pēc palaišanas un ik 12 stundas (GitHub)": "15 Sekunden nach dem Start und alle 12 Stunden (GitHub)",
@@ -809,5 +808,8 @@
   "cita ierīce": "anderes Gerät",
   "Visas ierīces": "Alle Geräte",
   "Šī ierīce": "Dieses Gerät",
-  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Besuchte Seiten der letzten 30 Tage sind auf allen Geräten sichtbar; im Verlauf kann nach Gerät gefiltert werden. Verlauf aus Geheimmodus und Inkognito wird nie gesendet."
+  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Besuchte Seiten der letzten 30 Tage sind auf allen Geräten sichtbar; im Verlauf kann nach Gerät gefiltert werden. Verlauf aus Geheimmodus und Inkognito wird nie gesendet.",
+  "Paroles inkognito režīmā": "Passwörter im Inkognito-Modus",
+  "Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā.": "Bietet in Inkognito-Fenstern gespeicherte Passwörter an, speichert aber keine neuen.",
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Bietet nach der Anmeldung an, das Passwort zu speichern, und füllt es beim nächsten Mal aus. Passwörter werden mit Windows DPAPI verschlüsselt gespeichert – nur dein Windows-Benutzer kann sie entschlüsseln. Im Inkognito-Modus füllt er nur aus und speichert keine neuen."
 }

@@ -670,7 +670,6 @@
   "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.": "Peidab tellimuse-, reklaami- ja «lülita blokeerija välja» aknad, mis katavad suurema osa lehest. Videoid ja vanusekinnitusi ei puudutata.",
   "Paroļu pārvaldnieks": "Paroolihaldur",
   "Saglabā un aizpilda paroles": "Salvestab ja täidab paroole",
-  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.": "Pakub pärast sisselogimist parooli salvestada ja täidab selle järgmisel korral. Paroolid salvestatakse Windows DPAPI-ga krüpteeritult – neid saab dekrüpteerida ainult sinu Windowsi kasutaja. Inkognito režiimis ei tööta.",
   "Atrod lapā audio un video failus": "Leiab lehelt heli- ja videofailid",
   "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.": "Leiab lehelt heli- ja videofailid (ka HLS-vood) ning näitab neid aadressiribal, et saaksid need alla laadida. YouTube'i ja sarnaste saitide videod avatakse allalaadimisteenuses. DRM-kaitsega sisu (Netflix, Spotify) alla ei laadita.",
   "15 sekundes pēc palaišanas un ik 12 stundas (GitHub)": "15 sekundit pärast käivitamist ja iga 12 tunni järel (GitHub)",
@@ -809,5 +808,8 @@
   "cita ierīce": "muu seade",
   "Visas ierīces": "Kõik seadmed",
   "Šī ierīce": "See seade",
-  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Viimase 30 päeva külastatud lehed on nähtavad kõigis seadmetes; ajaloolehel saab filtreerida seadme järgi. Salarežiimi ja inkognito ajalugu ei saadeta kunagi."
+  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Viimase 30 päeva külastatud lehed on nähtavad kõigis seadmetes; ajaloolehel saab filtreerida seadme järgi. Salarežiimi ja inkognito ajalugu ei saadeta kunagi.",
+  "Paroles inkognito režīmā": "Paroolid inkognito režiimis",
+  "Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā.": "Pakub inkognito akendes salvestatud paroole, kuid uusi ei salvesta.",
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Pakub pärast sisselogimist parooli salvestada ja täidab selle järgmisel korral. Paroolid salvestatakse Windows DPAPI-ga krüpteeritult – neid saab dekrüpteerida ainult sinu Windowsi kasutaja. Inkognito režiimis ainult täidab, uusi ei salvesta."
 }

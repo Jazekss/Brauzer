@@ -670,7 +670,6 @@
   "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.": "Приховує вікна підписки, реклами й «вимкніть блокувальник», що закривають більшу частину сторінки. Відео й підтвердження віку не чіпає.",
   "Paroļu pārvaldnieks": "Менеджер паролів",
   "Saglabā un aizpilda paroles": "Зберігає й заповнює паролі",
-  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.": "Пропонує зберегти пароль після входу й наступного разу заповнює його. Паролі зберігаються зашифрованими за допомогою Windows DPAPI – розшифрувати їх може лише ваш користувач Windows. У режимі інкогніто не працює.",
   "Atrod lapā audio un video failus": "Знаходить на сторінці аудіо- й відеофайли",
   "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.": "Знаходить на сторінці аудіо- й відеофайли (зокрема HLS-потоки) і показує їх в адресному рядку, щоб їх можна було завантажити. Відео з YouTube і схожих сайтів відкриваються в сервісі завантаження. Захищений DRM вміст (Netflix, Spotify) не завантажується.",
   "15 sekundes pēc palaišanas un ik 12 stundas (GitHub)": "Через 15 секунд після запуску й кожні 12 годин (GitHub)",
@@ -809,5 +808,8 @@
   "cita ierīce": "інший пристрій",
   "Visas ierīces": "Усі пристрої",
   "Šī ierīce": "Цей пристрій",
-  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Сторінки, відвідані за останні 30 днів, видно на всіх пристроях; в історії можна фільтрувати за пристроєм. Історія секретного режиму та інкогніто не надсилається."
+  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Сторінки, відвідані за останні 30 днів, видно на всіх пристроях; в історії можна фільтрувати за пристроєм. Історія секретного режиму та інкогніто не надсилається.",
+  "Paroles inkognito režīmā": "Паролі в режимі інкогніто",
+  "Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā.": "У вікнах інкогніто пропонує збережені паролі, але нові не зберігає.",
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Пропонує зберегти пароль після входу й наступного разу заповнює його. Паролі зберігаються зашифрованими за допомогою Windows DPAPI – розшифрувати їх може лише ваш користувач Windows. У режимі інкогніто лише заповнює, нові не зберігає."
 }

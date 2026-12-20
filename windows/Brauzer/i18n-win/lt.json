@@ -670,7 +670,6 @@
   "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.": "Paslepia prenumeratos, reklamų ir «išjunk blokatorių» langus, dengiančius didžiąją puslapio dalį. Vaizdo įrašų ir amžiaus patvirtinimų neliečia.",
   "Paroļu pārvaldnieks": "Slaptažodžių tvarkyklė",
   "Saglabā un aizpilda paroles": "Įrašo ir užpildo slaptažodžius",
-  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.": "Po prisijungimo pasiūlo įrašyti slaptažodį ir kitą kartą jį užpildo. Slaptažodžiai saugomi užšifruoti su Windows DPAPI – iššifruoti juos gali tik tavo Windows naudotojas. Inkognito režimu neveikia.",
   "Atrod lapā audio un video failus": "Randa puslapyje garso ir vaizdo failus",
   "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.": "Randa puslapyje garso ir vaizdo failus (taip pat HLS srautus) ir rodo juos adreso juostoje, kad galėtum atsisiųsti. YouTube ir panašių svetainių vaizdo įrašai atidaromi atsisiuntimo paslaugoje. DRM apsaugotas turinys (Netflix, Spotify) neatsisiunčiamas.",
   "15 sekundes pēc palaišanas un ik 12 stundas (GitHub)": "Praėjus 15 sekundžių po paleidimo ir kas 12 valandų (GitHub)",
@@ -809,5 +808,8 @@
   "cita ierīce": "kitas įrenginys",
   "Visas ierīces": "Visi įrenginiai",
   "Šī ierīce": "Šis įrenginys",
-  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Per pastarąsias 30 dienų aplankyti puslapiai matomi visuose įrenginiuose; istorijos puslapyje galima filtruoti pagal įrenginį. Slaptojo režimo ir inkognito istorija niekada nesiunčiama."
+  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Per pastarąsias 30 dienų aplankyti puslapiai matomi visuose įrenginiuose; istorijos puslapyje galima filtruoti pagal įrenginį. Slaptojo režimo ir inkognito istorija niekada nesiunčiama.",
+  "Paroles inkognito režīmā": "Slaptažodžiai inkognito režimu",
+  "Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā.": "Inkognito languose siūlo išsaugotus slaptažodžius, bet naujų neišsaugo.",
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Po prisijungimo pasiūlo įrašyti slaptažodį ir kitą kartą jį užpildo. Slaptažodžiai saugomi užšifruoti su Windows DPAPI – iššifruoti juos gali tik tavo Windows naudotojas. Inkognito režimu tik užpildo, naujų neišsaugo."
 }

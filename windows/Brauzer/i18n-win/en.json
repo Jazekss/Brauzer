@@ -670,7 +670,6 @@
   "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.": "Hides subscription, ad and «turn off your blocker» overlays that cover most of the page. Videos and age confirmations are left alone.",
   "Paroļu pārvaldnieks": "Password manager",
   "Saglabā un aizpilda paroles": "Saves and fills in passwords",
-  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.": "Offers to save a password after you sign in and fills it in next time. Passwords are stored encrypted with Windows DPAPI – only your Windows user can decrypt them. Does not work in incognito mode.",
   "Atrod lapā audio un video failus": "Finds audio and video files on the page",
   "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.": "Finds audio and video files on the page (HLS streams too) and shows them in the address bar so you can download them. Videos from YouTube and similar sites open in a download service. DRM-protected content (Netflix, Spotify) is not downloaded.",
   "15 sekundes pēc palaišanas un ik 12 stundas (GitHub)": "15 seconds after start and every 12 hours (GitHub)",
@@ -809,5 +808,8 @@
   "cita ierīce": "another device",
   "Visas ierīces": "All devices",
   "Šī ierīce": "This device",
-  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Pages visited in the last 30 days are visible on all devices; the history page can filter by device. Secret mode and incognito history is never sent."
+  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Pages visited in the last 30 days are visible on all devices; the history page can filter by device. Secret mode and incognito history is never sent.",
+  "Paroles inkognito režīmā": "Passwords in incognito",
+  "Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā.": "Offers saved passwords in incognito windows but never saves new ones.",
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Offers to save a password after you sign in and fills it in next time. Passwords are stored encrypted with Windows DPAPI – only your Windows user can decrypt them. In incognito it only fills in and never saves new ones."
 }

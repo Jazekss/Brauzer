@@ -91,8 +91,8 @@ public class Settings
     public List<string> VideoBad { get; set; } = new() { "cobalt|youtube.com" };
 
     public ExtPref Ext(string id) => Exts.TryGetValue(id, out var e) ? e : Exts[id] = new ExtPref();
-    /// <summary>Vai paplašinājums ieslēgts režīmā (katram režīmam savs slēdzis; paroles inkognito režīmā nedarbojas nekad)</summary>
-    public bool ExtOn(string id, bool incognito) { var e = Ext(id); return incognito ? e.Incognito && id != "passwords" : e.Normal; }
+    /// <summary>Vai paplašinājums ieslēgts režīmā (katram režīmam savs slēdzis; paroles inkognito režīmā tikai aizpilda, nesaglabā)</summary>
+    public bool ExtOn(string id, bool incognito) { var e = Ext(id); return incognito ? e.Incognito : e.Normal; }
 
     public string Downloads => Directory.Exists(DownloadDir) ? DownloadDir : KnownDownloads();
     static string KnownDownloads()

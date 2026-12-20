@@ -417,6 +417,8 @@ public partial class SettingsPage : Grid, IDisposable
         var pw = Sec("passwords", L.T("Paroles"), "");
         Add(pw, L.T("Piedāvāt saglabāt paroles"), L.T("Pēc pieteikšanās jautā, vai saglabāt paroli. Paroles šifrē Windows (DPAPI)."),
             UI.Switch(S.SavePasswords, v => { S.SavePasswords = v; S.Save(); }));
+        Add(pw, L.T("Paroles inkognito režīmā"), L.T("Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā."),
+            UI.Switch(S.Ext("passwords").Incognito, v => { S.Ext("passwords").Incognito = v; S.Save(); foreach (var w in App.Windows) foreach (var x in w.Tabs) _ = w.UpdateOffScriptAsync(x); }));
         int count = 0; try { count = Store.AllPasswords().Count; } catch { }
         Add(pw, L.T("Saglabātās paroles"), L.T("Saglabātas: {0}", count), UI.Button(L.T("Atvērt"), () => Show("passwords")));
         Add(pw, L.T("Importēt paroles no CSV"), L.T("Opera, Edge un Brave paroles var importēt tieši (Importēt no citiem pārlūkiem). Chrome un Firefox – vispirms tur eksportē paroles CSV failā."),

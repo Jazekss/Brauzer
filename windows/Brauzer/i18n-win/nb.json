@@ -670,7 +670,6 @@
   "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.": "Skjuler abonnements-, reklame- og «slå av blokkereren»-vinduer som dekker det meste av siden. Videoer og alderbekreftelser røres ikke.",
   "Paroļu pārvaldnieks": "Passordbehandler",
   "Saglabā un aizpilda paroles": "Lagrer og fyller ut passord",
-  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā nedarbojas.": "Tilbyr å lagre passordet etter innlogging og fyller det ut neste gang. Passord lagres kryptert med Windows DPAPI – bare Windows-brukeren din kan dekryptere dem. Fungerer ikke i inkognitomodus.",
   "Atrod lapā audio un video failus": "Finner lyd- og videofiler på siden",
   "Atrod lapā audio un video failus (arī HLS straumes) un rāda tos adreses joslā, lai varētu lejupielādēt. YouTube un līdzīgu vietņu video atver lejupielādes servisā. DRM aizsargātu saturu (Netflix, Spotify) nelejupielādē.": "Finner lyd- og videofiler på siden (også HLS-strømmer) og viser dem i adressefeltet så du kan laste dem ned. Videoer fra YouTube og lignende nettsteder åpnes i en nedlastingstjeneste. DRM-beskyttet innhold (Netflix, Spotify) lastes ikke ned.",
   "15 sekundes pēc palaišanas un ik 12 stundas (GitHub)": "15 sekunder etter oppstart og hver 12. time (GitHub)",
@@ -809,5 +808,8 @@
   "cita ierīce": "annen enhet",
   "Visas ierīces": "Alle enheter",
   "Šī ierīce": "Denne enheten",
-  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Sider besøkt de siste 30 dagene vises på alle enheter; i loggen kan du filtrere etter enhet. Logg fra hemmelig modus og inkognito sendes aldri."
+  "Pēdējo 30 dienu apmeklētās lapas redzamas visās ierīcēs; vēstures lapā var atlasīt pēc ierīces. Slepenā režīma un inkognito vēsture netiek sūtīta.": "Sider besøkt de siste 30 dagene vises på alle enheter; i loggen kan du filtrere etter enhet. Logg fra hemmelig modus og inkognito sendes aldri.",
+  "Paroles inkognito režīmā": "Passord i inkognito",
+  "Inkognito logā piedāvā saglabātās paroles, bet jaunas nesaglabā.": "Tilbyr lagrede passord i inkognitovinduer, men lagrer aldri nye.",
+  "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Tilbyr å lagre passordet etter innlogging og fyller det ut neste gang. Passord lagres kryptert med Windows DPAPI – bare Windows-brukeren din kan dekryptere dem. I inkognito fyller den bare ut og lagrer aldri nye."
 }

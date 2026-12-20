@@ -55,7 +55,7 @@ public partial class MainWindow
         await UpdateHideScriptAsync(t);
         await Add(CookieScript, "cookies");
         await Add(OverlayScript, "popups");
-        if (!t.Incognito) await Add(PasswordScript, "passwords"); // slepenajā režīmā – sava paroļu glabātuve
+        await Add(PasswordScript, "passwords"); // slepenajā režīmā – sava paroļu glabātuve; inkognito – tikai aizpilda (ja ieslēgts)
         await Add(MediaScript, "media");
         await cw.AddScriptToExecuteOnDocumentCreatedAsync(ExtStore.Script);
         await cw.AddScriptToExecuteOnDocumentCreatedAsync(ChromeStore.Script(L.T("Pievienot Brauzer")));
@@ -309,7 +309,8 @@ public partial class MainWindow
 
     void OnPasswordMessage(BrowserTab t, string source, string data)
     {
-        if (t.Incognito || !Uri.TryCreate(source, UriKind.Absolute, out var origin)) return;
+        // inkognito: paroles nesaglabā, bet pēc izvēles piedāvā parastā režīma saglabātās
+        if (t.Incognito && !S.ExtOn("passwords", true) || !Uri.TryCreate(source, UriKind.Absolute, out var origin)) return;
         var sec = t.Secret;
         if (origin.Scheme != "https" && origin.Host != "localhost") return;
         var host = origin.Host;
@@ -318,7 +319,7 @@ public partial class MainWindow
         switch (o.GetProperty("t").GetString())
         {
             case "save":
-                if (!S.SavePasswords) return;
+                if (!S.SavePasswords || t.Incognito) return;
                 var user = (o.TryGetProperty("u", out var u) ? u.GetString() ?? "" : "");
                 var pass = (o.TryGetProperty("p", out var p) ? p.GetString() ?? "" : "");
                 if (user.Length > 200) user = user[..200];
@@ -328,32 +329,54 @@ public partial class MainWindow
                 ShowSavePrompt(host, user, pass, sec);
                 break;
             case "need":
+                // precīza adrese ar vienu kontu – aizpilda uzreiz, kā līdz šim; izvēlni rāda tikai pie lauka (focus)
                 var creds = Store.PasswordsFor(host, sec);
-                // tās pašas vietnes citas adreses (piem. saglabāts telefonā m.… vai importēts ar www.) – tikai izvēlnē, ar adresi
-                var related = Store.RelatedPasswords(host, sec).Where(r => !creds.Any(c => c.User == r.User && c.Pass == r.Pass))
-                    .GroupBy(r => r.User + "\n" + r.Pass).Select(g => g.First()).ToList();
-                if (creds.Count == 1) FillPassword(t, creds[0]); // precīza adrese – kā līdz šim
-                else if (creds.Count + related.Count > 0)
-                {
-                    var m = new ContextMenu { PlacementTarget = AddressBox, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-                    var head = new MenuItem { Header = L.T("Pieteikties vietnē {0}", host), IsEnabled = false };
-                    m.Items.Add(head);
-                    foreach (var c in creds)
-                    {
-                        var mi = new MenuItem { Header = c.User.Length > 0 ? c.User : L.T("(bez lietotājvārda)"), Tag = "" };
-                        mi.Click += (_, _) => FillPassword(t, c);
-                        m.Items.Add(mi);
-                    }
-                    foreach (var c in related)
-                    {
-                        var mi = new MenuItem { Header = (c.User.Length > 0 ? c.User : L.T("(bez lietotājvārda)")) + "  ·  " + c.Host, Tag = "" };
-                        mi.Click += (_, _) => FillPassword(t, c);
-                        m.Items.Add(mi);
-                    }
-                    m.IsOpen = true;
-                }
+                if (creds.Count == 1) FillPassword(t, creds[0]);
+                break;
+            case "focus":
+                ShowLoginMenu(t, host, sec, new Rect(Num(o, "x"), Num(o, "y"), Num(o, "w"), Num(o, "h")));
                 break;
         }
+    }
+
+    static double Num(JsonElement o, string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
+
+    ContextMenu? loginMenu;
+
+    /// <summary>Saglabātie konti zem lapas lauka, uz kura uzklikšķināja (rect – lapas CSS pikseļos)</summary>
+    void ShowLoginMenu(BrowserTab t, string host, bool sec, Rect field)
+    {
+        if (loginMenu?.IsOpen == true || t != Current) return;
+        var creds = Store.PasswordsFor(host, sec);
+        // tās pašas vietnes citas adreses (piem. saglabāts telefonā m.… vai importēts ar www.) – ar adresi
+        var related = Store.RelatedPasswords(host, sec).Where(r => !creds.Any(c => c.User == r.User && c.Pass == r.Pass))
+            .GroupBy(r => r.User + "\n" + r.Pass).Select(g => g.First()).ToList();
+        if (creds.Count + related.Count == 0) return;
+        var z = t.Web.ZoomFactor;
+        var m = new ContextMenu { PlacementTarget = t.Web, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
+            PlacementRectangle = new Rect(field.X * z, field.Y * z, Math.Max(1, field.Width * z), Math.Max(1, field.Height * z)) };
+        m.Items.Add(new MenuItem { Header = L.T("Pieteikties vietnē {0}", host), IsEnabled = false });
+        foreach (var c in creds)
+        {
+            var mi = new MenuItem { Header = c.User.Length > 0 ? c.User : L.T("(bez lietotājvārda)"), Tag = "" };
+            mi.Click += (_, _) => FillPassword(t, c);
+            m.Items.Add(mi);
+        }
+        foreach (var c in related)
+        {
+            var mi = new MenuItem { Header = (c.User.Length > 0 ? c.User : L.T("(bez lietotājvārda)")) + "  ·  " + c.Host, Tag = "" };
+            mi.Click += (_, _) => FillPassword(t, c);
+            m.Items.Add(mi);
+        }
+        // sāk rakstīt pats – izvēlne pazūd, fokuss atpakaļ laukā
+        m.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key is Key.Up or Key.Down or Key.Enter or Key.Escape or Key.Tab) { if (e.Key is Key.Escape or Key.Tab) { m.IsOpen = false; t.Web.Focus(); e.Handled = true; } return; }
+            m.IsOpen = false; t.Web.Focus();
+        };
+        m.Closed += (_, _) => { if (loginMenu == m) loginMenu = null; };
+        loginMenu = m;
+        m.IsOpen = true;
     }
 
     void FillPassword(BrowserTab t, Credential c) =>

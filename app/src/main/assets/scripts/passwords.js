@@ -31,6 +31,12 @@ if(uf&&u&&(!uf.value||uf.value===u)){set(uf,u);filled.push([uf,u,false])}
 var bad=pf.value&&(pf.value===location.hostname||pf.value===location.host); // sistēmas aizpilde ielikusi adresi
 if(!pf.value||pf.value===p||bad){set(pf,p);filled.push([pf,p,true])}
 [300,1000,2500,5000].forEach(function(ms){setTimeout(poke,ms)})};
+// Pieteikšanās izvēlni (Windows) rāda tikai, kad lietotājs uzklikšķina / ar Tab nonāk tukšā lietotāja vai paroles laukā
+function isLogin(e){if(!e||e.tagName!=='INPUT')return false;var t=(e.getAttribute('type')||'text').toLowerCase();if(t==='password'||e.hasAttribute('data-bz-pw'))return true;if(t!=='text'&&t!=='email'&&t!=='tel')return false;var ac=(e.getAttribute('autocomplete')||'').toLowerCase();if(/username|email/.test(ac)||t==='email')return true;var ps=pwFields();for(var i=0;i<ps.length;i++)if(userFor(ps[i])===e)return true;return false}
+var tabbed=false;function focusAsk(e){if(!e||e.value||!isLogin(e)||!pwFields().length)return;var r=e.getBoundingClientRect();BzPw.postMessage(JSON.stringify({t:'focus',x:r.left,y:r.top,w:r.width,h:r.height}))}
+document.addEventListener('pointerdown',function(e){if(e.isTrusted&&e.button===0)focusAsk(e.target)},true);
+document.addEventListener('keydown',function(e){if(e.key==='Tab')tabbed=true},true);
+document.addEventListener('focusin',function(e){if(tabbed){tabbed=false;focusAsk(e.target)}},true);
 var asked=false,mo=null;function check(){if(!asked&&document.querySelector('input[type=password]')){asked=true;if(mo)mo.disconnect();BzPw.postMessage(JSON.stringify({t:'need'}))}}
 function go(){check();if(!asked){mo=new MutationObserver(check);mo.observe(document.documentElement||document,{childList:true,subtree:true})}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go();

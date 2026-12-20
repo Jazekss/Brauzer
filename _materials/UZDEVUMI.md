@@ -59,12 +59,12 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
 
 ## Jaunie (2026-12-20, no tēta / lietotāja)
 
-13. **Chrome Web Store joprojām «nevarēja lejupielādēt»** (Windows) – lai var uzlikt jebkurus paplašinājumus. Izpētīt arī paplašinājumus telefonā (šobrīd tikai Opera to māk).
+13. **Chrome Web Store joprojām «nevarēja lejupielādēt»** (Windows) – lai var uzlikt jebkurus paplašinājumus. Izpētīt arī paplašinājumus telefonā (šobrīd tikai Opera to māk). 2026-12-20: ar Stylus (0.2.28) it kā pievienoja, bet ikona rāda «The extension isn't loaded yet» arī pēc 3 min.
 14. **Telefonā lasīšanas režīms** – tvnet.lv u.c. raksta «raksts nav atrasts».
-15. **Datorā: saglabātās pieslēgšanās** – izvēlni rādīt tikai, fokusējot lietotāja/e-pasta vai paroles lauku.
+15. ✅ **Datorā: saglabātās pieslēgšanās** (2026-12-20: izvēlne zem lauka pēc klikšķa/Tab, tikai tukšā laukā) – izvēlni rādīt tikai, fokusējot lietotāja/e-pasta vai paroles lauku.
 16. **Datorā: grāmatzīmes ievilkt grāmatzīmju joslā no jebkurienes** (adreses josla, saite lapā, cilne).
 17. **Datorā: grāmatzīmes, kas neietilpst joslā (» bultiņa)** – tur nevar labot; labais klikšķis atver lapu, nevis konteksta izvēlni.
 18. **Datorā: ikona grāmatzīmēm** – var uzlikt ikonu, mapes ikonai nedaudz jāatšķiras no saites ikonas.
-19. **Datorā: inkognito** – iestatījums, vai rādīt parastā režīma pieslēgšanās datus (bet nesaglabāt).
-20. **Datorā: privātuma politikas (sīkdatņu) noraidīšana/apstiprināšana** joprojām problēmas – noskaidrot, kurās vietnēs.
-21. **Datorā: Google konts (Gmail)** – automātiskai aizpildei prasa Windows PIN, pēc tam kļūda.
+19. ✅ **Datorā: inkognito** (2026-12-20: iestatījumos «Paroles inkognito režīmā», = paplašinājuma inkognito slēdzis, pēc noklusējuma ieslēgts) – iestatījums, vai rādīt parastā režīma pieslēgšanās datus (bet nesaglabāt).
+20. **Datorā: privātuma politikas (sīkdatņu) noraidīšana/apstiprināšana** joprojām problēmas – noskaidrot, kurās vietnēs. Novērots: 18+ lapas, soc. tīkli, Google lapas. Ideja: kā Brave – nevis noraidīt, bet apstiprināt/paslēpt logu (likums tāpat neļauj nekā nepieciešama noraidīšanai).
+21. **Datorā: Google konts (Gmail)** – automātiskai aizpildei prasa Windows PIN, pēc tam kļūda. Kļūda: Windows drošība «Pierakstoties ar jūsu ieejas atslēgu, radās problēma» (passkey/WebAuthn). Vēlamais: kā citos pārlūkos – passkey piedāvā automātiski, ievada Windows PIN un ielaiž.
