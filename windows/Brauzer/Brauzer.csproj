@@ -35,6 +35,7 @@
     <Content Include="..\..\app\src\main\assets\scripts\pweye.js" Link="scripts\pweye.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\scripts\sitefix.js" Link="scripts\sitefix.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\scripts\adskip.js" Link="scripts\adskip.js" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\app\src\main\assets\scripts\reader.js" Link="scripts\reader.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\scripts\surrogates\*.js" Link="scripts\surrogates\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\extensions\media\content.js" Link="scripts\media.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="scripts\*.js" CopyToOutputDirectory="PreserveNewest" />

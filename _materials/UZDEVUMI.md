@@ -60,7 +60,7 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
 ## Jaunie (2026-12-20, no tēta / lietotāja)
 
 13. **Chrome Web Store joprojām «nevarēja lejupielādēt»** (Windows) – lai var uzlikt jebkurus paplašinājumus. Izpētīt arī paplašinājumus telefonā (šobrīd tikai Opera to māk). 2026-12-20: ar Stylus (0.2.28) it kā pievienoja, bet ikona rāda «The extension isn't loaded yet» arī pēc 3 min.
-14. **Telefonā lasīšanas režīms** – tvnet.lv u.c. raksta «raksts nav atrasts».
+14. ✅ (2026-12-20, telefonā vēl jāpārbauda: kopīgs reader.js; neņem sīkdatņu logus, rezerve article/main, lapas bez <p>, valoda pēc teksta) **Telefonā lasīšanas režīms** – tvnet.lv u.c. raksta «raksts nav atrasts».
 15. ✅ **Datorā: saglabātās pieslēgšanās** (2026-12-20: izvēlne zem lauka pēc klikšķa/Tab, tikai tukšā laukā) – izvēlni rādīt tikai, fokusējot lietotāja/e-pasta vai paroles lauku.
 16. ✅ (2026-12-20: saites no lapām/citām programmām, .url faili, adreses joslas slēdzene, cilnes) **Datorā: grāmatzīmes ievilkt grāmatzīmju joslā no jebkurienes** (adreses josla, saite lapā, cilne).
 17. ✅ (2026-12-20: labais klikšķis visās grāmatzīmju izvēlnēs – atvērt, ikona, pārdēvēt, mainīt adresi, dzēst) **Datorā: grāmatzīmes, kas neietilpst joslā (» bultiņa)** – tur nevar labot; labais klikšķis atver lapu, nevis konteksta izvēlni.
