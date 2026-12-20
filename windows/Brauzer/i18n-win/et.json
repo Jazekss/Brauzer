@@ -814,5 +814,8 @@
   "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Pakub pärast sisselogimist parooli salvestada ja täidab selle järgmisel korral. Paroolid salvestatakse Windows DPAPI-ga krüpteeritult – neid saab dekrüpteerida ainult sinu Windowsi kasutaja. Inkognito režiimis ainult täidab, uusi ei salvesta.",
   "Mainīt adresi…": "Muuda aadressi…",
   "Šāda grāmatzīme jau ir vai adrese nav derīga": "Selline järjehoidja on juba olemas või aadress ei sobi",
-  "Pievienots grāmatzīmēm": "Lisatud järjehoidjatesse"
+  "Pievienots grāmatzīmēm": "Lisatud järjehoidjatesse",
+  "Atpakaļ uz rakstu": "Tagasi artiklisse",
+  "Google (tiešsaistē)": "Google (veebis)",
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windowsil pole selle keele häält – loeb Google'i veebihääl (tekst saadetakse Google'ile)."
 }

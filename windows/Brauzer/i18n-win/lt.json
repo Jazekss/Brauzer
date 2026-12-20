@@ -814,5 +814,8 @@
   "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Po prisijungimo pasiūlo įrašyti slaptažodį ir kitą kartą jį užpildo. Slaptažodžiai saugomi užšifruoti su Windows DPAPI – iššifruoti juos gali tik tavo Windows naudotojas. Inkognito režimu tik užpildo, naujų neišsaugo.",
   "Mainīt adresi…": "Keisti adresą…",
   "Šāda grāmatzīme jau ir vai adrese nav derīga": "Tokia žymelė jau yra arba adresas netinkamas",
-  "Pievienots grāmatzīmēm": "Pridėta prie žymelių"
+  "Pievienots grāmatzīmēm": "Pridėta prie žymelių",
+  "Atpakaļ uz rakstu": "Atgal į straipsnį",
+  "Google (tiešsaistē)": "Google (internete)",
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows neturi šios kalbos balso – skaito Google internetinis balsas (tekstas siunčiamas Google)."
 }

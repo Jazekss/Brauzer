@@ -25,7 +25,7 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
 
 4. ✅ **Uzstādot jāpiedāvā sinhronizēt (importēt) datus no cita pārlūka.** (Windows ceļvedis)
 6. ✅ **Windows uzdevumjoslā** (labais klikšķis uz ikonas, jump list) jābūt «Jauns inkognito logs», kā citiem pārlūkiem.
-7. **Lapas tulkošana** – iespējams, jāpievieno.
+7. **Lapas tulkošana** – lietotājs grib (2026-12-20): (a) iztulkot visu lapu; (b) tulkotāja panelis/paplašinājums: augšā ienākošais teksts (iezīmētais teksts ielīmējas pats), valodas izvēle, zemāk tulkojums. Abās versijās.
 
 ## Saskarne
 
@@ -66,5 +66,5 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
 17. ✅ (2026-12-20: labais klikšķis visās grāmatzīmju izvēlnēs – atvērt, ikona, pārdēvēt, mainīt adresi, dzēst) **Datorā: grāmatzīmes, kas neietilpst joslā (» bultiņa)** – tur nevar labot; labais klikšķis atver lapu, nevis konteksta izvēlni.
 18. ✅ (2026-12-20: mapei ar savu ikonu joslā bultiņa ⌄; mapes izvēlne joslā – ikona, krāsa, pārdēvēt, dzēst) **Datorā: ikona grāmatzīmēm** – var uzlikt ikonu, mapes ikonai nedaudz jāatšķiras no saites ikonas.
 19. ✅ **Datorā: inkognito** (2026-12-20: iestatījumos «Paroles inkognito režīmā», = paplašinājuma inkognito slēdzis, pēc noklusējuma ieslēgts) – iestatījums, vai rādīt parastā režīma pieslēgšanās datus (bet nesaglabāt).
-20. **Datorā: privātuma politikas (sīkdatņu) noraidīšana/apstiprināšana** joprojām problēmas – noskaidrot, kurās vietnēs. Novērots: 18+ lapas, soc. tīkli, Google lapas. Ideja: kā Brave – nevis noraidīt, bet apstiprināt/paslēpt logu (likums tāpat neļauj nekā nepieciešama noraidīšanai).
+20. (2026-12-20: lietotājam joprojām problēma, bet nav atjauninājis) **Datorā: privātuma politikas (sīkdatņu) noraidīšana/apstiprināšana** joprojām problēmas – noskaidrot, kurās vietnēs. Novērots: 18+ lapas, soc. tīkli, Google lapas. Ideja: kā Brave – nevis noraidīt, bet apstiprināt/paslēpt logu (likums tāpat neļauj nekā nepieciešama noraidīšanai).
 21. **Datorā: Google konts (Gmail)** – automātiskai aizpildei prasa Windows PIN, pēc tam kļūda. Kļūda: Windows drošība «Pierakstoties ar jūsu ieejas atslēgu, radās problēma» (passkey/WebAuthn). Vēlamais: kā citos pārlūkos – passkey piedāvā automātiski, ievada Windows PIN un ielaiž.

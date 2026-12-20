@@ -814,5 +814,8 @@
   "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Offers to save a password after you sign in and fills it in next time. Passwords are stored encrypted with Windows DPAPI – only your Windows user can decrypt them. In incognito it only fills in and never saves new ones.",
   "Mainīt adresi…": "Change address…",
   "Šāda grāmatzīme jau ir vai adrese nav derīga": "Such a bookmark already exists or the address is not valid",
-  "Pievienots grāmatzīmēm": "Added to bookmarks"
+  "Pievienots grāmatzīmēm": "Added to bookmarks",
+  "Atpakaļ uz rakstu": "Back to article",
+  "Google (tiešsaistē)": "Google (online)",
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows has no voice for this language – a Google online voice reads it (the text is sent to Google)."
 }

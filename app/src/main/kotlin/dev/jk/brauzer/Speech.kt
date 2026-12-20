@@ -142,6 +142,9 @@ object Speech {
 
     private fun localeOf(a: Article): Locale {
         val l = a.lang.substringBefore('-').lowercase()
+        // lapas norādītā valoda var būt nepareiza (piem. tvnet saka "en") – latviešu burti tekstā ir drošāka zīme
+        val text = a.paras.take(12).joinToString(" ")
+        if (text.isNotEmpty() && Regex("[āēīūķļņģ]", RegexOption.IGNORE_CASE).findAll(text).count() > text.length / 100) return Locale("lv", "LV")
         if (l.length == 2) return if (l == "lv") Locale("lv", "LV") else Locale(l)
         val sample = a.paras.take(6).joinToString(" ")
         return when {

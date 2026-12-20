@@ -814,5 +814,8 @@
   "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Bietet nach der Anmeldung an, das Passwort zu speichern, und füllt es beim nächsten Mal aus. Passwörter werden mit Windows DPAPI verschlüsselt gespeichert – nur dein Windows-Benutzer kann sie entschlüsseln. Im Inkognito-Modus füllt er nur aus und speichert keine neuen.",
   "Mainīt adresi…": "Adresse ändern…",
   "Šāda grāmatzīme jau ir vai adrese nav derīga": "Dieses Lesezeichen gibt es schon oder die Adresse ist ungültig",
-  "Pievienots grāmatzīmēm": "Zu Lesezeichen hinzugefügt"
+  "Pievienots grāmatzīmēm": "Zu Lesezeichen hinzugefügt",
+  "Atpakaļ uz rakstu": "Zurück zum Artikel",
+  "Google (tiešsaistē)": "Google (online)",
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows hat keine Stimme für diese Sprache – eine Google-Online-Stimme liest vor (der Text wird an Google gesendet)."
 }

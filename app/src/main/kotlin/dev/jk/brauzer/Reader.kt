@@ -77,12 +77,13 @@ fun BrowserActivity.openReader(a: Article, from: Tab?) {
     w.webViewClient = object : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
             val u = req.url.toString()
+            if (u.startsWith("brauzer-reader:")) { closeReader(); return true } // «Atpakaļ uz rakstu»
             if (u.startsWith("http")) { closeReader(); newTab(u, incog, focus = false) }
             return true
         }
     }
     readerWeb = w
-    w.loadDataWithBaseURL(a.url, readerHtml(a), "text/html", "utf-8", null)
+    w.loadDataWithBaseURL(a.url, readerHtml(a, from != null), "text/html", "utf-8", null)
     body.addView(w, FrameLayout.LayoutParams(-1, -1))
 
     // Apakšējā josla: A− A+  ·  ātrums  ·  ▶ Klausīties
@@ -200,7 +201,7 @@ fun readerDetached() {
     Speech.listener = null
 }
 
-private fun BrowserActivity.readerHtml(a: Article): String {
+private fun BrowserActivity.readerHtml(a: Article, fromPage: Boolean = true): String {
     val p = pal
     fun hex(c: Int) = String.format("#%06X", c and 0xFFFFFF)
     fun rgba(c: Int, a: Double) = "rgba(${(c shr 16) and 255},${(c shr 8) and 255},${c and 255},$a)"
@@ -218,8 +219,9 @@ blockquote{margin:12px 0;padding:2px 14px;border-left:3px solid ${hex(p.accent)}
 pre{white-space:pre-wrap;font-size:.85em}
 figcaption{font-size:.8em;color:${hex(p.dim)}}
 table{border-collapse:collapse;font-size:.85em}td,th{border:1px solid ${hex(p.divider)};padding:4px}
+.bk{display:inline-block;font:600 14px system-ui,sans-serif;color:${hex(p.text)};text-decoration:none;border:1px solid ${hex(p.divider)};border-radius:18px;padding:7px 14px;margin:0 0 14px}
 .bzhl{background:${rgba(p.accent, 0.16)};border-radius:4px;box-shadow:0 0 0 5px ${rgba(p.accent, 0.16)}}
-</style></head><body><h1 class="t" id="r-1">$ttl</h1><div class="m">${a.site.replace("<", "&lt;")} · ${tr("~{0} min lasīšana", words)}</div>${a.html}</body></html>"""
+</style></head><body><a class="bk" href="brauzer-reader://back">← ${if (fromPage) tr("Atpakaļ uz rakstu") else tr("Aizvērt")}</a><h1 class="t" id="r-1">$ttl</h1><div class="m">${a.site.replace("<", "&lt;")} · ${tr("~{0} min lasīšana", words)}</div>${a.html}</body></html>"""
 }
 
 // ======================================================================

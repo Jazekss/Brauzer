@@ -51,14 +51,14 @@ public partial class MainWindow
         if (!a.TryGetProperty("ok", out var ok) || !ok.GetBoolean()) { Toast(L.T("Šajā lapā raksts netika atrasts")); return; }
         string P(string k) => a.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
         var url = t.Url;
-        var html = BuildReaderHtml(P("title"), P("site"), P("by"), P("lang"), P("html"), a.GetProperty("words").GetInt32(), speak);
+        var html = BuildReaderHtml(P("title"), P("site"), P("by"), P("lang"), P("html"), a.GetProperty("words").GetInt32(), speak, url);
         t.ReaderUrl = url;
         t.Title = P("title");
         cw.NavigateToString(html);
         if (t == cur) { UpdateAddress(); UpdateNav(); }
     }
 
-    string BuildReaderHtml(string title, string site, string by, string lang, string body, int words, bool autoplay)
+    string BuildReaderHtml(string title, string site, string by, string lang, string body, int words, bool autoplay, string origUrl)
     {
         string E(string s) => WebUtility.HtmlEncode(s);
         var dark = Theme.IsDark;
@@ -80,7 +80,10 @@ box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:6px;align-items:center;pa
 #bar button,#bar select{background:transparent;color:var(--fg);border:0;border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
 #bar button:hover,#bar select:hover{background:rgba(128,128,128,.18)}#bar select{max-width:220px}#bar option{background:var(--bar);color:var(--fg)}
 #play{font-size:16px;min-width:44px;background:var(--acc)!important;color:#fff!important}#note{color:var(--dim);font-size:12px;max-width:260px}
+#back{position:fixed;left:18px;top:14px;background:var(--bar);color:var(--fg);border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:7px 14px;font:14px 'Segoe UI',sans-serif;cursor:pointer;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+#back:hover{border-color:var(--acc);color:var(--acc)}
 </style></head><body><main>");
+        sb.Append("<a id='back' href='").Append(E(origUrl)).Append("'>← ").Append(E(L.T("Atpakaļ uz rakstu"))).Append("</a>");
         sb.Append("<h1 id='rt'>").Append(E(title)).Append("</h1><div class='meta'>").Append(E(site));
         if (by.Length > 0) sb.Append(" · ").Append(E(by));
         sb.Append(" · ").Append(E(L.T("{0} min lasīšana", minutes))).Append("</div>");
@@ -95,6 +98,8 @@ box-shadow:0 6px 24px rgba(0,0,0,.25);display:flex;gap:6px;align-items:center;pa
         sb.Append("<button id='smaller' title='A−'>A−</button><button id='bigger' title='A+'>A+</button><span id='note'></span></div>");
         sb.Append("<script>(function(){var LANG='").Append(voiceLang).Append("',AUTO=").Append(autoplay ? "true" : "false")
           .Append(",NOVOICE=").Append(JsonSerializer.Serialize(L.T("Šai valodai Windows nav runas balss. Pievieno to: Iestatījumi → Laiks un valoda → Runa.")))
+          .Append(",GOOGLE=").Append(JsonSerializer.Serialize(L.T("Google (tiešsaistē)")))
+          .Append(",GNOTE=").Append(JsonSerializer.Serialize(L.T("Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).")))
           .Append(";");
         sb.Append(@"
 var S=speechSynthesis,ps=[],i=0,playing=false,size=20;
@@ -102,23 +107,37 @@ document.querySelectorAll('[id^=r]').forEach(function(e){if(/^r\d+$/.test(e.id))
 ps.sort(function(a,b){return +a.id.slice(1)-+b.id.slice(1)});ps.unshift(document.getElementById('rt'));
 var vs=document.getElementById('voice'),play=document.getElementById('play'),note=document.getElementById('note');
 function voices(){var all=S.getVoices(),own=all.filter(function(v){return v.lang.toLowerCase().indexOf(LANG)===0});
- var list=own.length?own:all;vs.innerHTML='';list.forEach(function(v,k){var o=document.createElement('option');o.value=v.name;o.textContent=v.name.replace(/^Microsoft /,'');vs.appendChild(o)});
- note.textContent=own.length?'':NOVOICE}
+ var list=own.length?own:all;vs.innerHTML='';
+ if(!own.length){var g=document.createElement('option');g.value='__g';g.textContent=GOOGLE;vs.appendChild(g)}
+ list.forEach(function(v,k){var o=document.createElement('option');o.value=v.name;o.textContent=v.name.replace(/^Microsoft /,'');vs.appendChild(o)});
+ note.textContent=own.length?'':GNOTE}
 voices();S.onvoiceschanged=voices;
 function mark(){ps.forEach(function(e){e.classList.remove('now')});if(ps[i]){ps[i].classList.add('now');ps[i].scrollIntoView({block:'center',behavior:'smooth'})}}
-function speak(){if(i>=ps.length){stop();return}mark();var u=new SpeechSynthesisUtterance(ps[i].textContent);
+var A=null,paused=false,gen=0;
+function cancel(){gen++;S.cancel();if(A){A.pause();A=null}paused=false}
+// Google tiešsaistes balss – teksts pa gabaliem līdz ~180 zīmēm
+function chunks(t){var out=[];t=t.replace(/\s+/g,' ').trim();while(t.length>180){var c=t.lastIndexOf('. ',180);if(c<60)c=t.lastIndexOf(', ',180);if(c<60)c=t.lastIndexOf(' ',180);if(c<1)c=180;out.push(t.slice(0,c+1));t=t.slice(c+1).trim()}if(t)out.push(t);return out}
+function gspeak(text,done){var my=gen,cs=chunks(text),k=0;function next(){if(my!==gen)return;if(k>=cs.length){A=null;done();return}
+ A=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='+encodeURIComponent(LANG)+'&q='+encodeURIComponent(cs[k++]));
+ A.playbackRate=+document.getElementById('rate').value;A.onended=next;A.onerror=next;var pr=A.play();if(pr&&pr.catch)pr.catch(next)}next()}
+function speak(){if(i>=ps.length){stop();return}mark();var text=ps[i].textContent,my=gen;
+ var fin=function(){if(!playing||my!==gen)return;i++;speak()};
+ if(vs.value==='__g'){gspeak(text,fin);return}
+ var u=new SpeechSynthesisUtterance(text);
  var v=S.getVoices().filter(function(x){return x.name===vs.value})[0];if(v){u.voice=v;u.lang=v.lang}else u.lang=LANG;
- u.rate=+document.getElementById('rate').value;u.onend=function(){if(!playing)return;i++;speak()};S.speak(u)}
-window.bzPlay=function(){if(playing&&!S.paused){S.pause();play.textContent='▶';return}
- if(S.paused){S.resume();play.textContent='❚❚';return}playing=true;play.textContent='❚❚';S.cancel();speak()};
-function stop(){playing=false;S.cancel();play.textContent='▶';ps.forEach(function(e){e.classList.remove('now')});i=0}
+ u.rate=+document.getElementById('rate').value;u.onend=fin;S.speak(u)}
+window.bzPlay=function(){if(playing&&!paused){paused=true;if(A)A.pause();else S.pause();play.textContent='▶';return}
+ if(playing&&paused){paused=false;if(A)A.play();else S.resume();play.textContent='❚❚';return}
+ playing=true;play.textContent='❚❚';cancel();speak()};
+function stop(){playing=false;cancel();play.textContent='▶';ps.forEach(function(e){e.classList.remove('now')});i=0}
 play.onclick=bzPlay;document.getElementById('stop').onclick=stop;
-document.getElementById('rate').onchange=function(){if(playing){S.cancel();speak()}};
-vs.onchange=function(){if(playing){S.cancel();speak()}};
-ps.forEach(function(e,k){e.addEventListener('dblclick',function(){i=k;playing=true;play.textContent='❚❚';S.cancel();speak()})});
+document.getElementById('rate').onchange=function(){if(playing){cancel();speak()}};
+vs.onchange=function(){if(playing){cancel();speak()}};
+ps.forEach(function(e,k){e.addEventListener('dblclick',function(){i=k;playing=true;play.textContent='❚❚';cancel();speak()})});
 function fs(d){size=Math.max(14,Math.min(30,size+d));document.body.style.fontSize=size+'px'}
 document.getElementById('smaller').onclick=function(){fs(-2)};document.getElementById('bigger').onclick=function(){fs(2)};
-window.addEventListener('beforeunload',function(){S.cancel()});
+window.addEventListener('beforeunload',function(){cancel()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')document.getElementById('back').click()});
 if(AUTO)setTimeout(bzPlay,400);
 })();</script></body></html>");
         return sb.ToString();

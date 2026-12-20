@@ -16,6 +16,11 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.19 · Windows 0.2.29**
+- **Reader mode**: finds the article on more sites (cookie and consent pop-ups are ignored, pages without regular paragraphs work), reads aloud in the article's real language, and has a clear «← Back to article» button. On Windows, languages without a Windows voice (e.g. Latvian) are read by a Google online voice – the reader says so.
+- Windows – **saved logins** appear right under the username or password field when you click it, instead of popping up when the page loads; incognito windows can use saved passwords (never saving new ones).
+- Windows – **bookmarks**: drag links, the address bar lock icon or a tab onto the bookmarks bar; right-click works in every bookmark menu (including the » overflow) with «Change address…»; folders with their own icon show a small ⌄ so they don't look like links.
+
 **Android 0.9.18 · Windows 0.2.28**
 - **History sync**: pages visited in the last 30 days now sync between your devices (end-to-end encrypted, never incognito). The history page shows which device each visit came from and has a device filter. Can be turned off in Settings → Sync.
 - **Passwords from the same site**: a password saved for `m.example.com` or `example.com` is now offered on `www.example.com` too (picker shows the address it was saved for).

@@ -814,5 +814,8 @@
   "Piedāvā saglabāt paroli pēc pieteikšanās un nākamreiz to aizpilda. Paroles glabājas šifrētas ar Windows DPAPI – tās var atšifrēt tikai tavs Windows lietotājs. Inkognito režīmā tikai aizpilda, jaunas nesaglabā.": "Tilbyr å lagre passordet etter innlogging og fyller det ut neste gang. Passord lagres kryptert med Windows DPAPI – bare Windows-brukeren din kan dekryptere dem. I inkognito fyller den bare ut og lagrer aldri nye.",
   "Mainīt adresi…": "Endre adresse…",
   "Šāda grāmatzīme jau ir vai adrese nav derīga": "Et slikt bokmerke finnes allerede, eller adressen er ugyldig",
-  "Pievienots grāmatzīmēm": "Lagt til i bokmerker"
+  "Pievienots grāmatzīmēm": "Lagt til i bokmerker",
+  "Atpakaļ uz rakstu": "Tilbake til artikkelen",
+  "Google (tiešsaistē)": "Google (på nett)",
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows har ingen stemme for dette språket – en Google-nettstemme leser (teksten sendes til Google)."
 }
