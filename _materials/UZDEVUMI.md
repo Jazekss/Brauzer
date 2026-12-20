@@ -56,3 +56,15 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
 ## Paplašinājumi
 
 12. ✅ **Paplašinājuma uzstādīšana no Chrome Web Store neizdodas** (Windows) – kļūda «nevarēja lejupielādēt». Jānoskaidro un jāsalabo.
+
+## Jaunie (2026-12-20, no tēta / lietotāja)
+
+13. **Chrome Web Store joprojām «nevarēja lejupielādēt»** (Windows) – lai var uzlikt jebkurus paplašinājumus. Izpētīt arī paplašinājumus telefonā (šobrīd tikai Opera to māk).
+14. **Telefonā lasīšanas režīms** – tvnet.lv u.c. raksta «raksts nav atrasts».
+15. **Datorā: saglabātās pieslēgšanās** – izvēlni rādīt tikai, fokusējot lietotāja/e-pasta vai paroles lauku.
+16. **Datorā: grāmatzīmes ievilkt grāmatzīmju joslā no jebkurienes** (adreses josla, saite lapā, cilne).
+17. **Datorā: grāmatzīmes, kas neietilpst joslā (» bultiņa)** – tur nevar labot; labais klikšķis atver lapu, nevis konteksta izvēlni.
+18. **Datorā: ikona grāmatzīmēm** – var uzlikt ikonu, mapes ikonai nedaudz jāatšķiras no saites ikonas.
+19. **Datorā: inkognito** – iestatījums, vai rādīt parastā režīma pieslēgšanās datus (bet nesaglabāt).
+20. **Datorā: privātuma politikas (sīkdatņu) noraidīšana/apstiprināšana** joprojām problēmas – noskaidrot, kurās vietnēs.
+21. **Datorā: Google konts (Gmail)** – automātiskai aizpildei prasa Windows PIN, pēc tam kļūda.
