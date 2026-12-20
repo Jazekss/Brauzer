@@ -817,5 +817,8 @@
   "Pievienots grāmatzīmēm": "Pridėta prie žymelių",
   "Atpakaļ uz rakstu": "Atgal į straipsnį",
   "Google (tiešsaistē)": "Google (internete)",
-  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows neturi šios kalbos balso – skaito Google internetinis balsas (tekstas siunčiamas Google)."
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows neturi šios kalbos balso – skaito Google internetinis balsas (tekstas siunčiamas Google).",
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Slapukų pranešimas uždarytas (atmesti negalima – sutikta)",
+  "Ja noraidīt nevar – piekrist": "Jei atmesti negalima – sutikti",
+  "Logs pazūd arī tad, ja tajā ir tikai «Piekrītu» (kā Brave). Vecuma apstiprinājumus neaiztiek.": "Pranešimas dingsta ir tada, kai jame yra tik «Sutinku» (kaip Brave). Amžiaus patvirtinimų neliečia."
 }

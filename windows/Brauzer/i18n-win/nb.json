@@ -817,5 +817,8 @@
   "Pievienots grāmatzīmēm": "Lagt til i bokmerker",
   "Atpakaļ uz rakstu": "Tilbake til artikkelen",
   "Google (tiešsaistē)": "Google (på nett)",
-  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows har ingen stemme for dette språket – en Google-nettstemme leser (teksten sendes til Google)."
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows har ingen stemme for dette språket – en Google-nettstemme leser (teksten sendes til Google).",
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Informasjonskapselvarsel lukket (kunne ikke avvises – godtatt)",
+  "Ja noraidīt nevar – piekrist": "Hvis det ikke kan avvises – godta",
+  "Logs pazūd arī tad, ja tajā ir tikai «Piekrītu» (kā Brave). Vecuma apstiprinājumus neaiztiek.": "Varselet forsvinner også når det bare har «Godta» (som Brave). Alderskontroller røres aldri."
 }

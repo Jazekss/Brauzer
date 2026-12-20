@@ -817,5 +817,8 @@
   "Pievienots grāmatzīmēm": "Zu Lesezeichen hinzugefügt",
   "Atpakaļ uz rakstu": "Zurück zum Artikel",
   "Google (tiešsaistē)": "Google (online)",
-  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows hat keine Stimme für diese Sprache – eine Google-Online-Stimme liest vor (der Text wird an Google gesendet)."
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows hat keine Stimme für diese Sprache – eine Google-Online-Stimme liest vor (der Text wird an Google gesendet).",
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Cookie-Hinweis geschlossen (keine Ablehnung möglich – akzeptiert)",
+  "Ja noraidīt nevar – piekrist": "Wenn Ablehnen nicht geht – akzeptieren",
+  "Logs pazūd arī tad, ja tajā ir tikai «Piekrītu» (kā Brave). Vecuma apstiprinājumus neaiztiek.": "Der Hinweis verschwindet auch, wenn er nur «Akzeptieren» anbietet (wie Brave). Altersabfragen werden nie berührt."
 }

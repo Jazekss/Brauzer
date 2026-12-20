@@ -84,7 +84,7 @@ public partial class MainWindow
         try
         {
             if (offScripts.TryGetValue(t, out var old)) cw.RemoveScriptToExecuteOnDocumentCreated(old);
-            offScripts[t] = await cw.AddScriptToExecuteOnDocumentCreatedAsync("window.__bzOff=" + OffJson(t.Incognito) + ";window.__bzCa=function(h){var l=" + JsonSerializer.Serialize(S.ConsentAllow) + ";return l.some(function(x){return h===x||h.endsWith('.'+x)})};");
+            offScripts[t] = await cw.AddScriptToExecuteOnDocumentCreatedAsync("window.__bzOff=" + OffJson(t.Incognito) + ";window.__bzCkAccept=" + (S.ConsentAccept ? "true" : "false") + ";window.__bzCa=function(h){var l=" + JsonSerializer.Serialize(S.ConsentAllow) + ";return l.some(function(x){return h===x||h.endsWith('.'+x)})};");
         }
         catch { }
     }
@@ -131,7 +131,9 @@ public partial class MainWindow
             if (kind == "adtap") { AdTap(t, e.Source, r); return; }
             if (kind is "ytdl" or "ytready") { OnYtMessage(t, e.Source, r, kind); return; }
             if (kind is "extinstall" or "extlist") { ExtStore.OnMessage(this, t, e.Source, r, kind); return; }
-            if (kind == "cookie" && t == cur && cookieToastHosts.Add(t.Host)) Toast(L.T("Sīkdatnes noraidītas"));
+            if (kind == "cookie" && t == cur && cookieToastHosts.Add(t.Host))
+                Toast(r.TryGetProperty("d", out var cd) && cd.ValueKind == JsonValueKind.Object && cd.TryGetProperty("accepted", out var ca) && ca.ValueKind == JsonValueKind.True
+                    ? L.T("Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)") : L.T("Sīkdatnes noraidītas"));
             else if (kind == "overlay" && t == cur) Toast(L.T("Paslēpts uznirstošais logs"));
         }
         catch { }

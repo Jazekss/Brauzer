@@ -62,6 +62,8 @@ public class Settings
     public List<string> MutedSites { get; set; } = new();
     /// <summary>Vietnes, kurās sīkdatņu un uznirstošos logus NEaizver automātiski (piem., lai apstiprinātu Google)</summary>
     public List<string> ConsentAllow { get; set; } = new();
+    /// <summary>Ja sīkdatņu logā nav ko noraidīt – piekrist, lai logs pazūd (kā Brave)</summary>
+    public bool ConsentAccept { get; set; } = true;
     public bool ConsentAllowed(string host) => ConsentAllow.Any(h => host == h || host.EndsWith("." + h));
 
     // Taupīšana un veiktspēja
@@ -132,7 +134,9 @@ public class Settings
             {
                 var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), Json) ?? new();
                 if (s.TabRows == 0) s.TabRows = s.TwoRows ? 2 : 1;
+                var m0 = s.Migrated;
                 s.Migrate();
+                if (s.Migrated != m0) s.Save();
                 return s;
             }
         }
@@ -151,9 +155,13 @@ public class Settings
             // Sīkdatņu logu noraidītājs daudzās vietnēs traucē (piem., Google) – pēc noklusējuma izslēgts;
             // ja to ieslēdz, Google un YouTube sīkdatņu logi tik un tā tiek rādīti (izņēmumus var noņemt iestatījumos).
             var c = Ext("cookies"); c.Normal = false; c.Incognito = false;
-            foreach (var h in new[] { "google.com", "google.lv", "youtube.com" })
-                if (!ConsentAllow.Contains(h)) ConsentAllow.Add(h);
             Migrated = 1;
+        }
+        if (Migrated < 2)
+        {
+            // Google/YouTube izņēmumi bija vajadzīgi tikai kļūdas dēļ (Google teksts "atbilstoši vecumam" izskatījās pēc vecuma pārbaudes) – izlabots
+            ConsentAllow.RemoveAll(h => h is "google.com" or "google.lv" or "youtube.com");
+            Migrated = 2;
         }
     }
 

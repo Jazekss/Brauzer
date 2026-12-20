@@ -817,5 +817,8 @@
   "Pievienots grāmatzīmēm": "Tillagt i bokmärken",
   "Atpakaļ uz rakstu": "Tillbaka till artikeln",
   "Google (tiešsaistē)": "Google (online)",
-  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows har ingen röst för det här språket – en Google-onlineröst läser (texten skickas till Google)."
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows har ingen röst för det här språket – en Google-onlineröst läser (texten skickas till Google).",
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Cookie-meddelandet stängt (gick inte att neka – godkänt)",
+  "Ja noraidīt nevar – piekrist": "Om det inte går att neka – godkänn",
+  "Logs pazūd arī tad, ja tajā ir tikai «Piekrītu» (kā Brave). Vecuma apstiprinājumus neaiztiek.": "Meddelandet försvinner även när det bara har «Godkänn» (som Brave). Ålderskontroller rörs aldrig."
 }

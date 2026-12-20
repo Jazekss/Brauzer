@@ -274,6 +274,8 @@ public partial class SettingsPage : Grid, IDisposable
             UI.HStack(10, UI.Button(L.T("Atjaunināt sarakstus"), async () => { await AdBlock.UpdateAsync(S, force: true); Refresh(); }),
                 UI.Switch(S.ExtOn("adblock", false), v => Extensions.Set("adblock", false, v))));
         Add(pr, L.T("Sīkdatņu logu noraidītājs"), L.T("Sīkdatņu paziņojumos izvēlas «Noraidīt visu»"), UI.Switch(S.ExtOn("cookies", false), v => Extensions.Set("cookies", false, v)));
+        Add(pr, L.T("Ja noraidīt nevar – piekrist"), L.T("Logs pazūd arī tad, ja tajā ir tikai «Piekrītu» (kā Brave). Vecuma apstiprinājumus neaiztiek."),
+            UI.Switch(S.ConsentAccept, v => { S.ConsentAccept = v; S.Save(); foreach (var w in App.Windows) foreach (var x in w.Tabs) _ = w.UpdateOffScriptAsync(x); }));
         {
             var ex = new StackPanel();
             void FillEx()

@@ -817,5 +817,8 @@
   "Pievienots grāmatzīmēm": "Lisatud järjehoidjatesse",
   "Atpakaļ uz rakstu": "Tagasi artiklisse",
   "Google (tiešsaistē)": "Google (veebis)",
-  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windowsil pole selle keele häält – loeb Google'i veebihääl (tekst saadetakse Google'ile)."
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windowsil pole selle keele häält – loeb Google'i veebihääl (tekst saadetakse Google'ile).",
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Küpsiseteade suletud (keeldumist polnud – nõustuti)",
+  "Ja noraidīt nevar – piekrist": "Kui keelduda ei saa – nõustu",
+  "Logs pazūd arī tad, ja tajā ir tikai «Piekrītu» (kā Brave). Vecuma apstiprinājumus neaiztiek.": "Teade kaob ka siis, kui seal on ainult «Nõustun» (nagu Brave). Vanusekontrolle ei puututa."
 }

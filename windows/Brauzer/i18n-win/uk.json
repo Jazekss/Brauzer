@@ -817,5 +817,8 @@
   "Pievienots grāmatzīmēm": "Додано до закладок",
   "Atpakaļ uz rakstu": "Назад до статті",
   "Google (tiešsaistē)": "Google (онлайн)",
-  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "У Windows немає голосу для цієї мови – читає онлайн-голос Google (текст надсилається до Google)."
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "У Windows немає голосу для цієї мови – читає онлайн-голос Google (текст надсилається до Google).",
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Вікно cookie закрито (відхилити не можна – прийнято)",
+  "Ja noraidīt nevar – piekrist": "Якщо не можна відхилити – прийняти",
+  "Logs pazūd arī tad, ja tajā ir tikai «Piekrītu» (kā Brave). Vecuma apstiprinājumus neaiztiek.": "Вікно зникає і тоді, коли в ньому є лише «Прийняти» (як у Brave). Перевірки віку не зачіпаються."
 }

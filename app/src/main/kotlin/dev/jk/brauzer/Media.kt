@@ -53,7 +53,8 @@ fun BrowserActivity.onExtMessage(t: Tab, data: String) {
     when (o.optString("t")) {
         "cookie" -> {
             val h = t.pageHost ?: return
-            if (cookieToasted.add(h)) toast(tr("Sīkdatnes noraidītas"))
+            if (cookieToasted.add(h)) toast(if (o.optJSONObject("d")?.optBoolean("accepted") == true)
+                tr("Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)") else tr("Sīkdatnes noraidītas"))
         }
         "adtap" -> adTap(t, o)
         "media" -> {

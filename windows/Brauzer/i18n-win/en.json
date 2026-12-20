@@ -817,5 +817,8 @@
   "Pievienots grāmatzīmēm": "Added to bookmarks",
   "Atpakaļ uz rakstu": "Back to article",
   "Google (tiešsaistē)": "Google (online)",
-  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows has no voice for this language – a Google online voice reads it (the text is sent to Google)."
+  "Windows nav balss šai valodai – lasa Google tiešsaistes balss (teksts tiek sūtīts Google).": "Windows has no voice for this language – a Google online voice reads it (the text is sent to Google).",
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Cookie notice closed (no reject option – accepted)",
+  "Ja noraidīt nevar – piekrist": "If it can't be rejected – accept",
+  "Logs pazūd arī tad, ja tajā ir tikai «Piekrītu» (kā Brave). Vecuma apstiprinājumus neaiztiek.": "The notice also disappears when it only offers «Accept» (like Brave). Age checks are never touched."
 }
