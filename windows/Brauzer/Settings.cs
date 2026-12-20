@@ -163,6 +163,12 @@ public class Settings
             ConsentAllow.RemoveAll(h => h is "google.com" or "google.lv" or "youtube.com");
             Migrated = 2;
         }
+        if (Migrated < 3)
+        {
+            // Pēc labojumiem noraidītājs atkal ieslēgts visiem (normāli un inkognito)
+            var c3 = Ext("cookies"); c3.Normal = true; c3.Incognito = true;
+            Migrated = 3;
+        }
     }
 
     public void Save()

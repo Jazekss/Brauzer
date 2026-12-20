@@ -16,6 +16,9 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.20 · Windows 0.2.30**
+- **Cookie notices close by themselves again** (on by default): reject buttons on Facebook, Instagram, TikTok and X are recognised, Google and YouTube consent screens work, and a click that came too early is repeated. If a notice offers no way to reject, it is accepted so it goes away (like Brave) – Windows: Settings → Privacy → «If it can't be rejected – accept». Age checks (18+) are never touched.
+
 **Android 0.9.19 · Windows 0.2.29**
 - **Reader mode**: finds the article on more sites (cookie and consent pop-ups are ignored, pages without regular paragraphs work), reads aloud in the article's real language, and has a clear «← Back to article» button. On Windows, languages without a Windows voice (e.g. Latvian) are read by a Google online voice – the reader says so.
 - Windows – **saved logins** appear right under the username or password field when you click it, instead of popping up when the page loads; incognito windows can use saved passwords (never saving new ones).
