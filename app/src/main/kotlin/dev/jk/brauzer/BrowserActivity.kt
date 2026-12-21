@@ -88,6 +88,8 @@ class BrowserActivity : Activity() {
     lateinit var bar: LinearLayout
     private lateinit var fieldBox: LinearLayout
     private lateinit var siteIcon: ImageView
+    /** Bloķēto skaits / 🍪 adreses joslā – atver vietnes paneli */
+    lateinit var siteBadge: TextView
     lateinit var address: EditText
     private lateinit var tabsBtn: TextView
     private lateinit var menuBtn: ImageView
@@ -357,6 +359,14 @@ class BrowserActivity : Activity() {
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         }
         fieldBox.addView(address, lp(0, -2, 1f))
+        siteBadge = label("", 0, 12f).apply {
+            visibility = View.GONE
+            setPadding(dp(8), dp(3), dp(8), dp(3))
+            setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_shield, 0, 0, 0)
+            compoundDrawablePadding = dp(4)
+            setOnClickListener { cur?.let { openSitePanel(it) } }
+        }
+        fieldBox.addView(siteBadge, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = dp(2) })
         reloadBtn = iconView(R.drawable.ic_refresh, 0, 36, 8).apply {
             contentDescription = tr("Pārlādēt")
             setOnClickListener { cur?.let { t -> if (t.progress in 1..99) t.web?.stopLoading() else t.web?.reload() } }
@@ -531,6 +541,10 @@ class BrowserActivity : Activity() {
         reloadBtn.visibility = if (address.hasFocus() || isInternal(t.url)) View.GONE else View.VISIBLE
         progress.progress = t.progress
         progress.visibility = if (t.progress in 1..99) View.VISIBLE else View.INVISIBLE
+        siteBadge.setTextColor(pal.dim)
+        siteBadge.background = rounded(withAlpha(pal.text, 0x14), dp(10).toFloat())
+        siteBadge.compoundDrawablesRelative[0]?.let { d -> d.setBounds(0, 0, dp(13), dp(13)); d.setTint(pal.accent); siteBadge.setCompoundDrawablesRelative(d, null, null, null) }
+        updateSiteBadge(t)
     }
 
     private fun displayUrl(u: String): String {
@@ -874,7 +888,9 @@ class BrowserActivity : Activity() {
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             if (t === cur) Usage.tick(this@BrowserActivity)
+            flushSite(t)
             t.url = url; t.blocked = 0; t.pwAskedFor = null; t.overlays = 0
+            t.blockedHosts.clear(); t.consent = ""; t.statBlocked = 0; t.statPopups = 0; t.statConsent = ""
             t.media.clear(); t.mediaChildren.clear(); t.mediaDirs.clear()
             if (t === cur) updateMediaButton()
             t.pageHost = Uri.parse(url).host
@@ -889,6 +905,7 @@ class BrowserActivity : Activity() {
 
         override fun onPageFinished(view: WebView, url: String) {
             t.url = url
+            flushSite(t)
             view.setBackgroundColor(Palette.of(t.base, t.incognito, t.incognito || isDark()).bg)
             view.title?.let { if (it.isNotBlank() && !isInternal(url)) t.title = it }
             if (t.desktop) view.evaluateJavascript(Scripts.DESKTOP, null)
@@ -918,7 +935,11 @@ class BrowserActivity : Activity() {
                 return res.response
             }
             val r = Blocker.filter(req, prefs.adBlock && !t.siteOff, t.pageHost, lvl, prefs.liteNoImages)
-            if (r != null) { t.blocked++; Stats.blocked.incrementAndGet() } else sniffMedia(t, req)
+            if (r != null) {
+                t.blocked++; Stats.blocked.incrementAndGet()
+                req.url.host?.removePrefix("www.")?.let { d -> t.blockedHosts.merge(d, 1, Int::plus) }
+                if (t === cur && (t.blocked == 1 || t.blocked % 5 == 0)) runOnUiThread { if (t === cur) updateSiteBadge(t) }
+            } else sniffMedia(t, req)
             return r
         }
 

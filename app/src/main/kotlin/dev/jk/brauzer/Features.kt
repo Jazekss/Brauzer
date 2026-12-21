@@ -50,7 +50,7 @@ fun BrowserActivity.onCoreMessage(t: Tab, d: String, origin: Uri, isMain: Boolea
             if (UNLOCK_SCROLL in user) sb.append("html,body{overflow:auto!important}")
             if (sb.isNotEmpty()) reply.postMessage("c$sb")
             if (blocking) reply.postMessage("s")
-            if (isMain && blocking && prefs.killOverlays) reply.postMessage("o")
+            if (isMain && blocking && prefs.killOverlays && !store(t.base).consentOff(host)) reply.postMessage("o")
         }
         't' -> if (blocking) {
             val css = Filters.genericCss(host, d.substring(1).split(' '))
@@ -58,6 +58,7 @@ fun BrowserActivity.onCoreMessage(t: Tab, d: String, origin: Uri, isMain: Boolea
         }
         'k' -> if (isMain) {
             t.overlays++
+            if (t === cur) updateSiteBadge(t)
             if (t === cur && t.overlays == 1) toast(tr("Paslēpts uznirstošais logs"))
         }
         'p' -> if (isMain && pickerTab === t) onPickerUpdate(d.substring(1))

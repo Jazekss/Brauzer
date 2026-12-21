@@ -35,6 +35,12 @@ class Tab(
     /** Bloķētājs šai vietnei izslēgts */
     @Volatile var siteOff: Boolean = false
     var overlays: Int = 0
+    /** Bloķētie domēni šajā lapā (panelim) – pieprasījumi nāk no fona pavediena */
+    val blockedHosts = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    /** Sīkdatņu logs šajā lapā: "" | "rejected" | "accepted" */
+    var consent: String = ""
+    /** Jau ierakstīts vietnes statistikā (lai pieskaitītu tikai starpību) */
+    var statBlocked = 0; var statPopups = 0; var statConsent = ""
     var cookies: android.webkit.CookieManager? = null
     /** Lapā atrastais lejupielādējamais saturs (url -> ieraksts), tikai UI pavedienā */
     val media = LinkedHashMap<String, MediaItem>()

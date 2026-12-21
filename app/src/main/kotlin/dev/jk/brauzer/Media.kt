@@ -53,6 +53,8 @@ fun BrowserActivity.onExtMessage(t: Tab, data: String) {
     when (o.optString("t")) {
         "cookie" -> {
             val h = t.pageHost ?: return
+            t.consent = if (o.optJSONObject("d")?.optBoolean("accepted") == true) "accepted" else "rejected"
+            if (t === cur) updateSiteBadge(t)
             if (cookieToasted.add(h)) toast(if (o.optJSONObject("d")?.optBoolean("accepted") == true)
                 tr("Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)") else tr("Sīkdatnes noraidītas"))
         }
@@ -341,8 +343,12 @@ fun BrowserActivity.installExtScripts(w: WebView, t: Tab) {
     t.extScripts.forEach { runCatching { it.remove() } }
     t.extScripts.clear()
     if (!docStartSupported) return
+    // «Neaizvērt logus» vietnes – sīkdatņu paplašinājums tajās nedarbojas
+    val off = store(t.base).consentOffHosts()
+    val guard = "if(" + org.json.JSONArray(off).toString() + ".some(function(h){return location.hostname===h||location.hostname.endsWith('.'+h)}))return;"
     Extensions.enabled(this).forEach { e ->
-        if (e.scripts.isNotEmpty()) runCatching { t.extScripts += WebViewCompat.addDocumentStartJavaScript(w, e.wrapped, setOf("*")) }
+        val js = if (e.id == "lv.brauzer.cookies") e.wrapped.replace("(function(){", "(function(){$guard") else e.wrapped
+        if (e.scripts.isNotEmpty()) runCatching { t.extScripts += WebViewCompat.addDocumentStartJavaScript(w, js, setOf("*")) }
     }
 }
 

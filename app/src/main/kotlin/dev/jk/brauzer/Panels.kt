@@ -621,6 +621,10 @@ fun BrowserActivity.openExtensions() {
     header(R.drawable.ic_shield, tr("Reklāmu bloķētājs"),
         tr("Bloķē reklāmas un izsekotājus vēl pirms ielādes.\nŠajā lapā bloķēti: {0} · šomēnes: {1}", t?.blocked ?: 0, prefs.statBlocked + Stats.blocked.get()),
         prefs.adBlock) { prefs.adBlock = it; t?.web?.reload() }
+    box.addView(label(tr("Vietnes") + " ›", p.accent, 14.5f, bold = true).apply {
+        setPadding(dp(40), dp(8), 0, dp(10))
+        setOnClickListener { openSites() }
+    })
     Filters.LISTS.forEach { l ->
         check(l.name, l.id in prefs.lists) { on ->
             prefs.lists = if (on) prefs.lists + l.id else prefs.lists - l.id

@@ -39,7 +39,7 @@ fun hostChain(host: String): List<String> {
  * Paroles glabājas šifrētas ar Android Keystore atslēgu (AES-GCM), katram režīmam sava atslēga.
  */
 class Store(ctx: Context, private val mode: Mode) :
-    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 5) {
+    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 6) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE history(id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT, ts INTEGER NOT NULL)")
@@ -48,7 +48,7 @@ class Store(ctx: Context, private val mode: Mode) :
         db.execSQL("CREATE TABLE passwords(host TEXT NOT NULL, user TEXT NOT NULL, enc TEXT NOT NULL, ts INTEGER, PRIMARY KEY(host, user))")
         db.execSQL("CREATE TABLE downloads(dm_id INTEGER PRIMARY KEY, name TEXT, url TEXT, ts INTEGER)")
         db.execSQL("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)")
-        onUpgrade(db, 1, 5)
+        onUpgrade(db, 1, 6)
     }
 
     /**
@@ -81,6 +81,13 @@ class Store(ctx: Context, private val mode: Mode) :
         if (oldVersion < 5) {
             db.execSQL("ALTER TABLE history ADD COLUMN dev TEXT DEFAULT ''")
             db.execSQL("ALTER TABLE history ADD COLUMN dn TEXT DEFAULT ''")
+        }
+        // v6 – vietņu informācija: bloķētās reklāmas, sīkdatņu logs, aizvērtie logi, «neaizvērt logus»
+        if (oldVersion < 6) {
+            db.execSQL("ALTER TABLE sites ADD COLUMN blocked INTEGER DEFAULT 0")
+            db.execSQL("ALTER TABLE sites ADD COLUMN consent TEXT DEFAULT ''")
+            db.execSQL("ALTER TABLE sites ADD COLUMN popups INTEGER DEFAULT 0")
+            db.execSQL("ALTER TABLE sites ADD COLUMN consent_off INTEGER DEFAULT 0")
         }
     }
 
@@ -230,13 +237,51 @@ class Store(ctx: Context, private val mode: Mode) :
     }
 
     fun setAdblockOff(host: String, off: Boolean) {
-        val h = host.removePrefix("www.")
         val db = writableDatabase
-        if (!off) { hostChain(host).forEach { db.delete("sites", "host=?", arrayOf(it)) }; return }
-        db.insertWithOnConflict("sites", null, ContentValues().apply {
-            put("host", h); put("adblock_off", 1); put("updated", System.currentTimeMillis())
-        }, SQLiteDatabase.CONFLICT_REPLACE)
+        if (!off) { hostChain(host).forEach { db.execSQL("UPDATE sites SET adblock_off=0 WHERE host=?", arrayOf(it)) }; return }
+        siteRow(host)
+        db.execSQL("UPDATE sites SET adblock_off=1 WHERE host=?", arrayOf(host.removePrefix("www.")))
     }
+
+    private fun siteRow(host: String) {
+        writableDatabase.execSQL("INSERT OR IGNORE INTO sites(host, updated) VALUES(?, ?)", arrayOf(host.removePrefix("www."), System.currentTimeMillis()))
+    }
+
+    fun consentOff(host: String): Boolean {
+        val hosts = hostChain(host)
+        if (hosts.isEmpty()) return false
+        val q = hosts.joinToString(",") { "?" }
+        return readableDatabase.rawQuery("SELECT 1 FROM sites WHERE consent_off=1 AND host IN ($q) LIMIT 1", hosts.toTypedArray()).use { it.moveToFirst() }
+    }
+
+    fun setConsentOff(host: String, off: Boolean) {
+        if (!off) { hostChain(host).forEach { writableDatabase.execSQL("UPDATE sites SET consent_off=0 WHERE host=?", arrayOf(it)) }; return }
+        siteRow(host)
+        writableDatabase.execSQL("UPDATE sites SET consent_off=1 WHERE host=?", arrayOf(host.removePrefix("www.")))
+    }
+
+    fun consentOffHosts(): List<String> =
+        readableDatabase.rawQuery("SELECT host FROM sites WHERE consent_off=1", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+
+    /** Pieskaita lapas skaitītājus vietnei (tikai parastajā režīmā – to pārbauda izsaucējs) */
+    fun recordSite(host: String, blocked: Int, consent: String?, popups: Int) {
+        if (blocked == 0 && consent == null && popups == 0) return
+        siteRow(host)
+        val h = host.removePrefix("www.")
+        writableDatabase.execSQL("UPDATE sites SET blocked=blocked+?, popups=popups+?, updated=? WHERE host=?",
+            arrayOf<Any>(blocked, popups, System.currentTimeMillis(), h))
+        if (consent != null) writableDatabase.execSQL("UPDATE sites SET consent=? WHERE host=?", arrayOf(consent, h))
+    }
+
+    class SiteRow(val host: String, val blocked: Long, val consent: String, val popups: Int, val adOff: Boolean, val consentOff: Boolean)
+
+    fun sites(): List<SiteRow> = readableDatabase.rawQuery(
+        "SELECT host, blocked, consent, popups, adblock_off, consent_off FROM sites ORDER BY (adblock_off+consent_off) DESC, updated DESC", null).use { c ->
+        buildList { while (c.moveToNext()) add(SiteRow(c.getString(0), c.getLong(1), c.getString(2) ?: "", c.getInt(3), c.getInt(4) == 1, c.getInt(5) == 1)) }
+    }
+
+    fun deleteSite(host: String) { writableDatabase.delete("sites", "host=?", arrayOf(host)) }
+    fun clearSites() { writableDatabase.delete("sites", null, null) }
 
     // ---------- Vēsture (glabājas 30 dienas) ----------
 
