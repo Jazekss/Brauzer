@@ -24,6 +24,12 @@ fun BrowserActivity.pickCastDevice(done: (CastDevice) -> Unit) {
 fun BrowserActivity.onCastMessage(t: Tab, data: String) {
     val o = runCatching { JSONObject(data) }.getOrNull() ?: return
     val src = o.optString("src"); val title = o.optString("title")
+    if (o.optString("t") == "m3u8") {
+        // atskaņotāja HLS saraksts bez .m3u8 adresē
+        if (!mediaSniff || !src.startsWith("http")) return
+        runOnUiThread { if (visibleMedia(t).none { it.kind == "hls" }) addMedia(t, src, "hls", "", fromNet = true) }
+        return
+    }
     runOnUiThread {
         if (t !== cur) return@runOnUiThread
         var url = src

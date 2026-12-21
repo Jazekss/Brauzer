@@ -14,6 +14,41 @@
     for (var i = 0; i < window.frames.length; i++) try { window.frames[i].postMessage({ bzPause: 1 }, '*'); } catch (x) { }
   };
   addEventListener('message', function (e) { if (e.data && e.data.bzPause === 1) window.__bzCastPause(); });
+  // straumes bez .m3u8 adresē: atskaņotāja pieprasījumi (XHR/fetch), kuru atbilde ir HLS saraksts → paziņo galvenajai lapai
+  var seenM3u8 = {}, nSeen = 0;
+  function report(url, ct, head) {
+    if (nSeen > 20 || !url || url.indexOf('http') !== 0 || seenM3u8[url]) return;
+    if (!(/mpegurl/i.test(ct || '') || (head && head.indexOf('#EXTM3U') === 0))) return;
+    seenM3u8[url] = 1; nSeen++;
+    try { window.top.postMessage({ bzM3u8: 1, url: url }, '*'); } catch (x) { }
+  }
+  try {
+    var xo = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function () {
+      this.addEventListener('load', function () {
+        try {
+          var ct = this.getResponseHeader('content-type') || '';
+          var head = (this.responseType === '' || this.responseType === 'text') ? String(this.responseText).slice(0, 7) : '';
+          report(this.responseURL, ct, head);
+        } catch (x) { }
+      });
+      return xo.apply(this, arguments);
+    };
+    var fo = window.fetch;
+    if (fo) window.fetch = function () {
+      return fo.apply(this, arguments).then(function (r) {
+        try { report(r.url, r.headers.get('content-type'), ''); } catch (x) { }
+        return r;
+      });
+    };
+  } catch (x) { }
+  if (window.top === window) addEventListener('message', function (e) {
+    var d = e.data;
+    if (d && d.bzM3u8 === 1) try {
+      var m = JSON.stringify({ t: 'm3u8', src: String(d.url) });
+      if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(m); else if (window.BzCast) window.BzCast.postMessage(m);
+    } catch (x) { }
+  });
   var btn = null, cur = null, hideT = 0, last = 0;
   function mk() {
     btn = document.createElement('div');

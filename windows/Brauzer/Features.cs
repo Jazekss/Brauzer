@@ -135,6 +135,8 @@ public partial class MainWindow
                 if (t == cur) UpdateMedia();
                 return;
             }
+            if (kind == "m3u8" && r.TryGetProperty("src", out var ms0) && ms0.GetString() is { } msrc)
+            { Dispatcher.BeginInvoke(() => { if (S.ExtOn("media", t.Incognito) && VideoGrab.SniffResponse(t, msrc, "application/vnd.apple.mpegurl") && t == cur) UpdateMedia(); }); return; }
             if (kind == "cast") { var src = r.TryGetProperty("src", out var cs0) ? cs0.GetString() ?? "" : ""; var ttl = r.TryGetProperty("title", out var ct0) ? ct0.GetString() ?? "" : ""; Dispatcher.BeginInvoke(() => CastFromPage(t, src, ttl)); return; }
             if (kind == "adtap") { AdTap(t, e.Source, r); return; }
             if (kind is "ytdl" or "ytready") { OnYtMessage(t, e.Source, r, kind); return; }
