@@ -14,7 +14,7 @@ public static class FileTools
 {
     // ---------- kopīgs logs ----------
 
-    static (Window W, StackPanel Body) Card(Window owner, string title, double width = 520)
+    internal static (Window W, StackPanel Body) Card(Window owner, string title, double width = 520)
     {
         var w = new Window
         {

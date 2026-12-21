@@ -937,5 +937,22 @@
   "Kā Windows": "Kaip Windows",
   "Vietnes dizains": "Svetainės dizainas",
   "Visas lapas": "Visi puslapiai",
-  "«Vietnes dizains» – vietnes, kurām ir savs tumšais izskats, rāda to. «Visas lapas» – arī gaišās lapas kļūst tumšas (bildes un video paliek kā ir); izņēmumus var likt lapas izvēlnē. Atvērtajām lapām – pēc pārlādes.": "«Svetainės dizainas» – svetainės su savo tamsiu išvaizda ją rodo. «Visi puslapiai» – ir šviesūs puslapiai tampa tamsūs (paveikslėliai ir vaizdo įrašai nekinta); išimtys – puslapio meniu. Atvertiems puslapiams – perkrovus."
+  "«Vietnes dizains» – vietnes, kurām ir savs tumšais izskats, rāda to. «Visas lapas» – arī gaišās lapas kļūst tumšas (bildes un video paliek kā ir); izņēmumus var likt lapas izvēlnē. Atvērtajām lapām – pēc pārlādes.": "«Svetainės dizainas» – svetainės su savo tamsiu išvaizda ją rodo. «Visi puslapiai» – ir šviesūs puslapiai tampa tamsūs (paveikslėliai ir vaizdo įrašai nekinta); išimtys – puslapio meniu. Atvertiems puslapiams – perkrovus.",
+  "10 s atpakaļ": "10 s atgal",
+  "10 s uz priekšu": "10 s pirmyn",
+  "Brauzer jāpatur atvērts – video uz TV iet caur šo datoru.": "Laikykite Brauzer atidarytą – vaizdas į TV eina per šį kompiuterį.",
+  "Fails no datora…": "Failas iš kompiuterio…",
+  "Google TV / Chromecast tajā pašā tīklā": "Google TV / Chromecast tame pačiame tinkle",
+  "Izslēgt skaņu": "Nutildyti",
+  "Meklē TV tīklā…": "Ieškoma TV tinkle…",
+  "Neizdevās straumēt uz {0}: {1}": "Nepavyko transliuoti į {0}: {1}",
+  "Pauze / atskaņot": "Pauzė / groti",
+  "Savienojas ar {0}…": "Jungiamasi prie {0}…",
+  "Straumē uz {0}": "Transliuojama į {0}",
+  "Straumēt failu uz TV": "Transliuoti failą į TV",
+  "Straumēt uz TV": "Transliuoti į TV",
+  "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "TV nerastas. Patikrinkite, ar TV įjungtas ir tame pačiame tinkle kaip kompiuteris.",
+  "TV pults": "TV pultas",
+  "Video no šīs lapas…": "Vaizdo įrašas iš šio puslapio…",
+  "Video, audio un attēli": "Vaizdo įrašai, garsas ir paveikslėliai"
 }

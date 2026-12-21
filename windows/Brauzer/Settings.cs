@@ -80,6 +80,8 @@ public class Settings
     public bool VideoBuffer { get; set; } = true;
     /// <summary>Izsekošanas parametri (utm_, fbclid…) tiek izņemti no saitēm pirms atvēršanas</summary>
     public bool CleanLinks { get; set; } = true;
+    /// <summary>Pēdējā TV, uz kuru straumēts (Cast ierīces id)</summary>
+    public string CastDevice { get; set; } = "";
     /// <summary>Lapu tumšais režīms: 0 – kā Windows, 1 – vietnes tumšais dizains, 2 – arī gaišās lapas tumšas</summary>
     public int PageDark { get; set; }
     /// <summary>Vietnes, kurās piespiedu tumšais režīms izslēgts</summary>

@@ -85,6 +85,6 @@ Princips: nekas neaizņem resursus, ja neizmanto; smagie faili (ffmpeg, Whisper 
 30. ✅ Tīras saites (Privātums): utm_, fbclid, gclid, YouTube si u.c. izņem pirms atvēršanas.
 31. ✅ Lapu tumšais režīms (Izskats): Kā Windows / Vietnes dizains / Visas lapas (gaišās lapas invertē, bildes/video paliek; izņēmums lapas izvēlnē).
 
-**2. posms – tīkls:** straumēšana uz TV (Google TV = Chromecast: video adresi sūta TV, TV pats ielādē → nav raustīšanās; ja vietne prasa galvenes/sīkdatnes – caur Brauzer starpserveri; Android: paziņojuma/bloķēta ekrāna pults – pauze, skaļums, laika josla), LAN Drop ar to pašu lokālo serveri.
+**2. posms – tīkls:** 32. 🟡 Windows (2026-12-21, kods gatavs, ar īstu TV vēl nav testēts; starpserveris ar HLS pārbaudīts): Cast.cs (mDNS + Windows DNS-SD meklēšana, Cast v2, starpserveris), CastUi.cs (pults). Straumēšana uz TV (Google TV = Chromecast: video adresi sūta TV, TV pats ielādē → nav raustīšanās; ja vietne prasa galvenes/sīkdatnes – caur Brauzer starpserveri; Android: paziņojuma/bloķēta ekrāna pults – pauze, skaļums, laika josla), LAN Drop ar to pašu lokālo serveri.
 **3. posms – faili:** Convert (attēli → ffmpeg video/audio → fona noņemšana), Archive Inspector, Site Snapshot.
 **4. posms – lielie:** Tore, API Workbench, Local Whisper, PDF; vienotā konteksta izvēlne. Alternatīvas: Video Controls+ (SponsorBlock), Profiles, Script Runner, Focus & Sleep.

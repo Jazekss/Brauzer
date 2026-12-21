@@ -937,5 +937,22 @@
   "Kā Windows": "Like Windows",
   "Vietnes dizains": "Site's design",
   "Visas lapas": "All pages",
-  "«Vietnes dizains» – vietnes, kurām ir savs tumšais izskats, rāda to. «Visas lapas» – arī gaišās lapas kļūst tumšas (bildes un video paliek kā ir); izņēmumus var likt lapas izvēlnē. Atvērtajām lapām – pēc pārlādes.": "«Site's design» – sites with their own dark look show it. «All pages» – light pages turn dark too (images and video stay as they are); exceptions can be set in the page menu. Open pages – after reload."
+  "«Vietnes dizains» – vietnes, kurām ir savs tumšais izskats, rāda to. «Visas lapas» – arī gaišās lapas kļūst tumšas (bildes un video paliek kā ir); izņēmumus var likt lapas izvēlnē. Atvērtajām lapām – pēc pārlādes.": "«Site's design» – sites with their own dark look show it. «All pages» – light pages turn dark too (images and video stay as they are); exceptions can be set in the page menu. Open pages – after reload.",
+  "10 s atpakaļ": "Back 10 s",
+  "10 s uz priekšu": "Forward 10 s",
+  "Brauzer jāpatur atvērts – video uz TV iet caur šo datoru.": "Keep Brauzer open – the video goes to the TV through this computer.",
+  "Fails no datora…": "File from computer…",
+  "Google TV / Chromecast tajā pašā tīklā": "Google TV / Chromecast on the same network",
+  "Izslēgt skaņu": "Mute",
+  "Meklē TV tīklā…": "Looking for a TV on the network…",
+  "Neizdevās straumēt uz {0}: {1}": "Could not stream to {0}: {1}",
+  "Pauze / atskaņot": "Pause / play",
+  "Savienojas ar {0}…": "Connecting to {0}…",
+  "Straumē uz {0}": "Streaming to {0}",
+  "Straumēt failu uz TV": "Stream a file to TV",
+  "Straumēt uz TV": "Stream to TV",
+  "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "No TV found. Check that the TV is on and on the same network as the computer.",
+  "TV pults": "TV remote",
+  "Video no šīs lapas…": "Video from this page…",
+  "Video, audio un attēli": "Video, audio and images"
 }

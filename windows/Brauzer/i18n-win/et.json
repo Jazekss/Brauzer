@@ -937,5 +937,22 @@
   "Kā Windows": "Nagu Windows",
   "Vietnes dizains": "Saidi kujundus",
   "Visas lapas": "Kõik lehed",
-  "«Vietnes dizains» – vietnes, kurām ir savs tumšais izskats, rāda to. «Visas lapas» – arī gaišās lapas kļūst tumšas (bildes un video paliek kā ir); izņēmumus var likt lapas izvēlnē. Atvērtajām lapām – pēc pārlādes.": "«Saidi kujundus» – oma tumeda välimusega saidid näitavad seda. «Kõik lehed» – ka heledad lehed muutuvad tumedaks (pildid ja video jäävad samaks); erandid lehe menüüs. Avatud lehed – pärast uuesti laadimist."
+  "«Vietnes dizains» – vietnes, kurām ir savs tumšais izskats, rāda to. «Visas lapas» – arī gaišās lapas kļūst tumšas (bildes un video paliek kā ir); izņēmumus var likt lapas izvēlnē. Atvērtajām lapām – pēc pārlādes.": "«Saidi kujundus» – oma tumeda välimusega saidid näitavad seda. «Kõik lehed» – ka heledad lehed muutuvad tumedaks (pildid ja video jäävad samaks); erandid lehe menüüs. Avatud lehed – pärast uuesti laadimist.",
+  "10 s atpakaļ": "10 s tagasi",
+  "10 s uz priekšu": "10 s edasi",
+  "Brauzer jāpatur atvērts – video uz TV iet caur šo datoru.": "Hoia Brauzer avatuna – video liigub telerisse selle arvuti kaudu.",
+  "Fails no datora…": "Fail arvutist…",
+  "Google TV / Chromecast tajā pašā tīklā": "Google TV / Chromecast samas võrgus",
+  "Izslēgt skaņu": "Vaigista",
+  "Meklē TV tīklā…": "Otsin võrgust telerit…",
+  "Neizdevās straumēt uz {0}: {1}": "Voogedastus seadmesse {0} ebaõnnestus: {1}",
+  "Pauze / atskaņot": "Paus / esita",
+  "Savienojas ar {0}…": "Ühendun seadmega {0}…",
+  "Straumē uz {0}": "Voogedastus: {0}",
+  "Straumēt failu uz TV": "Voogedasta fail telerisse",
+  "Straumēt uz TV": "Voogedasta telerisse",
+  "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "Telerit ei leitud. Kontrolli, kas teler on sees ja arvutiga samas võrgus.",
+  "TV pults": "Teleri pult",
+  "Video no šīs lapas…": "Video sellelt lehelt…",
+  "Video, audio un attēli": "Video, heli ja pildid"
 }

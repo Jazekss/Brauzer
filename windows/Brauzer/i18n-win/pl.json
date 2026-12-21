@@ -937,5 +937,22 @@
   "Kā Windows": "Jak Windows",
   "Vietnes dizains": "Projekt strony",
   "Visas lapas": "Wszystkie strony",
-  "«Vietnes dizains» – vietnes, kurām ir savs tumšais izskats, rāda to. «Visas lapas» – arī gaišās lapas kļūst tumšas (bildes un video paliek kā ir); izņēmumus var likt lapas izvēlnē. Atvērtajām lapām – pēc pārlādes.": "«Projekt strony» – strony z własnym ciemnym wyglądem pokażą go. «Wszystkie strony» – jasne strony też stają się ciemne (obrazy i wideo bez zmian); wyjątki w menu strony. Otwarte strony – po odświeżeniu."
+  "«Vietnes dizains» – vietnes, kurām ir savs tumšais izskats, rāda to. «Visas lapas» – arī gaišās lapas kļūst tumšas (bildes un video paliek kā ir); izņēmumus var likt lapas izvēlnē. Atvērtajām lapām – pēc pārlādes.": "«Projekt strony» – strony z własnym ciemnym wyglądem pokażą go. «Wszystkie strony» – jasne strony też stają się ciemne (obrazy i wideo bez zmian); wyjątki w menu strony. Otwarte strony – po odświeżeniu.",
+  "10 s atpakaļ": "10 s wstecz",
+  "10 s uz priekšu": "10 s do przodu",
+  "Brauzer jāpatur atvērts – video uz TV iet caur šo datoru.": "Nie zamykaj Brauzer – wideo trafia do TV przez ten komputer.",
+  "Fails no datora…": "Plik z komputera…",
+  "Google TV / Chromecast tajā pašā tīklā": "Google TV / Chromecast w tej samej sieci",
+  "Izslēgt skaņu": "Wycisz",
+  "Meklē TV tīklā…": "Szukanie TV w sieci…",
+  "Neizdevās straumēt uz {0}: {1}": "Nie udało się przesłać do {0}: {1}",
+  "Pauze / atskaņot": "Pauza / odtwórz",
+  "Savienojas ar {0}…": "Łączenie z {0}…",
+  "Straumē uz {0}": "Przesyłanie do {0}",
+  "Straumēt failu uz TV": "Prześlij plik do TV",
+  "Straumēt uz TV": "Prześlij do TV",
+  "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "Nie znaleziono TV. Sprawdź, czy TV jest włączony i w tej samej sieci co komputer.",
+  "TV pults": "Pilot TV",
+  "Video no šīs lapas…": "Wideo z tej strony…",
+  "Video, audio un attēli": "Wideo, audio i obrazy"
 }

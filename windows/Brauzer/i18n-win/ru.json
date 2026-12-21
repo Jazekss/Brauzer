@@ -937,5 +937,22 @@
   "Kā Windows": "Как Windows",
   "Vietnes dizains": "Дизайн сайта",
   "Visas lapas": "Все страницы",
-  "«Vietnes dizains» – vietnes, kurām ir savs tumšais izskats, rāda to. «Visas lapas» – arī gaišās lapas kļūst tumšas (bildes un video paliek kā ir); izņēmumus var likt lapas izvēlnē. Atvērtajām lapām – pēc pārlādes.": "«Дизайн сайта» – сайты со своим тёмным оформлением показывают его. «Все страницы» – светлые страницы тоже темнеют (картинки и видео без изменений); исключения – в меню страницы. Открытые страницы – после перезагрузки."
+  "«Vietnes dizains» – vietnes, kurām ir savs tumšais izskats, rāda to. «Visas lapas» – arī gaišās lapas kļūst tumšas (bildes un video paliek kā ir); izņēmumus var likt lapas izvēlnē. Atvērtajām lapām – pēc pārlādes.": "«Дизайн сайта» – сайты со своим тёмным оформлением показывают его. «Все страницы» – светлые страницы тоже темнеют (картинки и видео без изменений); исключения – в меню страницы. Открытые страницы – после перезагрузки.",
+  "10 s atpakaļ": "Назад на 10 с",
+  "10 s uz priekšu": "Вперёд на 10 с",
+  "Brauzer jāpatur atvērts – video uz TV iet caur šo datoru.": "Не закрывайте Brauzer – видео идёт на ТВ через этот компьютер.",
+  "Fails no datora…": "Файл с компьютера…",
+  "Google TV / Chromecast tajā pašā tīklā": "Google TV / Chromecast в той же сети",
+  "Izslēgt skaņu": "Без звука",
+  "Meklē TV tīklā…": "Поиск ТВ в сети…",
+  "Neizdevās straumēt uz {0}: {1}": "Не удалось транслировать на {0}: {1}",
+  "Pauze / atskaņot": "Пауза / воспроизвести",
+  "Savienojas ar {0}…": "Подключение к {0}…",
+  "Straumē uz {0}": "Трансляция на {0}",
+  "Straumēt failu uz TV": "Транслировать файл на ТВ",
+  "Straumēt uz TV": "Транслировать на ТВ",
+  "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "ТВ не найден. Проверьте, что ТВ включён и в той же сети, что и компьютер.",
+  "TV pults": "Пульт ТВ",
+  "Video no šīs lapas…": "Видео с этой страницы…",
+  "Video, audio un attēli": "Видео, аудио и изображения"
 }

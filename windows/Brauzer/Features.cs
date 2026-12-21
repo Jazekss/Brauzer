@@ -737,6 +737,18 @@ public partial class MainWindow
         var m = new ContextMenu { PlacementTarget = MediaBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
         if (VideoGrab.YouTubeId(t.Url) is { } ytId)
             MI(m, L.T("Lejupielādēt video…"), "\uE896", () => YouTubeDl.ShowMenu(this, t, ytId)).ToolTip = L.T("Izvēlies kvalitāti; video un skaņa tiek apvienoti vienā MP4 failā");
+        var castable = t.Media.Where(x => x.Kind is "video" or "hls" or "audio").ToList();
+        if (castable.Count > 0)
+        {
+            string CName((string Url, string Kind, string Label) x) => x.Label.Length > 0 ? x.Label : t.Title;
+            if (castable.Count == 1) MI(m, L.T("Straumēt uz TV"), "\uEC15", () => CastMedia(t, castable[0].Url, castable[0].Kind, CName(castable[0]))).ToolTip = L.T("Google TV / Chromecast tajā pašā tīklā");
+            else
+            {
+                var cs = Sub(m, L.T("Straumēt uz TV"), "\uEC15");
+                foreach (var x in castable) MI(cs, Short(CName(x) + (x.Kind == "hls" ? " · " + L.T("straume") : ""), 60), "", () => CastMedia(t, x.Url, x.Kind, CName(x))).ToolTip = x.Url;
+            }
+            Sep(m);
+        }
         if (svc)
         {
             void Go(VideoGrab.Svc x) => OpenInService(t, x, t.Url);

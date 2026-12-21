@@ -44,6 +44,10 @@ public partial class MainWindow
         MI(m, L.T("Tulkot lapu"), "\uE8C1", () => TranslatePage(t!), page);
         MI(m, L.T("Tulkotājs"), "", () => ShowTranslator(), true);
         MI(m, L.T("Skaņa un video…"), "\uE767", ShowMediaDeck, page);
+        var tv = Sub(m, L.T("Straumēt uz TV"), "\uEC15");
+        if (Casting) MI(tv, L.T("TV pults"), "\uE768", ShowCastRemote);
+        MI(tv, L.T("Fails no datora…"), "\uE8E5", CastFile);
+        if (t?.Media.Any(x => x.Kind is "video" or "hls" or "audio") == true) MI(tv, L.T("Video no šīs lapas…"), "\uE714", () => Media_Click(MediaBtn, new RoutedEventArgs()));
         if (S.PageDark == 2 && page) MI(m, L.T("Tumšais režīms šajā vietnē"), "\uE708", () => ToggleDarkHere(t!), true, check: !DarkOffHere(t!));
         var ft = Sub(m, L.T("Faila rīki"), "\uE8B7");
         MI(ft, L.T("Notīrīt faila metadatus…"), "\uE72E", () => FileTools.CleanPick(this));
