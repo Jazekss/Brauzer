@@ -956,5 +956,12 @@
   "Video no šīs lapas…": "Видео с этой страницы…",
   "Video, audio un attēli": "Видео, аудио и изображения",
   "Savienojas ar {0}… Ja Windows jautā par piekļuvi tīklam – atļauj «Privātajos tīklos», lai TV var saņemt video.": "Подключение к {0}… Если Windows спросит о доступе к сети, разрешите в «Частных сетях», чтобы ТВ получил видео.",
-  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} не удалось загрузить видео. Если Windows спрашивал о доступе к сети, разрешите Brauzer в «Частных сетях» и повторите."
+  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} не удалось загрузить видео. Если Windows спрашивал о доступе к сети, разрешите Brauzer в «Частных сетях» и повторите.",
+  "Atjauninājums gatavs. Brauzer restartēsies, cilnes paliks.": "Обновление готово. Brauzer перезапустится, вкладки останутся.",
+  "Atjauninājums tiks uzstādīts, kad aizvērsi Brauzer": "Обновление установится, когда вы закроете Brauzer",
+  "Pēc aizvēršanas": "После закрытия",
+  "Restartēt tagad": "Перезапустить сейчас",
+  "Tev ir {0}. Atjauninājums lejupielādēsies un uzstādīsies pats – nekas nav jāpārinstalē, Brauzer tikai restartēsies un cilnes paliks.": "У вас {0}. Обновление скачается и установится само – ничего переустанавливать не нужно, Brauzer просто перезапустится, вкладки останутся.",
+  "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Не найден адрес для трансляции этого видео. Запустите видео и попробуйте снова.",
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Этот адрес не видео – сайт отдаёт HTML-страницу. Запустите видео на странице и попробуйте снова."
 }

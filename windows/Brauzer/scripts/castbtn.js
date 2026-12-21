@@ -1,0 +1,43 @@
+// Brauzer: poga «Straumēt uz TV» video stūrī (parādās, kad pele virs video; strādā arī iegultos atskaņotājos)
+(function () {
+  if (window.__bzCastBtn) return; window.__bzCastBtn = 1;
+  if (window.top === window) addEventListener('message', function (e) {
+    var d = e.data;
+    if (d && d.bzCast === 1) try { window.chrome.webview.postMessage(JSON.stringify({ t: 'cast', src: String(d.src || ''), title: String(d.title || '') })); } catch (x) { }
+  });
+  var btn = null, cur = null, hideT = 0, last = 0;
+  function mk() {
+    btn = document.createElement('div');
+    btn.title = window.__bzCastLabel || 'TV';
+    btn.style.cssText = 'position:fixed;z-index:2147483647;width:36px;height:36px;border-radius:9px;background:rgba(18,18,18,.74);display:none;cursor:pointer;align-items:center;justify-content:center;box-shadow:0 1px 5px rgba(0,0,0,.45)';
+    btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><path d="M2 12a9 9 0 0 1 8 8"/><path d="M2 16a5 5 0 0 1 4 4"/><path d="M2 20h.01"/></svg>';
+    btn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (!cur) return;
+      var s = cur.currentSrc || cur.src || '';
+      try { window.top.postMessage({ bzCast: 1, src: s.indexOf('http') === 0 ? s : '', title: document.title }, '*'); } catch (x) { }
+    }, true);
+    (document.body || document.documentElement).appendChild(btn);
+  }
+  function hide() { if (btn && !btn.matches(':hover')) btn.style.display = 'none'; }
+  function place(v) {
+    var r = v.getBoundingClientRect();
+    if (r.width < 200 || r.height < 110) return;
+    if (!btn) mk();
+    cur = v;
+    btn.style.left = (r.right - 46) + 'px'; btn.style.top = (r.top + 10) + 'px'; btn.style.display = 'flex';
+    clearTimeout(hideT); hideT = setTimeout(hide, 2500);
+  }
+  document.addEventListener('mousemove', function (e) {
+    var n = Date.now(); if (n - last < 200) return; last = n;
+    if (!document.querySelector('video')) return;
+    var els = document.elementsFromPoint(e.clientX, e.clientY);
+    for (var i = 0; i < els.length && i < 10; i++) if (els[i].tagName === 'VIDEO') { place(els[i]); return; }
+    // atskaņotāja vadīklas virs video: meklē video zem kursora pēc taisnstūra
+    var vs = document.querySelectorAll('video');
+    for (var j = 0; j < vs.length; j++) {
+      var r = vs[j].getBoundingClientRect();
+      if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { place(vs[j]); return; }
+    }
+  }, { passive: true, capture: true });
+})();

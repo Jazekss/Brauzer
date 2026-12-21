@@ -113,6 +113,17 @@ public static class VideoGrab
         return true;
     }
 
+    /// <summary>Atbilde ar Content-Type: straumes bez .m3u8 adresē atrod pēc tipa; HTML «video» adreses izmet</summary>
+    public static bool SniffResponse(BrowserTab t, string url, string ctype)
+    {
+        ctype = ctype.ToLowerInvariant();
+        if (ctype.StartsWith("text/html")) return t.Media.RemoveAll(x => x.Url == url) > 0;
+        if (!ctype.Contains("mpegurl") || !url.StartsWith("http") || t.Media.Any(x => x.Url == url) || t.MediaChildren.Contains(url) || t.Media.Count >= 50) return false;
+        if (t.Media.Any(x => x.Kind == "hls")) return false; // galvenais saraksts jau ir (šis, visticamāk, apakšsaraksts)
+        t.Media.Add((url, "hls", ""));
+        return true;
+    }
+
     // ------------------------------------------------------------
     //  HLS lejupielāde
     // ------------------------------------------------------------

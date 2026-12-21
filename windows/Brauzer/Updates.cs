@@ -60,6 +60,9 @@ public static class Updates
     public static void Start()
     {
         if (timer != null) return;
+        // portatīvā atjaunināšana: vecā exe kopija paliek blakus līdz nākamajai palaišanai
+        try { foreach (var f in Directory.GetFiles(Path.GetDirectoryName(Environment.ProcessPath)!, "*.bz-old")) File.Delete(f); } catch { }
+        Application.Current.Exit += (_, _) => ApplyPending();
         timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         timer.Tick += async (_, _) =>
         {
@@ -189,9 +192,7 @@ public static class Updates
         st.Children.Add(UI.Text(L.T("Pieejama jauna versija {0}", rel.Version), 14, "Text", FontWeights.SemiBold));
         st.Children.Add(UI.Text(skipped
             ? L.T("Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.", Current)
-            : L.T(rel.ExeName?.Contains("setup", StringComparison.OrdinalIgnoreCase) == true
-                ? "Tev ir {0}. Tiks lejupielādēts un palaists jaunās versijas instalētājs; Brauzer aizvērsies."
-                : "Tev ir {0}. Jaunā versija tiks lejupielādēta blakus pašreizējai un palaista; vecā aizvērsies.", Current), 12, "Dim", wrap: true, margin: new Thickness(0, 4, 0, 0)));
+            : L.T("Tev ir {0}. Atjauninājums lejupielādēsies un uzstādīsies pats – nekas nav jāpārinstalē, Brauzer tikai restartēsies un cilnes paliks.", Current), 12, "Dim", wrap: true, margin: new Thickness(0, 4, 0, 0)));
         var status = UI.Text("", 12, "Dim", wrap: true, margin: new Thickness(0, 6, 0, 0));
         st.Children.Add(status);
         var pop = new System.Windows.Controls.Primitives.Popup
@@ -202,6 +203,7 @@ public static class Updates
         var hide = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         hide.Tick += (_, _) => { if (!card.IsMouseOver) { hide.Stop(); pop.IsOpen = false; } };
         Button? install = null;
+        var btns = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
         install = UI.Button(L.T("Lejupielādēt un uzstādīt"), async () =>
         {
             hide.Stop(); install!.IsEnabled = false;
@@ -212,15 +214,19 @@ public static class Updates
             try
             {
                 var path = await DownloadAsync(rel, p => owner.Dispatcher.BeginInvoke(() => status.Text = L.T("Lejupielādē… {0}%", p)));
-                status.Text = L.T("Palaiž jauno versiju…");
-                // portatīvais exe: jaunā versija sagaida, kamēr šī aizveras (vienas instances režīms); instalētājs pats aizver Brauzer
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Arguments = path.Contains("setup", StringComparison.OrdinalIgnoreCase) ? "" : "--after-update" });
-                foreach (var x in App.Windows.ToList()) x.Close();
-                Application.Current.Shutdown();
+                // gatavs: restartēt tagad vai uzstādīt, kad Brauzer tiks aizvērts (bez pārinstalēšanas – cilnes atjaunojas)
+                status.Text = L.T("Atjauninājums gatavs. Brauzer restartēsies, cilnes paliks.");
+                btns.Children.Clear();
+                var now = UI.Button(L.T("Restartēt tagad"), () => { pop.IsOpen = false; Apply(path, relaunch: true); }, "AccentBtn", "\uE72C");
+                var later = UI.Button(L.T("Pēc aizvēršanas"), () =>
+                {
+                    pending = path; pop.IsOpen = false;
+                    owner.Toast(L.T("Atjauninājums tiks uzstādīts, kad aizvērsi Brauzer"));
+                });
+                foreach (var b in new[] { now, later }) { b.Margin = new Thickness(0, 0, 6, 6); btns.Children.Add(b); }
             }
             catch (Exception ex) { App.Log(ex); status.Text = L.T("Neizdevās: {0}", ex.Message); install.IsEnabled = true; }
         }, "AccentBtn", "\uE896");
-        var btns = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
         foreach (var b in new[] { install, UI.Button(L.T("Atvērt lapu"), () => { Open(rel.Page); pop.IsOpen = false; }), UI.Button(L.T("Vēlāk"), () => pop.IsOpen = false) })
         { b.Margin = new Thickness(0, 0, 6, 6); btns.Children.Add(b); }
         st.Children.Add(btns);
@@ -231,6 +237,35 @@ public static class Updates
         pop.IsOpen = true;
         hide.Start();
     }
+
+    static string? pending;
+
+    /// <summary>Uzstāda lejupielādēto atjauninājumu bez pārinstalēšanas: instalētājs klusi (pats palaiž Brauzer no jauna),
+    /// portatīvais exe nomaina sevi tajā pašā vietā. relaunch=false – pēc aizvēršanas, nepalaižot no jauna.</summary>
+    static void Apply(string path, bool relaunch)
+    {
+        try
+        {
+            if (path.Contains("setup", StringComparison.OrdinalIgnoreCase))
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /SP-" + (relaunch ? "" : " /NORUN") });
+            else
+            {
+                var me = Environment.ProcessPath!;
+                var old = me + ".bz-old";
+                if (File.Exists(old)) File.Delete(old);
+                File.Move(me, old);            // strādājošu exe drīkst pārdēvēt
+                File.Move(path, me);
+                if (relaunch) Process.Start(new ProcessStartInfo(me) { UseShellExecute = true, Arguments = "--after-update" });
+            }
+        }
+        catch (Exception ex) { App.Log(ex); if (relaunch) Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, Arguments = path.Contains("setup", StringComparison.OrdinalIgnoreCase) ? "" : "--after-update" }); }
+        if (!relaunch) return;
+        foreach (var x in App.Windows.ToList()) x.Close();
+        Application.Current.Shutdown();
+    }
+
+    /// <summary>Izsauc, kad Brauzer aizveras: uzstāda atlikto atjauninājumu</summary>
+    public static void ApplyPending() { if (pending != null) { var p = pending; pending = null; Apply(p, relaunch: false); } }
 
     static void Open(string url) { try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { } }
 

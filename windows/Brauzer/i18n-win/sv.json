@@ -956,5 +956,12 @@
   "Video no šīs lapas…": "Video från den här sidan…",
   "Video, audio un attēli": "Video, ljud och bilder",
   "Savienojas ar {0}… Ja Windows jautā par piekļuvi tīklam – atļauj «Privātajos tīklos», lai TV var saņemt video.": "Ansluter till {0}… Om Windows frågar om nätverksåtkomst, tillåt i «Privata nätverk» så att tv:n kan ta emot videon.",
-  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} kunde inte läsa in videon. Om Windows frågade om nätverksåtkomst, tillåt Brauzer i «Privata nätverk» och försök igen."
+  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} kunde inte läsa in videon. Om Windows frågade om nätverksåtkomst, tillåt Brauzer i «Privata nätverk» och försök igen.",
+  "Atjauninājums gatavs. Brauzer restartēsies, cilnes paliks.": "Uppdateringen är klar. Brauzer startar om, flikarna finns kvar.",
+  "Atjauninājums tiks uzstādīts, kad aizvērsi Brauzer": "Uppdateringen installeras när du stänger Brauzer",
+  "Pēc aizvēršanas": "Efter stängning",
+  "Restartēt tagad": "Starta om nu",
+  "Tev ir {0}. Atjauninājums lejupielādēsies un uzstādīsies pats – nekas nav jāpārinstalē, Brauzer tikai restartēsies un cilnes paliks.": "Du har {0}. Uppdateringen laddas ned och installeras själv – inget att installera om, Brauzer startar bara om och flikarna finns kvar.",
+  "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Hittade ingen strömningsadress för den här videon. Starta videon och försök igen.",
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Adressen är ingen video – webbplatsen returnerar en HTML-sida. Starta videon på sidan och försök igen."
 }

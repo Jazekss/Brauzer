@@ -956,5 +956,12 @@
   "Video no šīs lapas…": "Wideo z tej strony…",
   "Video, audio un attēli": "Wideo, audio i obrazy",
   "Savienojas ar {0}… Ja Windows jautā par piekļuvi tīklam – atļauj «Privātajos tīklos», lai TV var saņemt video.": "Łączenie z {0}… Jeśli Windows zapyta o dostęp do sieci, zezwól w «Sieciach prywatnych», aby TV mógł odebrać wideo.",
-  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} nie mógł załadować wideo. Jeśli Windows pytał o dostęp do sieci, zezwól Brauzer w «Sieciach prywatnych» i spróbuj ponownie."
+  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} nie mógł załadować wideo. Jeśli Windows pytał o dostęp do sieci, zezwól Brauzer w «Sieciach prywatnych» i spróbuj ponownie.",
+  "Atjauninājums gatavs. Brauzer restartēsies, cilnes paliks.": "Aktualizacja gotowa. Brauzer uruchomi się ponownie, karty zostaną.",
+  "Atjauninājums tiks uzstādīts, kad aizvērsi Brauzer": "Aktualizacja zostanie zainstalowana po zamknięciu Brauzer",
+  "Pēc aizvēršanas": "Po zamknięciu",
+  "Restartēt tagad": "Uruchom ponownie teraz",
+  "Tev ir {0}. Atjauninājums lejupielādēsies un uzstādīsies pats – nekas nav jāpārinstalē, Brauzer tikai restartēsies un cilnes paliks.": "Masz {0}. Aktualizacja pobierze się i zainstaluje sama – nic nie trzeba instalować ponownie, Brauzer tylko się uruchomi ponownie, a karty zostaną.",
+  "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Nie znaleziono adresu do przesłania tego wideo. Uruchom wideo i spróbuj ponownie.",
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Ten adres to nie wideo – strona zwraca stronę HTML. Uruchom wideo na stronie i spróbuj ponownie."
 }

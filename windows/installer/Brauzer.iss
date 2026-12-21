@@ -69,3 +69,11 @@ Name: "{autodesktop}\Brauzer"; Filename: "{app}\Brauzer.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Brauzer.exe"; Description: "{cm:LaunchProgram,Brauzer}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; atjauninājums no Brauzer (kluss): pēc uzstādīšanas palaiž Brauzer no jauna, ja vien nav /NORUN (uzstādīts pēc aizvēršanas)
+Filename: "{app}\Brauzer.exe"; Parameters: "--after-update"; Flags: nowait runasoriginaluser; Check: Relaunch
+
+[Code]
+function Relaunch: Boolean;
+begin
+  Result := WizardSilent and (Pos('/NORUN', UpperCase(GetCmdTail)) = 0);
+end;

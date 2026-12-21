@@ -536,6 +536,23 @@ public static class CastRelay
 
     static Task Write(NetworkStream ns, string s) => ns.WriteAsync(Encoding.ASCII.GetBytes(s)).AsTask();
 
+    /// <summary>Atbildes Content-Type (pirmie baiti ar lapas galvenēm); "" – nevar noteikt</summary>
+    public static async Task<string> ProbeAsync(string url, string referer, string cookie, string ua)
+    {
+        try
+        {
+            using var rq = new HttpRequestMessage(HttpMethod.Get, url);
+            if (ua.Length > 0) rq.Headers.TryAddWithoutValidation("User-Agent", ua);
+            if (referer.Length > 0) rq.Headers.TryAddWithoutValidation("Referer", referer);
+            if (cookie.Length > 0) rq.Headers.TryAddWithoutValidation("Cookie", cookie);
+            rq.Headers.TryAddWithoutValidation("Range", "bytes=0-1023");
+            using var cts = new CancellationTokenSource(8000);
+            using var rs = await Http.SendAsync(rq, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+            return rs.Content.Headers.ContentType?.MediaType ?? "";
+        }
+        catch { return ""; }
+    }
+
     public static string ContentType(string url, string kind)
     {
         if (kind == "hls" || url.Split('?')[0].EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)) return "application/x-mpegURL";

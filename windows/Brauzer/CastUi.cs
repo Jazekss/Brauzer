@@ -12,13 +12,13 @@ public partial class MainWindow
     static Window? castWin;
     internal static bool Casting => castSession != null;
 
-    async Task<CastDevice?> PickCastDevice(UIElement anchor)
+    async Task<CastDevice?> PickCastDevice(UIElement anchor, bool alwaysAsk = false)
     {
         Toast(L.T("Meklē TV tīklā…"));
         var list = await CastDiscovery.FindAsync();
         if (list.Count == 0) { Toast(L.T("TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.")); return null; }
         var last = list.FirstOrDefault(d => d.Id == S.CastDevice);
-        if (list.Count == 1) return list[0];
+        if (list.Count == 1 && !alwaysAsk) return list[0];
         var tcs = new TaskCompletionSource<CastDevice?>();
         var m = new ContextMenu { PlacementTarget = anchor, Placement = PlacementMode.Bottom };
         foreach (var d in list.OrderBy(d => d != last))
@@ -29,9 +29,25 @@ public partial class MainWindow
     }
 
     /// <summary>Straumē lapas video: TV saņem to caur Brauzer starpserveri (ar lapas sīkdatnēm un adresi), tāpēc strādā arī tur, kur TV pats nevar</summary>
-    internal async void CastMedia(BrowserTab t, string url, string kind, string title)
+    /// <summary>Poga video stūrī: video adrese (ja tieša) vai lapā atrastā straume. Ierīci vienmēr jautā (lapa pati nevar sākt straumēt).</summary>
+    internal void CastFromPage(BrowserTab t, string src, string title)
     {
-        var dev = await PickCastDevice(MediaBtn);
+        if (t != cur) return;
+        string url = src, kind = src.Split('?')[0].EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase) ? "hls" : "video";
+        if (!src.StartsWith("http"))
+        {
+            // MSE atskaņotāji (blob:) – ņem lapā atrasto straumi
+            var best = t.Media.FirstOrDefault(x => x.Kind == "hls");
+            if (best.Url == null) best = t.Media.FirstOrDefault(x => x.Kind == "video");
+            if (best.Url == null) { Toast(L.T("Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.")); return; }
+            url = best.Url; kind = best.Kind;
+        }
+        CastMedia(t, url, kind, title.Length > 0 ? title : t.Title, ask: true);
+    }
+
+    internal async void CastMedia(BrowserTab t, string url, string kind, string title, bool ask = false)
+    {
+        var dev = await PickCastDevice(MediaBtn, ask);
         if (dev == null) return;
         string cookie = "", ua = "";
         try
@@ -44,6 +60,16 @@ public partial class MainWindow
             }
         }
         catch { }
+        // pārbauda, vai adrese tiešām ir video, nevis HTML lapa
+        var ctype = await CastRelay.ProbeAsync(url, t.Url, cookie, ua);
+        if (ctype.StartsWith("text/html", StringComparison.OrdinalIgnoreCase))
+        {
+            lock (t.Media) t.Media.RemoveAll(x => x.Url == url);
+            UpdateMedia();
+            Toast(L.T("Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz."));
+            return;
+        }
+        if (ctype.Contains("mpegurl", StringComparison.OrdinalIgnoreCase)) kind = "hls";
         await StartCast(dev, CastRelay.ForUrl(dev.Ip, url, t.Url, cookie, ua), CastRelay.ContentType(url, kind), title, kind == "hls" && title.Contains("live", StringComparison.OrdinalIgnoreCase));
     }
 

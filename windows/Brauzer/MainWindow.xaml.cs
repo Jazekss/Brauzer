@@ -225,6 +225,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.WindowCloseRequested += (_, _) => CloseTab(t);
         Downloads.Hook(this, cw);
 
+        // straumes bez .m3u8 adresē (iegultie atskaņotāji) – pēc atbildes tipa
+        cw.WebResourceResponseReceived += (_, e) =>
+        {
+            if (!S.ExtOn("media", t.Incognito)) return;
+            try
+            {
+                var ct = e.Response.Headers.Contains("Content-Type") ? e.Response.Headers.GetHeader("Content-Type") : "";
+                if (ct.Length > 0 && (ct.Contains("mpegurl", StringComparison.OrdinalIgnoreCase) || ct.StartsWith("text/html", StringComparison.OrdinalIgnoreCase))
+                    && VideoGrab.SniffResponse(t, e.Request.Uri, ct)) Dispatcher.BeginInvoke(() => { if (t == cur) UpdateMedia(); });
+            }
+            catch { }
+        };
         // Reklāmu bloķētājs
         cw.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
         cw.WebResourceRequested += (_, e) =>

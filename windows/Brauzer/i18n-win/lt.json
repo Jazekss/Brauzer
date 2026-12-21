@@ -956,5 +956,12 @@
   "Video no šīs lapas…": "Vaizdo įrašas iš šio puslapio…",
   "Video, audio un attēli": "Vaizdo įrašai, garsas ir paveikslėliai",
   "Savienojas ar {0}… Ja Windows jautā par piekļuvi tīklam – atļauj «Privātajos tīklos», lai TV var saņemt video.": "Jungiamasi prie {0}… Jei Windows klausia dėl prieigos prie tinklo, leiskite «Privačiuose tinkluose», kad TV gautų vaizdą.",
-  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} nepavyko įkelti vaizdo. Jei Windows klausė dėl prieigos prie tinklo, leiskite Brauzer «Privačiuose tinkluose» ir bandykite dar kartą."
+  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} nepavyko įkelti vaizdo. Jei Windows klausė dėl prieigos prie tinklo, leiskite Brauzer «Privačiuose tinkluose» ir bandykite dar kartą.",
+  "Atjauninājums gatavs. Brauzer restartēsies, cilnes paliks.": "Atnaujinimas paruoštas. Brauzer pasileis iš naujo, skirtukai liks.",
+  "Atjauninājums tiks uzstādīts, kad aizvērsi Brauzer": "Atnaujinimas bus įdiegtas uždarius Brauzer",
+  "Pēc aizvēršanas": "Uždarius",
+  "Restartēt tagad": "Paleisti iš naujo dabar",
+  "Tev ir {0}. Atjauninājums lejupielādēsies un uzstādīsies pats – nekas nav jāpārinstalē, Brauzer tikai restartēsies un cilnes paliks.": "Turite {0}. Atnaujinimas atsisiųs ir įsidiegs pats – nieko nereikia perdiegti, Brauzer tik pasileis iš naujo, skirtukai liks.",
+  "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Šiam vaizdo įrašui nerastas transliavimo adresas. Paleiskite vaizdo įrašą ir bandykite dar kartą.",
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Šis adresas nėra vaizdo įrašas – svetainė grąžina HTML puslapį. Paleiskite vaizdo įrašą puslapyje ir bandykite dar kartą."
 }

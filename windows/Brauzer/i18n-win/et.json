@@ -956,5 +956,12 @@
   "Video no šīs lapas…": "Video sellelt lehelt…",
   "Video, audio un attēli": "Video, heli ja pildid",
   "Savienojas ar {0}… Ja Windows jautā par piekļuvi tīklam – atļauj «Privātajos tīklos», lai TV var saņemt video.": "Ühendun seadmega {0}… Kui Windows küsib võrgupääsu kohta, luba «Privaatvõrgud», et teler saaks video kätte.",
-  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} ei saanud videot laadida. Kui Windows küsis võrgupääsu kohta, luba Brauzer «Privaatvõrgud» ja proovi uuesti."
+  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} ei saanud videot laadida. Kui Windows küsis võrgupääsu kohta, luba Brauzer «Privaatvõrgud» ja proovi uuesti.",
+  "Atjauninājums gatavs. Brauzer restartēsies, cilnes paliks.": "Värskendus on valmis. Brauzer taaskäivitub, vahekaardid jäävad.",
+  "Atjauninājums tiks uzstādīts, kad aizvērsi Brauzer": "Värskendus paigaldatakse, kui sulged Brauzeri",
+  "Pēc aizvēršanas": "Pärast sulgemist",
+  "Restartēt tagad": "Taaskäivita kohe",
+  "Tev ir {0}. Atjauninājums lejupielādēsies un uzstādīsies pats – nekas nav jāpārinstalē, Brauzer tikai restartēsies un cilnes paliks.": "Sul on {0}. Värskendus laadib ja paigaldab end ise – midagi pole vaja uuesti paigaldada, Brauzer lihtsalt taaskäivitub ja vahekaardid jäävad.",
+  "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Selle video voogedastuse aadressi ei leitud. Käivita video ja proovi uuesti.",
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "See aadress pole video – sait tagastab HTML-lehe. Käivita video lehel ja proovi uuesti."
 }

@@ -32,7 +32,7 @@ public partial class MainWindow
         return File.Exists(f) ? File.ReadAllText(f) : null;
     }
 
-    static string? darkScript;
+    static string? darkScript, castBtnScript;
     static string? eyeScript, fixScript, videoScript, ytdlScript, h264Script;
     static string? OverlayScript => overlayScript ??= ReadScript("overlays.js");
 
@@ -59,6 +59,7 @@ public partial class MainWindow
         await Add(OverlayScript, "popups");
         await Add(PasswordScript, "passwords"); // slepenajā režīmā – sava paroļu glabātuve; inkognito – tikai aizpilda (ja ieslēgts)
         await Add(MediaScript, "media");
+        if ((castBtnScript ??= ReadScript("castbtn.js")) is { } cb) await Add("window.__bzCastLabel=" + JsonSerializer.Serialize(L.T("Straumēt uz TV")) + ";" + cb, "media");
         await cw.AddScriptToExecuteOnDocumentCreatedAsync(ExtStore.Script);
         await cw.AddScriptToExecuteOnDocumentCreatedAsync(ChromeStore.Script(L.T("Pievienot Brauzer")));
         // veikala «Krāsu pipete»: paplašinājuma skripts (izolētā pasaulē) prasa Brauzer pipeti caur window.postMessage
@@ -134,6 +135,7 @@ public partial class MainWindow
                 if (t == cur) UpdateMedia();
                 return;
             }
+            if (kind == "cast") { var src = r.TryGetProperty("src", out var cs0) ? cs0.GetString() ?? "" : ""; var ttl = r.TryGetProperty("title", out var ct0) ? ct0.GetString() ?? "" : ""; Dispatcher.BeginInvoke(() => CastFromPage(t, src, ttl)); return; }
             if (kind == "adtap") { AdTap(t, e.Source, r); return; }
             if (kind is "ytdl" or "ytready") { OnYtMessage(t, e.Source, r, kind); return; }
             if (kind is "extinstall" or "extlist") { ExtStore.OnMessage(this, t, e.Source, r, kind); return; }
