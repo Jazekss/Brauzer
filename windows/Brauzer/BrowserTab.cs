@@ -162,6 +162,10 @@ public class BrowserTab : INotifyPropertyChanged
     /// <summary>Sīkdatņu logs šajā lapā: "" | "rejected" | "accepted"</summary>
     public string Consent { get; set; } = "";
     public int PopupsClosed { get; set; }
+    /// <summary>Media Deck: skaļums (1 = 100 %), zemie, vidējie, augstie (dB), kino režīms; skripts tikai, ja kaut kas mainīts</summary>
+    public double DeckGain = 1, DeckBass, DeckMid, DeckTreble;
+    public bool DeckDim;
+    public string? DeckScriptId;
     /// <summary>Lapā atrastie mediju faili (Satura lejupielādētājs)</summary>
     public List<(string Url, string Kind, string Label)> Media { get; } = new();
     public HashSet<string> MediaChildren { get; } = new();

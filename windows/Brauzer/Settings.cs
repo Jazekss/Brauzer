@@ -78,6 +78,12 @@ public class Settings
     public bool BackCache { get; set; } = true;
     /// <summary>Video atskaņotājiem (hls.js) lielāks buferis uz priekšu – mazāk raustīšanās lēnā internetā</summary>
     public bool VideoBuffer { get; set; } = true;
+    /// <summary>Izsekošanas parametri (utm_, fbclid…) tiek izņemti no saitēm pirms atvēršanas</summary>
+    public bool CleanLinks { get; set; } = true;
+    /// <summary>Lapu tumšais režīms: 0 – kā Windows, 1 – vietnes tumšais dizains, 2 – arī gaišās lapas tumšas</summary>
+    public int PageDark { get; set; }
+    /// <summary>Vietnes, kurās piespiedu tumšais režīms izslēgts</summary>
+    public List<string> DarkOff { get; set; } = new();
     /// <summary>Sinhronizēt vēsturi (pēdējās 30 dienas) ar citām ierīcēm</summary>
     public bool SyncHistory { get; set; } = true;
     /// <summary>YouTube tikai H.264 (videokarte atšifrē) – vājākiem datoriem (≤4 kodoli) ieslēgts pēc noklusējuma</summary>

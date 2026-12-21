@@ -189,6 +189,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             t.Loading = true;
             t.Sleeping = false;
             if (!IsBlank(e.Uri)) UpdateStart(t, hide: true);
+            if (S.CleanLinks && CleanUrl.Clean(e.Uri) is { } clean)
+            {
+                e.Cancel = true;
+                cw.Navigate(clean);
+                return;
+            }
             if (e.IsUserInitiated || !e.IsRedirected) ResetSiteState(t);
             if (t == cur) { StartProgress(); UpdateBlocked(); }
         };

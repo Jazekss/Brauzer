@@ -72,3 +72,19 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
 23. ✅ Windows + Android (2026-12-21; Android nepārbaudīts) **Abās: sīkdatņu/uznirstošo logu ikona** blakus bloķētāja ikonai – redzams, vai logs noraidīts vai apstiprināts; var atspējot konkrētai vietnei (lai logs parādās un var pats apstiprināt).
 24. ✅ Windows + Android (2026-12-21: Windows Iestatījumi → Privātums → «Vietnes»; Android Iestatījumi → Reklāmu bloķētājs → «Vietnes ›» un zīme adreses joslā; Android nepārbaudīts) **Iestatījumi: jauna sadaļa par vietnēm** – visu vietņu informācija: uznirstošie logi, sīkdatņu (noraidīts/apstiprināts), bloķētās reklāmas. Kompakti: sadaļās ar daudzām vietnēm/datiem – atsevišķa lapa vai modāls logs, kur var noņemt / dzēst visu. Izņēmumu sarakstu (piem., «Neaizvērt uznirstošos logus») nerādīt atvērtu pašā iestatījumu lapā.
 25. ✅ (2026-12-21, telefonā vēl nepārbaudīts: PackageInstaller) **Telefonā: atjauninājuma instalēšana nestrādā** – lejupielādē, no paziņojuma «Atvērt ar…» → apstiprina → nekas nenotiek. Vajag: pārlūks pats lejupielādē APK savā mapē, pēc lejupielādes pats piedāvā instalēt, pēc instalēšanas izdzēš.
+
+## Rīki un paplašinājumi (plāns 2026-12-21) – vispirms Windows, tad izvēlas, ko pārnest uz Android
+
+Princips: nekas neaizņem resursus, ja neizmanto; smagie faili (ffmpeg, Whisper modeļi, AI modelis) lejupielādējas tikai pēc lietotāja izvēles, izmērs redzams. Android Play versijai izpildāmais kods (native .so) jāiekļauj APK vai Play Feature Delivery moduļos, lejupielādēt drīkst tikai datus (modeļus).
+
+**1. posms ✅ Windows (2026-12-21)**
+26. ✅ Labais klikšķis uz piespraustā paplašinājuma: iestatījumi, paslēpt no rīkjoslas, atslēgt, pārvaldīt.
+27. ✅ Kontrolsummas (SHA-256 / SHA-1 / MD5 + salīdzināšana): lejupielāžu izvēlnē un izvēlnē «Faila rīki».
+28. ✅ Metadatu tīrītājs: JPEG (EXIF/GPS/kamera/IPTC/XMP, orientācija paliek), PNG, WebP, DOCX/XLSX/PPTX (autors, labotājs, laiki, uzņēmums, rsid). Izveido «-clean» kopiju. PDF – vēlāk ar PDF rīku. WebP nav testēts.
+29. ✅ Media Deck («Skaņa un video…»): skaļums līdz 600 % ar ierobežotāju, 3 joslu ekvalaizeris, kino režīms; katrai cilnei; citu domēnu video neaiztiek (Web Audio tos padarītu klusus). Skripts kopīgs ar Android (assets/scripts/mediadeck.js).
+30. ✅ Tīras saites (Privātums): utm_, fbclid, gclid, YouTube si u.c. izņem pirms atvēršanas.
+31. ✅ Lapu tumšais režīms (Izskats): Kā Windows / Vietnes dizains / Visas lapas (gaišās lapas invertē, bildes/video paliek; izņēmums lapas izvēlnē).
+
+**2. posms – tīkls:** straumēšana uz TV (Google TV = Chromecast: video adresi sūta TV, TV pats ielādē → nav raustīšanās; ja vietne prasa galvenes/sīkdatnes – caur Brauzer starpserveri; Android: paziņojuma/bloķēta ekrāna pults – pauze, skaļums, laika josla), LAN Drop ar to pašu lokālo serveri.
+**3. posms – faili:** Convert (attēli → ffmpeg video/audio → fona noņemšana), Archive Inspector, Site Snapshot.
+**4. posms – lielie:** Tore, API Workbench, Local Whisper, PDF; vienotā konteksta izvēlne. Alternatīvas: Video Controls+ (SponsorBlock), Profiles, Script Runner, Focus & Sleep.

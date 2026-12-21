@@ -32,6 +32,7 @@ public partial class MainWindow
         return File.Exists(f) ? File.ReadAllText(f) : null;
     }
 
+    static string? darkScript;
     static string? eyeScript, fixScript, videoScript, ytdlScript, h264Script;
     static string? OverlayScript => overlayScript ??= ReadScript("overlays.js");
 
@@ -66,6 +67,7 @@ public partial class MainWindow
         if ((eyeScript ??= ReadScript("pweye.js")) is { } eye) await cw.AddScriptToExecuteOnDocumentCreatedAsync(eye);
         if ((fixScript ??= ReadScript("sitefix.js")) is { } fix) await cw.AddScriptToExecuteOnDocumentCreatedAsync(fix.Replace("__BZLANG__", L.Code));
         await Add(adSkipScript ??= ReadScript("adskip.js"), "adblock");
+        if ((darkScript ??= ReadScript("darkpage.js")) is { } dk) await cw.AddScriptToExecuteOnDocumentCreatedAsync(dk);
         if (S.VideoBuffer && (videoScript ??= ReadScript("videobuf.js")) is { } vb) await cw.AddScriptToExecuteOnDocumentCreatedAsync(vb);
         if (S.YtH264 && (h264Script ??= ReadScript("yth264.js")) is { } h2) await cw.AddScriptToExecuteOnDocumentCreatedAsync(h2);
         cw.WebMessageReceived += (_, e) => OnPageMessage(t, e);
@@ -86,7 +88,9 @@ public partial class MainWindow
         {
             if (offScripts.TryGetValue(t, out var old)) cw.RemoveScriptToExecuteOnDocumentCreated(old);
             offScripts[t] = await cw.AddScriptToExecuteOnDocumentCreatedAsync("window.__bzOff=" + OffJson(t.Incognito) + ";window.__bzCkAccept=" + (S.ConsentAccept ? "true" : "false") + ";window.__bzCa=function(h){var l=" + JsonSerializer.Serialize(S.ConsentAllow) + ";return l.some(function(x){return h===x||h.endsWith('.'+x)})};"
-                + "window.__bzAa=function(h){var l=" + JsonSerializer.Serialize(S.AdAllow) + ";return l.some(function(x){return h===x||h.endsWith('.'+x)})};");
+                + "window.__bzAa=function(h){var l=" + JsonSerializer.Serialize(S.AdAllow) + ";return l.some(function(x){return h===x||h.endsWith('.'+x)})};"
+                + "window.__bzDark=" + (S.PageDark == 2 ? "true" : "false") + ";window.__bzDo=function(h){var l=" + JsonSerializer.Serialize(S.DarkOff) + ";return l.some(function(x){return h===x||h.endsWith('.'+x)})};");
+            cw.Profile.PreferredColorScheme = S.PageDark > 0 ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Auto;
         }
         catch { }
     }

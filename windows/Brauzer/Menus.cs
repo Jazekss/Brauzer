@@ -43,6 +43,11 @@ public partial class MainWindow
         MI(m, t?.ReaderUrl.Length > 0 ? L.T("Aizvērt lasīšanas režīmu") : L.T("Lasīšanas režīms"), "", () => ToggleReader(t!), page);
         MI(m, L.T("Tulkot lapu"), "\uE8C1", () => TranslatePage(t!), page);
         MI(m, L.T("Tulkotājs"), "", () => ShowTranslator(), true);
+        MI(m, L.T("Skaņa un video…"), "\uE767", ShowMediaDeck, page);
+        if (S.PageDark == 2 && page) MI(m, L.T("Tumšais režīms šajā vietnē"), "\uE708", () => ToggleDarkHere(t!), true, check: !DarkOffHere(t!));
+        var ft = Sub(m, L.T("Faila rīki"), "\uE8B7");
+        MI(ft, L.T("Notīrīt faila metadatus…"), "\uE72E", () => FileTools.CleanPick(this));
+        MI(ft, L.T("Faila kontrolsumma…"), "\uE9D5", () => FileTools.ChecksumPick(this));
         MI(m, L.T("Bloķēt elementu"), "\uEA18", StartPicker, page);
         var hidden = page ? HiddenHere(t!) : new();
         if (hidden.Count > 0)

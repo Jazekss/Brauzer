@@ -389,6 +389,7 @@ public partial class MainWindow
                 pb.SetResourceReference(StyleProperty, "NavBtn");
                 System.Windows.Automation.AutomationProperties.SetName(pb, L.T("Paroles"));
                 pb.Click += (_, _) => OpenSettings("passwords");
+                pb.MouseRightButtonUp += (_, ev) => { ev.Handled = true; PinnedExtMenu(pb, "passwords", false); };
                 PinnedExtsBar.Children.Add(pb);
                 continue;
             }
@@ -400,12 +401,31 @@ public partial class MainWindow
             System.Windows.Automation.AutomationProperties.SetName(b, e.Name);
             var key = id;
             b.Click += (_, _) => OpenExtensionPopup(key, b);
+            b.MouseRightButtonUp += (_, ev) => { ev.Handled = true; PinnedExtMenu(b, key, true); };
             PinnedExtsBar.Children.Add(b);
         }
     }
 
+    /// <summary>Labais klikšķis uz piespraustā paplašinājuma: paslēpt no rīkjoslas, atslēgt, iestatījumi</summary>
+    void PinnedExtMenu(Button b, string id, bool hasOptions)
+    {
+        var inc = cur?.Incognito == true;
+        var m = new ContextMenu { PlacementTarget = b, Placement = PlacementMode.Bottom };
+        if (hasOptions) MI(m, L.T("Paplašinājuma iestatījumi"), "\uE713", () => OpenExtensionPopup(id, b, options: true));
+        else MI(m, L.T("Atvērt"), "\uE8A7", () => OpenSettings(id));
+        MI(m, L.T("Paslēpt no rīkjoslas"), "\uE77A", () =>
+        {
+            S.PinnedExts.Remove(id); S.Save();
+            foreach (var w in App.Windows) w.RefreshPinnedExts();
+        });
+        MI(m, L.T("Atslēgt paplašinājumu"), "\uE7E8", () => { Extensions.Set(id, inc, false); Toast(L.T("Paplašinājums atslēgts")); });
+        Sep(m);
+        MI(m, L.T("Pārvaldīt paplašinājumus"), "\uEA86", () => OpenSettings("extensions"));
+        m.IsOpen = true;
+    }
+
     /// <summary>Atver paplašinājuma uznirstošo lapu (manifest action.default_popup) vai iestatījumus mazā logā zem ikonas</summary>
-    async void OpenExtensionPopup(string id, FrameworkElement anchor)
+    async void OpenExtensionPopup(string id, FrameworkElement anchor, bool options = false)
     {
         if (!S.Exts.TryGetValue(id, out var e) || e.WvId.Length == 0) { Toast(L.T("Paplašinājums vēl nav ielādēts")); return; }
         string page = "";
@@ -414,19 +434,19 @@ public partial class MainWindow
             using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(System.IO.Path.Combine(e.Path, "manifest.json")));
             var r = doc.RootElement;
             // veikala paplašinājumi: poga darbojas aktīvajā lapā (WebView2 neatbalsta chrome.action.onClicked)
-            if (r.TryGetProperty("brauzer_action", out var ba) && ba.GetString() is { Length: > 0 } act)
+            if (!options && r.TryGetProperty("brauzer_action", out var ba) && ba.GetString() is { Length: > 0 } act)
             {
                 if (act == "color-picker" && cur != null) GrantEyeDropper(cur);
                 if (cur?.Web.CoreWebView2 is { } cw) _ = cw.ExecuteScriptAsync("window.postMessage({bzExtAction:" + System.Text.Json.JsonSerializer.Serialize(act) + "},'*')");
                 return;
             }
-            foreach (var k in new[] { "action", "browser_action", "page_action" })
+            if (!options) foreach (var k in new[] { "action", "browser_action", "page_action" })
                 if (r.TryGetProperty(k, out var a) && a.TryGetProperty("default_popup", out var p) && p.GetString() is { Length: > 0 } pp) { page = pp; break; }
             if (page.Length == 0 && r.TryGetProperty("options_ui", out var ou) && ou.TryGetProperty("page", out var op)) page = op.GetString() ?? "";
             if (page.Length == 0 && r.TryGetProperty("options_page", out var o2)) page = o2.GetString() ?? "";
         }
         catch { }
-        if (page.Length == 0) { Toast(L.T("Šim paplašinājumam nav sava loga")); return; }
+        if (page.Length == 0) { Toast(L.T(options ? "Šim paplašinājumam nav iestatījumu" : "Šim paplašinājumam nav sava loga")); return; }
         var env = await App.EnvAsync();
         var web = new Microsoft.Web.WebView2.Wpf.WebView2();
         var win = new Window

@@ -164,6 +164,12 @@ public partial class SettingsPage : Grid, IDisposable
         var a = Sec("appearance", L.T("Izskats"), "");
         Add(a, L.T("Tēma"), L.T("Sistēmas tēma seko Windows iestatījumiem"),
             UI.Chips(new[] { L.T("Sistēma"), L.T("Gaišā"), L.T("Tumšā") }, S.Theme, i => { S.Theme = i; Theme.Apply(i); MainWindow.SettingsChanged(); }));
+        Add(a, L.T("Lapu tumšais režīms"), L.T("«Vietnes dizains» – vietnes, kurām ir savs tumšais izskats, rāda to. «Visas lapas» – arī gaišās lapas kļūst tumšas (bildes un video paliek kā ir); izņēmumus var likt lapas izvēlnē. Atvērtajām lapām – pēc pārlādes."),
+            UI.Chips(new[] { L.T("Kā Windows"), L.T("Vietnes dizains"), L.T("Visas lapas") }, S.PageDark, i =>
+            {
+                S.PageDark = i; S.Save();
+                foreach (var w in App.Windows) foreach (var x in w.Tabs) _ = w.UpdateOffScriptAsync(x);
+            }));
         // Tēmas pakete: pazīstams izkārtojums tiem, kas nāk no cita pārlūka (krāsas, ciļņu forma, rīkjoslas blīvums, adreses josla)
         var lookTitle = L.T("Izkārtojums");
         var lookDesc = L.T("Pazīstams izskats, ja nāc no cita pārlūka – ciļņu forma, rīkjoslas blīvums un krāsas. Katram ir gaišā un tumšā versija.");
@@ -278,6 +284,8 @@ public partial class SettingsPage : Grid, IDisposable
             UI.Switch(S.ConsentAccept, v => { S.ConsentAccept = v; S.Save(); foreach (var w in App.Windows) foreach (var x in w.Tabs) _ = w.UpdateOffScriptAsync(x); }));
         Add(pr, L.T("Vietnes"), L.T("Bloķētās reklāmas, sīkdatņu un uznirstošie logi katrā vietnē; izņēmumi, kur bloķētāju vai logu aizvēršanu izslēgt. Ātri: ikonas adreses joslā."),
             UI.Button(L.T("Atvērt ({0})", SiteStats.All.Keys.Concat(S.AdAllow).Concat(S.ConsentAllow).Distinct().Count()), () => { win.ShowSitesWindow(); Refresh(); }));
+        Add(pr, L.T("Tīras saites"), L.T("Pirms lapas atvēršanas no adreses izņem izsekošanas parametrus (utm_, fbclid, gclid, YouTube si u.c.). Lapa atveras tāpat."),
+            UI.Switch(S.CleanLinks, v => { S.CleanLinks = v; S.Save(); }));
         Add(pr, L.T("Uznirstošo logu aizvērējs"), L.T("Aizver logus, kas aizsedz lapu"), UI.Switch(S.ExtOn("popups", false), v => Extensions.Set("popups", false, v)));
         Add(pr, L.T("Notīrīt pārlūkošanas datus"), L.T("Dzēš sīkdatnes, kešatmiņu un vietņu datus parastajā režīmā (vēsture, grāmatzīmes un paroles paliek)"),
             UI.HoldButton(L.T("Notīrīt"), ClearData));

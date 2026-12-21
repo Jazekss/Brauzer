@@ -339,6 +339,11 @@ public static class Downloads
         MainWindow.MI(m, L.T("Atvērt"), "", () => Open(d), d.Done && File.Exists(d.Path));
         if (d.IsExt) MainWindow.MI(m, L.T("Pievienot kā paplašinājumu"), "\uEA86", () => _ = ExtFile.OfferAsync(w, d.Path, d.Url, d.Ext));
         MainWindow.MI(m, L.T("Rādīt mapē"), "", () => ShowInFolder(d));
+        if (d.Done && File.Exists(d.Path))
+        {
+            MainWindow.MI(m, L.T("Kontrolsumma (SHA-256 / MD5)"), "\uE9D5", () => FileTools.Checksum(w, d.Path));
+            if (FileTools.CanClean(d.Path)) MainWindow.MI(m, L.T("Notīrīt metadatus"), "\uE72E", () => FileTools.Clean(w, d.Path));
+        }
         MainWindow.MI(m, L.T("Kopēt saiti"), "", () => { try { Clipboard.SetText(d.Url); } catch { } });
         MainWindow.MI(m, L.T("Lejupielādēt vēlreiz"), "", () => w.Download(d.Url), !d.Running && d.Url.StartsWith("http"));
         if (d.Running) MainWindow.MI(m, L.T("Atcelt"), "", () => { d.Op?.Cancel(); d.Cancel?.Cancel(); });
