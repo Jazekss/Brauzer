@@ -5,6 +5,12 @@
     var d = e.data;
     if (d && d.bzCast === 1) try { window.chrome.webview.postMessage(JSON.stringify({ t: 'cast', src: String(d.src || ''), title: String(d.title || '') })); } catch (x) { }
   });
+  // straumēšana sākta: video šajā lapā (un iegultajos logos) apstājas, lai neskan divās vietās
+  window.__bzCastPause = function () {
+    document.querySelectorAll('video,audio').forEach(function (v) { try { v.pause(); } catch (x) { } });
+    for (var i = 0; i < window.frames.length; i++) try { window.frames[i].postMessage({ bzPause: 1 }, '*'); } catch (x) { }
+  };
+  addEventListener('message', function (e) { if (e.data && e.data.bzPause === 1) window.__bzCastPause(); });
   var btn = null, cur = null, hideT = 0, last = 0;
   function mk() {
     btn = document.createElement('div');

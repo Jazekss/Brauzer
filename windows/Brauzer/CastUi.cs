@@ -70,7 +70,7 @@ public partial class MainWindow
             return;
         }
         if (ctype.Contains("mpegurl", StringComparison.OrdinalIgnoreCase)) kind = "hls";
-        await StartCast(dev, CastRelay.ForUrl(dev.Ip, url, t.Url, cookie, ua), CastRelay.ContentType(url, kind), title, kind == "hls" && title.Contains("live", StringComparison.OrdinalIgnoreCase));
+        await StartCast(dev, t, CastRelay.ForUrl(dev.Ip, url, t.Url, cookie, ua), CastRelay.ContentType(url, kind), title, kind == "hls" && title.Contains("live", StringComparison.OrdinalIgnoreCase));
     }
 
     internal async void CastFile()
@@ -90,10 +90,10 @@ public partial class MainWindow
             ".ogg" or ".opus" => "audio/ogg", ".wav" => "audio/wav", ".flac" => "audio/flac", ".jpg" or ".jpeg" => "image/jpeg", ".png" => "image/png",
             ".webp" => "image/webp", ".gif" => "image/gif", _ => "video/mp4",
         };
-        await StartCast(dev, CastRelay.ForFile(dev.Ip, d.FileName), type, System.IO.Path.GetFileNameWithoutExtension(d.FileName), false);
+        await StartCast(dev, null, CastRelay.ForFile(dev.Ip, d.FileName), type, System.IO.Path.GetFileNameWithoutExtension(d.FileName), false);
     }
 
-    async Task StartCast(CastDevice dev, string url, string type, string title, bool live)
+    async Task StartCast(CastDevice dev, BrowserTab? from, string url, string type, string title, bool live)
     {
         if (castSession != null) { await castSession.StopAsync(); castSession = null; }
         castWin?.Close();
@@ -110,6 +110,8 @@ public partial class MainWindow
         }
         S.CastDevice = dev.Id; S.CastFwShown = true; S.Save();
         castSession = s;
+        // video datorā apstājas – citādi skan gan TV, gan datorā
+        if (from?.Web.CoreWebView2 is { } fcw) _ = fcw.ExecuteScriptAsync("window.__bzCastPause?window.__bzCastPause():document.querySelectorAll('video,audio').forEach(function(v){v.pause()})");
         s.Ended += () => Dispatcher.BeginInvoke(() => { if (castSession == s) EndCast(); });
         ShowCastRemote();
     }

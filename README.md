@@ -16,6 +16,10 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.22 · Windows 0.2.33**
+- Windows – **updates without reinstalling**: the update downloads, then «Restart now» or «After closing» – it installs silently and Brauzer reopens with your tabs. Works from 0.2.33 on (updating to 0.2.33 still uses the installer window once).
+- Windows – a **«Stream to TV» button in the corner of the video** (also in embedded players); streams are found even when the address has no .m3u8, links that are really HTML pages are skipped, and the video on the computer pauses once it plays on the TV.
+
 **Android 0.9.22 · Windows 0.2.32**
 - Windows – **Stream to TV** (Google TV / Chromecast on the same network): videos from the page or files from the computer. The TV gets the video through Brauzer, with the page's cookies, so it plays even where normal casting fails or stutters. Remote: pause, ±10 s, seek bar, volume, stop.
 - Windows – **Sound and video** (page menu): volume up to 600 % with a limiter (no distortion), bass / mid / treble, cinema mode that dims the page around the video. Per tab.
