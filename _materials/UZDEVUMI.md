@@ -25,7 +25,7 @@ Pierakstīts 2026-12-17 pēc lietotāja novērojumiem (Windows 0.2.24, Android 0
 
 4. ✅ **Uzstādot jāpiedāvā sinhronizēt (importēt) datus no cita pārlūka.** (Windows ceļvedis)
 6. ✅ **Windows uzdevumjoslā** (labais klikšķis uz ikonas, jump list) jābūt «Jauns inkognito logs», kā citiem pārlūkiem.
-7. **Lapas tulkošana** – lietotājs grib (2026-12-20): (a) iztulkot visu lapu; (b) tulkotāja panelis/paplašinājums: augšā ienākošais teksts (iezīmētais teksts ielīmējas pats), valodas izvēle, zemāk tulkojums. Abās versijās.
+7. ✅ (2026-12-21: «Tulkot lapu» – Google tulkotāja starpnieks; tulkotāja logs/panelis ar iezīmēto tekstu – Windows labais klikšķis, Android teksta atlases izvēlne «Tulkot»; Android nepārbaudīts) **Lapas tulkošana** – lietotājs grib (2026-12-20): (a) iztulkot visu lapu; (b) tulkotāja panelis/paplašinājums: augšā ienākošais teksts (iezīmētais teksts ielīmējas pats), valodas izvēle, zemāk tulkojums. Abās versijās.
 
 ## Saskarne
 

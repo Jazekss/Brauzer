@@ -45,6 +45,8 @@ class Prefs(ctx: Context) {
     var updateCheck: Boolean get() = b("upd_check", true); set(v) = setB("upd_check", v)
     /** Video lejupielādes serviss: VideoGrab.SERVICES id vai paša adrese ar {url}/{id} */
     var videoService: String get() = sp.getString("video_svc", "cobalt") ?: "cobalt"; set(v) = sp.edit().putString("video_svc", v).apply()
+    /** Tulkotāja mērķa valoda ("" – lietotnes valoda) */
+    var translateTo: String get() = sp.getString("tr_to", "") ?: ""; set(v) = sp.edit().putString("tr_to", v).apply()
     var updateAvail: String get() = sp.getString("upd_avail", "") ?: ""; set(v) = sp.edit().putString("upd_avail", v).apply()
     var updatePage: String get() = sp.getString("upd_page", "") ?: ""; set(v) = sp.edit().putString("upd_page", v).apply()
     /** Versija, par kuru lietotājam jau vienreiz paziņots */

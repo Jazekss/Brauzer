@@ -465,5 +465,15 @@
   "Lejupielādē atjauninājumu… {0}%": "Laddar ned uppdateringen… {0}%",
   "Atjauninājumu neizdevās lejupielādēt": "Det gick inte att ladda ned uppdateringen",
   "Atjauninājumu neizdevās instalēt": "Det gick inte att installera uppdateringen",
-  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Du har Brauzer {0}. Uppdateringen laddas ned och installeras direkt i webbläsaren."
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Du har Brauzer {0}. Uppdateringen laddas ned och installeras direkt i webbläsaren.",
+  "Tulkot lapu": "Översätt sidan",
+  "Tulkotājs": "Översättare",
+  "Tulkot": "Översätt",
+  "Lapa jau ir tulkota": "Sidan är redan översatt",
+  "Uz:": "Till:",
+  "Teksts tiek sūtīts Google tulkotājam.": "Texten skickas till Google Översätt.",
+  "Google tulkotājā": "I Google Översätt",
+  "Neizdevās iztulkot. Mēģini «Google tulkotājā».": "Det gick inte att översätta. Prova «I Google Översätt».",
+  "No: {0}": "Från: {0}",
+  "Ieraksti vai ielīmē tekstu": "Skriv eller klistra in text"
 }

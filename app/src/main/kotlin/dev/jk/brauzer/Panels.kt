@@ -121,6 +121,8 @@ fun BrowserActivity.openMenu() {
     if (!isInternal(t.url)) {
         box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(4), 0, dp(4)) })
         box.addView(menuItem(R.drawable.ic_article, tr("Lasīšanas režīms")).apply { setOnClickListener { popup?.dismiss(); openReaderFromPage(t) } })
+        box.addView(menuItem(R.drawable.ic_globe, tr("Tulkot lapu")).apply { setOnClickListener { popup?.dismiss(); translatePage(t) } })
+        box.addView(menuItem(R.drawable.ic_globe, tr("Tulkotājs")).apply { setOnClickListener { popup?.dismiss(); openTranslator() } })
         box.addView(menuItem(R.drawable.ic_headphones, tr("Lasi man priekšā")).apply { setOnClickListener { popup?.dismiss(); openReaderFromPage(t) { a -> openReader(a, t); readerPlayNow(a, t) } } })
         if (!t.incognito) box.addView(menuItem(R.drawable.ic_bookmark, tr("Saglabāt lasīšanai vēlāk")).apply { setOnClickListener { popup?.dismiss(); saveForLater(t) } })
         box.addView(menuItem(R.drawable.ic_eye, tr("Sekot izmaiņām lapā")).apply { setOnClickListener { popup?.dismiss(); startWatchPicker(t) } })

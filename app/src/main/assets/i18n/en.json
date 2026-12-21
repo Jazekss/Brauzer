@@ -465,5 +465,15 @@
   "Lejupielādē atjauninājumu… {0}%": "Downloading the update… {0}%",
   "Atjauninājumu neizdevās lejupielādēt": "The update couldn't be downloaded",
   "Atjauninājumu neizdevās instalēt": "The update couldn't be installed",
-  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "You have Brauzer {0}. The update downloads and installs right in the browser."
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "You have Brauzer {0}. The update downloads and installs right in the browser.",
+  "Tulkot lapu": "Translate page",
+  "Tulkotājs": "Translator",
+  "Tulkot": "Translate",
+  "Lapa jau ir tulkota": "The page is already translated",
+  "Uz:": "To:",
+  "Teksts tiek sūtīts Google tulkotājam.": "The text is sent to Google Translate.",
+  "Google tulkotājā": "In Google Translate",
+  "Neizdevās iztulkot. Mēģini «Google tulkotājā».": "Couldn't translate. Try «In Google Translate».",
+  "No: {0}": "From: {0}",
+  "Ieraksti vai ielīmē tekstu": "Type or paste text"
 }

@@ -465,5 +465,15 @@
   "Lejupielādē atjauninājumu… {0}%": "Uuendust laaditakse alla… {0}%",
   "Atjauninājumu neizdevās lejupielādēt": "Uuendust ei õnnestunud alla laadida",
   "Atjauninājumu neizdevās instalēt": "Uuendust ei õnnestunud paigaldada",
-  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Sul on Brauzer {0}. Uuendus laaditakse alla ja paigaldatakse otse brauseris."
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Sul on Brauzer {0}. Uuendus laaditakse alla ja paigaldatakse otse brauseris.",
+  "Tulkot lapu": "Tõlgi leht",
+  "Tulkotājs": "Tõlkija",
+  "Tulkot": "Tõlgi",
+  "Lapa jau ir tulkota": "Leht on juba tõlgitud",
+  "Uz:": "Keelde:",
+  "Teksts tiek sūtīts Google tulkotājam.": "Tekst saadetakse Google'i tõlkijale.",
+  "Google tulkotājā": "Google'i tõlkijas",
+  "Neizdevās iztulkot. Mēģini «Google tulkotājā».": "Tõlkimine ebaõnnestus. Proovi «Google'i tõlkijas».",
+  "No: {0}": "Keelest: {0}",
+  "Ieraksti vai ielīmē tekstu": "Kirjuta või kleebi tekst"
 }

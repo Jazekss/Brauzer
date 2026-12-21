@@ -465,5 +465,15 @@
   "Lejupielādē atjauninājumu… {0}%": "Завантаження оновлення… {0}%",
   "Atjauninājumu neizdevās lejupielādēt": "Не вдалося завантажити оновлення",
   "Atjauninājumu neizdevās instalēt": "Не вдалося встановити оновлення",
-  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "У вас Brauzer {0}. Оновлення завантажиться і встановиться прямо в браузері."
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "У вас Brauzer {0}. Оновлення завантажиться і встановиться прямо в браузері.",
+  "Tulkot lapu": "Перекласти сторінку",
+  "Tulkotājs": "Перекладач",
+  "Tulkot": "Перекласти",
+  "Lapa jau ir tulkota": "Сторінку вже перекладено",
+  "Uz:": "На:",
+  "Teksts tiek sūtīts Google tulkotājam.": "Текст надсилається до Google Перекладача.",
+  "Google tulkotājā": "У Google Перекладачі",
+  "Neizdevās iztulkot. Mēģini «Google tulkotājā».": "Не вдалося перекласти. Спробуйте «У Google Перекладачі».",
+  "No: {0}": "З: {0}",
+  "Ieraksti vai ielīmē tekstu": "Введіть або вставте текст"
 }

@@ -465,5 +465,15 @@
   "Lejupielādē atjauninājumu… {0}%": "Atsisiunčiamas naujinys… {0}%",
   "Atjauninājumu neizdevās lejupielādēt": "Nepavyko atsisiųsti naujinio",
   "Atjauninājumu neizdevās instalēt": "Nepavyko įdiegti naujinio",
-  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Turite Brauzer {0}. Naujinys atsisiunčiamas ir įdiegiamas pačioje naršyklėje."
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Turite Brauzer {0}. Naujinys atsisiunčiamas ir įdiegiamas pačioje naršyklėje.",
+  "Tulkot lapu": "Versti puslapį",
+  "Tulkotājs": "Vertėjas",
+  "Tulkot": "Versti",
+  "Lapa jau ir tulkota": "Puslapis jau išverstas",
+  "Uz:": "Į:",
+  "Teksts tiek sūtīts Google tulkotājam.": "Tekstas siunčiamas Google vertėjui.",
+  "Google tulkotājā": "Google vertėjuje",
+  "Neizdevās iztulkot. Mēģini «Google tulkotājā».": "Nepavyko išversti. Bandykite «Google vertėjuje».",
+  "No: {0}": "Iš: {0}",
+  "Ieraksti vai ielīmē tekstu": "Įveskite arba įklijuokite tekstą"
 }

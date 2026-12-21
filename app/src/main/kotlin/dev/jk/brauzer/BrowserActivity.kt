@@ -245,7 +245,15 @@ class BrowserActivity : Activity() {
         super.onActionModeStarted(mode)
         val t = cur ?: return
         val w = t.web ?: return
-        if (!w.hasFocus() || !Sync.on(this) || t.incognito || this.mode == Mode.SECRET) return
+        if (!w.hasFocus()) return
+        if (mode.menu.findItem(0x74726e73) == null) mode.menu.add(0, 0x74726e73, 40, tr("Tulkot")).setOnMenuItemClickListener {
+            w.evaluateJavascript("String(getSelection())") { r ->
+                val text = runCatching { org.json.JSONArray("[$r]").getString(0) }.getOrDefault("")
+                if (text.isNotBlank()) openTranslator(text.trim())
+            }
+            mode.finish(); true
+        }
+        if (!Sync.on(this) || t.incognito || this.mode == Mode.SECRET) return
         if (mode.menu.findItem(0x6e6f7465) != null) return
         mode.menu.add(0, 0x6e6f7465, 50, tr("Note+ datorā")).setOnMenuItemClickListener {
             w.evaluateJavascript("String(getSelection())") { r ->
