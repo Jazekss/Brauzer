@@ -457,5 +457,13 @@
   "Visas ierīces": "Visi įrenginiai",
   "Šis telefons": "Šis telefonas",
   "Atpakaļ uz rakstu": "Atgal į straipsnį",
-  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Slapukų pranešimas uždarytas (atmesti negalima – sutikta)"
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Slapukų pranešimas uždarytas (atmesti negalima – sutikta)",
+  "Atjauninājums jau tiek lejupielādēts…": "Naujinys jau atsisiunčiamas…",
+  "Atļauj Brauzer instalēt atjauninājumus un atgriezies": "Leiskite Brauzer diegti naujinius ir grįžkite",
+  "Neizdevās atvērt iestatījumus": "Nepavyko atidaryti nustatymų",
+  "Lejupielādē atjauninājumu…": "Atsisiunčiamas naujinys…",
+  "Lejupielādē atjauninājumu… {0}%": "Atsisiunčiamas naujinys… {0}%",
+  "Atjauninājumu neizdevās lejupielādēt": "Nepavyko atsisiųsti naujinio",
+  "Atjauninājumu neizdevās instalēt": "Nepavyko įdiegti naujinio",
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Turite Brauzer {0}. Naujinys atsisiunčiamas ir įdiegiamas pačioje naršyklėje."
 }

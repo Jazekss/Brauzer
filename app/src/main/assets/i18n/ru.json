@@ -457,5 +457,13 @@
   "Visas ierīces": "Все устройства",
   "Šis telefons": "Этот телефон",
   "Atpakaļ uz rakstu": "Назад к статье",
-  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Окно cookie закрыто (отклонить нельзя – принято)"
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Окно cookie закрыто (отклонить нельзя – принято)",
+  "Atjauninājums jau tiek lejupielādēts…": "Обновление уже загружается…",
+  "Atļauj Brauzer instalēt atjauninājumus un atgriezies": "Разрешите Brauzer устанавливать обновления и вернитесь",
+  "Neizdevās atvērt iestatījumus": "Не удалось открыть настройки",
+  "Lejupielādē atjauninājumu…": "Загрузка обновления…",
+  "Lejupielādē atjauninājumu… {0}%": "Загрузка обновления… {0}%",
+  "Atjauninājumu neizdevās lejupielādēt": "Не удалось загрузить обновление",
+  "Atjauninājumu neizdevās instalēt": "Не удалось установить обновление",
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "У вас Brauzer {0}. Обновление загрузится и установится прямо в браузере."
 }

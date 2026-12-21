@@ -140,6 +140,7 @@ class BrowserActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        Updater.cleanup(this)
 
         val def = WebSettings.getDefaultUserAgent(this)
         uaMobile = def.replace("; wv", "").replace(Regex("Version/\\d+\\.\\d+ "), "")
@@ -222,6 +223,7 @@ class BrowserActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        Updater.resume(this)
         cur?.web?.onResume()
         panicSensor.start()
         Usage.resetBaseline()

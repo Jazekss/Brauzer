@@ -457,5 +457,13 @@
   "Visas ierīces": "Alla enheter",
   "Šis telefons": "Den här telefonen",
   "Atpakaļ uz rakstu": "Tillbaka till artikeln",
-  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Cookie-meddelandet stängt (gick inte att neka – godkänt)"
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Cookie-meddelandet stängt (gick inte att neka – godkänt)",
+  "Atjauninājums jau tiek lejupielādēts…": "Uppdateringen laddas redan ned…",
+  "Atļauj Brauzer instalēt atjauninājumus un atgriezies": "Tillåt Brauzer att installera uppdateringar och kom tillbaka",
+  "Neizdevās atvērt iestatījumus": "Det gick inte att öppna inställningarna",
+  "Lejupielādē atjauninājumu…": "Laddar ned uppdateringen…",
+  "Lejupielādē atjauninājumu… {0}%": "Laddar ned uppdateringen… {0}%",
+  "Atjauninājumu neizdevās lejupielādēt": "Det gick inte att ladda ned uppdateringen",
+  "Atjauninājumu neizdevās instalēt": "Det gick inte att installera uppdateringen",
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Du har Brauzer {0}. Uppdateringen laddas ned och installeras direkt i webbläsaren."
 }

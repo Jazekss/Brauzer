@@ -457,5 +457,13 @@
   "Visas ierīces": "Alle enheter",
   "Šis telefons": "Denne telefonen",
   "Atpakaļ uz rakstu": "Tilbake til artikkelen",
-  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Informasjonskapselvarsel lukket (kunne ikke avvises – godtatt)"
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Informasjonskapselvarsel lukket (kunne ikke avvises – godtatt)",
+  "Atjauninājums jau tiek lejupielādēts…": "Oppdateringen lastes allerede ned…",
+  "Atļauj Brauzer instalēt atjauninājumus un atgriezies": "Tillat Brauzer å installere oppdateringer og kom tilbake",
+  "Neizdevās atvērt iestatījumus": "Kunne ikke åpne innstillingene",
+  "Lejupielādē atjauninājumu…": "Laster ned oppdateringen…",
+  "Lejupielādē atjauninājumu… {0}%": "Laster ned oppdateringen… {0}%",
+  "Atjauninājumu neizdevās lejupielādēt": "Kunne ikke laste ned oppdateringen",
+  "Atjauninājumu neizdevās instalēt": "Kunne ikke installere oppdateringen",
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Du har Brauzer {0}. Oppdateringen lastes ned og installeres i nettleseren."
 }

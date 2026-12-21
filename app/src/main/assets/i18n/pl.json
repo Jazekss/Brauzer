@@ -457,5 +457,13 @@
   "Visas ierīces": "Wszystkie urządzenia",
   "Šis telefons": "Ten telefon",
   "Atpakaļ uz rakstu": "Wróć do artykułu",
-  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Komunikat o cookies zamknięty (brak odrzucenia – zaakceptowano)"
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Komunikat o cookies zamknięty (brak odrzucenia – zaakceptowano)",
+  "Atjauninājums jau tiek lejupielādēts…": "Aktualizacja jest już pobierana…",
+  "Atļauj Brauzer instalēt atjauninājumus un atgriezies": "Zezwól Brauzer na instalowanie aktualizacji i wróć",
+  "Neizdevās atvērt iestatījumus": "Nie udało się otworzyć ustawień",
+  "Lejupielādē atjauninājumu…": "Pobieranie aktualizacji…",
+  "Lejupielādē atjauninājumu… {0}%": "Pobieranie aktualizacji… {0}%",
+  "Atjauninājumu neizdevās lejupielādēt": "Nie udało się pobrać aktualizacji",
+  "Atjauninājumu neizdevās instalēt": "Nie udało się zainstalować aktualizacji",
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Masz Brauzer {0}. Aktualizacja pobierze się i zainstaluje w przeglądarce."
 }

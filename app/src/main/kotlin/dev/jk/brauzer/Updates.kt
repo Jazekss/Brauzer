@@ -120,8 +120,7 @@ object Updates {
 
     private fun install(a: BrowserActivity) {
         val link = a.prefs.updatePage
-        val t = a.cur
-        if (link.endsWith(".apk") && t != null) a.startDownload(t, link, null, null, "application/vnd.android.package-archive")
+        if (link.endsWith(".apk")) Updater.start(a, link)
         else a.newTab(PAGE, false, focus = false)
     }
 
@@ -139,7 +138,7 @@ object Updates {
         box.addView(a.label(tr("Pieejama jauna versija {0}", ver), p.text, 15f, bold = true))
         box.addView(a.label(
             if (skipped) tr("Iznākusi vēl viena versija – iepriekšējais atjauninājums netika uzstādīts. Tev ir {0}.", a.appVersion())
-            else tr("Tev ir Brauzer {0}. Lejupielādē jauno versiju un atver failu, lai instalētu.", a.appVersion()),
+            else tr("Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.", a.appVersion()),
             p.dim, 13f, lines = 0).apply { setPadding(0, a.dp(4), 0, a.dp(4)) })
         val row = a.row().apply { gravity = Gravity.END }
         fun btn(text: String, color: Int, bold: Boolean, onClick: () -> Unit) = a.label(text, color, 14f, bold = bold).apply {
@@ -150,7 +149,7 @@ object Updates {
         }
         row.addView(btn(tr("Vēlāk"), p.dim, false) {})
         row.addView(btn(tr("Atvērt lapu"), p.text, false) { a.newTab(PAGE, false, focus = false) })
-        row.addView(btn(tr("Lejupielādēt"), p.accent, true) { install(a) })
+        row.addView(btn(tr("Atjaunināt"), p.accent, true) { install(a) })
         box.addView(row)
         val w = (a.resources.displayMetrics.widthPixels - a.dp(16)).coerceAtMost(a.dp(380))
         val pw = android.widget.PopupWindow(box, w, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, false).apply {

@@ -457,5 +457,13 @@
   "Visas ierīces": "Kõik seadmed",
   "Šis telefons": "See telefon",
   "Atpakaļ uz rakstu": "Tagasi artiklisse",
-  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Küpsiseteade suletud (keeldumist polnud – nõustuti)"
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Küpsiseteade suletud (keeldumist polnud – nõustuti)",
+  "Atjauninājums jau tiek lejupielādēts…": "Uuendust juba laaditakse alla…",
+  "Atļauj Brauzer instalēt atjauninājumus un atgriezies": "Luba Brauzeril uuendusi paigaldada ja tule tagasi",
+  "Neizdevās atvērt iestatījumus": "Seadeid ei saanud avada",
+  "Lejupielādē atjauninājumu…": "Uuendust laaditakse alla…",
+  "Lejupielādē atjauninājumu… {0}%": "Uuendust laaditakse alla… {0}%",
+  "Atjauninājumu neizdevās lejupielādēt": "Uuendust ei õnnestunud alla laadida",
+  "Atjauninājumu neizdevās instalēt": "Uuendust ei õnnestunud paigaldada",
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Sul on Brauzer {0}. Uuendus laaditakse alla ja paigaldatakse otse brauseris."
 }

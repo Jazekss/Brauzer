@@ -457,5 +457,13 @@
   "Visas ierīces": "Alle Geräte",
   "Šis telefons": "Dieses Telefon",
   "Atpakaļ uz rakstu": "Zurück zum Artikel",
-  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Cookie-Hinweis geschlossen (keine Ablehnung möglich – akzeptiert)"
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Cookie-Hinweis geschlossen (keine Ablehnung möglich – akzeptiert)",
+  "Atjauninājums jau tiek lejupielādēts…": "Das Update wird bereits heruntergeladen…",
+  "Atļauj Brauzer instalēt atjauninājumus un atgriezies": "Erlaube Brauzer, Updates zu installieren, und kehre zurück",
+  "Neizdevās atvērt iestatījumus": "Einstellungen konnten nicht geöffnet werden",
+  "Lejupielādē atjauninājumu…": "Update wird heruntergeladen…",
+  "Lejupielādē atjauninājumu… {0}%": "Update wird heruntergeladen… {0}%",
+  "Atjauninājumu neizdevās lejupielādēt": "Das Update konnte nicht heruntergeladen werden",
+  "Atjauninājumu neizdevās instalēt": "Das Update konnte nicht installiert werden",
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "Du hast Brauzer {0}. Das Update wird direkt im Browser heruntergeladen und installiert."
 }

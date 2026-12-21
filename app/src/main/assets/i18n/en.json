@@ -457,5 +457,13 @@
   "Visas ierīces": "All devices",
   "Šis telefons": "This phone",
   "Atpakaļ uz rakstu": "Back to article",
-  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Cookie notice closed (no reject option – accepted)"
+  "Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)": "Cookie notice closed (no reject option – accepted)",
+  "Atjauninājums jau tiek lejupielādēts…": "The update is already downloading…",
+  "Atļauj Brauzer instalēt atjauninājumus un atgriezies": "Allow Brauzer to install updates, then come back",
+  "Neizdevās atvērt iestatījumus": "Couldn't open settings",
+  "Lejupielādē atjauninājumu…": "Downloading the update…",
+  "Lejupielādē atjauninājumu… {0}%": "Downloading the update… {0}%",
+  "Atjauninājumu neizdevās lejupielādēt": "The update couldn't be downloaded",
+  "Atjauninājumu neizdevās instalēt": "The update couldn't be installed",
+  "Tev ir Brauzer {0}. Atjauninājums lejupielādēsies un instalēsies pašā pārlūkā.": "You have Brauzer {0}. The update downloads and installs right in the browser."
 }
