@@ -3,7 +3,10 @@
   if (window.__bzCastBtn) return; window.__bzCastBtn = 1;
   if (window.top === window) addEventListener('message', function (e) {
     var d = e.data;
-    if (d && d.bzCast === 1) try { window.chrome.webview.postMessage(JSON.stringify({ t: 'cast', src: String(d.src || ''), title: String(d.title || '') })); } catch (x) { }
+    if (d && d.bzCast === 1) try {
+      var m = JSON.stringify({ t: 'cast', src: String(d.src || ''), title: String(d.title || '') });
+      if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(m); else if (window.BzCast) window.BzCast.postMessage(m);
+    } catch (x) { }
   });
   // straumēšana sākta: video šajā lapā (un iegultajos logos) apstājas, lai neskan divās vietās
   window.__bzCastPause = function () {
@@ -28,12 +31,21 @@
   function hide() { if (btn && !btn.matches(':hover')) btn.style.display = 'none'; }
   function place(v) {
     var r = v.getBoundingClientRect();
-    if (r.width < 200 || r.height < 110) return;
+    if (r.width < 160 || r.height < 90) return;
     if (!btn) mk();
     cur = v;
     btn.style.left = (r.right - 46) + 'px'; btn.style.top = (r.top + 10) + 'px'; btn.style.display = 'flex';
     clearTimeout(hideT); hideT = setTimeout(hide, 2500);
   }
+  // telefonā: pieskāriens video parāda pogu
+  document.addEventListener('touchstart', function (e) {
+    var t = e.touches && e.touches[0]; if (!t) return;
+    var vs = document.querySelectorAll('video');
+    for (var j = 0; j < vs.length; j++) {
+      var r = vs[j].getBoundingClientRect();
+      if (t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom) { place(vs[j]); return; }
+    }
+  }, { passive: true, capture: true });
   document.addEventListener('mousemove', function (e) {
     var n = Date.now(); if (n - last < 200) return; last = n;
     if (!document.querySelector('video')) return;

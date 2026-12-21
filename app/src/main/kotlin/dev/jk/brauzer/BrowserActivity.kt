@@ -785,11 +785,16 @@ class BrowserActivity : Activity() {
             WebViewCompat.addWebMessageListener(w, "BzExt", setOf("*")) { _, msg, _, _, _ ->
                 onExtMessage(t, msg.data ?: "")
             }
+            // poga «Straumēt uz TV» video stūrī (ziņu sūta tikai galvenā lapa)
+            WebViewCompat.addWebMessageListener(w, "BzCast", setOf("*")) { _, msg, _, isMain, _ ->
+                if (isMain) onCastMessage(t, msg.data ?: "")
+            }
             if (docStart) {
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.CORE, setOf("*"))
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.PASSWORDS, setOf("*"))
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.PWEYE, setOf("*"))
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.SITEFIX, setOf("*"))
+                WebViewCompat.addDocumentStartJavaScript(w, Scripts.CASTBTN, setOf("*"))
                 // jkdizains.lv atpazīst Brauzer (nerāda "izmēģini Brauzer", rāda Windows versiju); WebView to ievieto tikai šajā vietnē
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.siteBridge(runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull() ?: ""), setOf("https://jkdizains.lv", "https://www.jkdizains.lv"))
                 if (prefs.adBlock) WebViewCompat.addDocumentStartJavaScript(w, Scripts.ADSKIP, setOf("*"))

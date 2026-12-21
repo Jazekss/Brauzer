@@ -502,5 +502,21 @@
   "sīkdatnes noraidītas": "slapukai atmesti",
   "Izslēdz, ja lapa bez tā nestrādā – logs parādīsies, un to varēsi apstiprināt pats": "Išjunkite, jei puslapis neveikia – langas pasirodys ir galėsite sutikti patys",
   "Dzēst informāciju un izņēmumus": "Ištrinti informaciją ir išimtis",
-  "ieslēgts": "įjungta"
+  "ieslēgts": "įjungta",
+  "10 s atpakaļ": "10 s atgal",
+  "10 s uz priekšu": "10 s pirmyn",
+  "Apturēt": "Pristabdyti",
+  "Apturēt straumēšanu": "Stabdyti transliaciją",
+  "Google TV / Chromecast tajā pašā tīklā": "Google TV / Chromecast tame pačiame tinkle",
+  "Meklē TV tīklā…": "Ieškoma TV tinkle…",
+  "Neizdevās straumēt uz {0}: {1}": "Nepavyko transliuoti į {0}: {1}",
+  "Savienojas ar {0}…": "Jungiamasi prie {0}…",
+  "Straumē uz {0}": "Transliuojama į {0}",
+  "Straumēt uz TV": "Transliuoti į TV",
+  "TV neatbild": "TV neatsako",
+  "TV neielādēja video": "TV neįkėlė vaizdo",
+  "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "TV nerastas. Patikrinkite, ar TV įjungtas ir tame pačiame tinkle kaip kompiuteris.",
+  "pults paziņojumos": "pultas pranešimuose",
+  "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Šiam vaizdo įrašui nerastas transliavimo adresas. Paleiskite vaizdo įrašą ir bandykite dar kartą.",
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Šis adresas nėra vaizdo įrašas – svetainė grąžina HTML puslapį. Paleiskite vaizdo įrašą puslapyje ir bandykite dar kartą."
 }

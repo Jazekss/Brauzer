@@ -502,5 +502,21 @@
   "sīkdatnes noraidītas": "informasjonskapsler avvist",
   "Izslēdz, ja lapa bez tā nestrādā – logs parādīsies, un to varēsi apstiprināt pats": "Slå av hvis siden ikke fungerer – varselet vises og du kan godta selv",
   "Dzēst informāciju un izņēmumus": "Slett informasjon og unntak",
-  "ieslēgts": "på"
+  "ieslēgts": "på",
+  "10 s atpakaļ": "10 s tilbake",
+  "10 s uz priekšu": "10 s fremover",
+  "Apturēt": "Pause",
+  "Apturēt straumēšanu": "Stopp strømming",
+  "Google TV / Chromecast tajā pašā tīklā": "Google TV / Chromecast på samme nettverk",
+  "Meklē TV tīklā…": "Søker etter TV på nettverket…",
+  "Neizdevās straumēt uz {0}: {1}": "Kunne ikke strømme til {0}: {1}",
+  "Savienojas ar {0}…": "Kobler til {0}…",
+  "Straumē uz {0}": "Strømmer til {0}",
+  "Straumēt uz TV": "Strøm til TV",
+  "TV neatbild": "TV-en svarer ikke",
+  "TV neielādēja video": "TV-en lastet ikke videoen",
+  "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "Fant ingen TV. Sjekk at TV-en er på og på samme nettverk som datamaskinen.",
+  "pults paziņojumos": "fjernkontroll i varslene",
+  "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Fant ingen strømmeadresse for denne videoen. Start videoen og prøv igjen.",
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Denne adressen er ikke en video – nettstedet returnerer en HTML-side. Start videoen på siden og prøv igjen."
 }

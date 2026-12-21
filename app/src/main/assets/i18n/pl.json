@@ -502,5 +502,21 @@
   "sīkdatnes noraidītas": "cookies odrzucone",
   "Izslēdz, ja lapa bez tā nestrādā – logs parādīsies, un to varēsi apstiprināt pats": "Wyłącz, jeśli strona nie działa – okno się pojawi i zaakceptujesz je sam",
   "Dzēst informāciju un izņēmumus": "Usuń informacje i wyjątki",
-  "ieslēgts": "włączone"
+  "ieslēgts": "włączone",
+  "10 s atpakaļ": "10 s wstecz",
+  "10 s uz priekšu": "10 s do przodu",
+  "Apturēt": "Wstrzymaj",
+  "Apturēt straumēšanu": "Zatrzymaj przesyłanie",
+  "Google TV / Chromecast tajā pašā tīklā": "Google TV / Chromecast w tej samej sieci",
+  "Meklē TV tīklā…": "Szukanie TV w sieci…",
+  "Neizdevās straumēt uz {0}: {1}": "Nie udało się przesłać do {0}: {1}",
+  "Savienojas ar {0}…": "Łączenie z {0}…",
+  "Straumē uz {0}": "Przesyłanie do {0}",
+  "Straumēt uz TV": "Prześlij do TV",
+  "TV neatbild": "TV nie odpowiada",
+  "TV neielādēja video": "TV nie załadował wideo",
+  "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "Nie znaleziono TV. Sprawdź, czy TV jest włączony i w tej samej sieci co komputer.",
+  "pults paziņojumos": "pilot w powiadomieniach",
+  "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Nie znaleziono adresu do przesłania tego wideo. Uruchom wideo i spróbuj ponownie.",
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Ten adres to nie wideo – strona zwraca stronę HTML. Uruchom wideo na stronie i spróbuj ponownie."
 }

@@ -502,5 +502,21 @@
   "sīkdatnes noraidītas": "cookies rejected",
   "Izslēdz, ja lapa bez tā nestrādā – logs parādīsies, un to varēsi apstiprināt pats": "Turn off if the page doesn't work – the notice will appear and you can accept it yourself",
   "Dzēst informāciju un izņēmumus": "Delete information and exceptions",
-  "ieslēgts": "on"
+  "ieslēgts": "on",
+  "10 s atpakaļ": "Back 10 s",
+  "10 s uz priekšu": "Forward 10 s",
+  "Apturēt": "Pause",
+  "Apturēt straumēšanu": "Stop streaming",
+  "Google TV / Chromecast tajā pašā tīklā": "Google TV / Chromecast on the same network",
+  "Meklē TV tīklā…": "Looking for a TV on the network…",
+  "Neizdevās straumēt uz {0}: {1}": "Could not stream to {0}: {1}",
+  "Savienojas ar {0}…": "Connecting to {0}…",
+  "Straumē uz {0}": "Streaming to {0}",
+  "Straumēt uz TV": "Stream to TV",
+  "TV neatbild": "The TV doesn't respond",
+  "TV neielādēja video": "The TV didn't load the video",
+  "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "No TV found. Check that the TV is on and on the same network as the computer.",
+  "pults paziņojumos": "remote in notifications",
+  "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Couldn't find a streamable address for this video. Start the video and try again.",
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "This address isn't a video – the site returns an HTML page. Start the video on the page and try again."
 }

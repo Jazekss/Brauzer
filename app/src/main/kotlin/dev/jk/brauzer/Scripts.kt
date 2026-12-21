@@ -100,6 +100,7 @@ window.__bzPick={
 
     /** Acs poga paroles laukiem (assets/scripts/pweye.js, kopīgs ar Windows versiju). */
     @Volatile var PWEYE: String = ""
+    @Volatile var CASTBTN: String = ""
 
     /** Vietņu labojumi (assets/scripts/sitefix.js, kopīgs ar Windows versiju). */
     @Volatile var SITEFIX: String = ""

@@ -502,5 +502,21 @@
   "sīkdatnes noraidītas": "küpsised tagasi lükatud",
   "Izslēdz, ja lapa bez tā nestrādā – logs parādīsies, un to varēsi apstiprināt pats": "Lülita välja, kui leht ei tööta – teade ilmub ja saad ise nõustuda",
   "Dzēst informāciju un izņēmumus": "Kustuta teave ja erandid",
-  "ieslēgts": "sees"
+  "ieslēgts": "sees",
+  "10 s atpakaļ": "10 s tagasi",
+  "10 s uz priekšu": "10 s edasi",
+  "Apturēt": "Peata",
+  "Apturēt straumēšanu": "Peata voogedastus",
+  "Google TV / Chromecast tajā pašā tīklā": "Google TV / Chromecast samas võrgus",
+  "Meklē TV tīklā…": "Otsin võrgust telerit…",
+  "Neizdevās straumēt uz {0}: {1}": "Voogedastus seadmesse {0} ebaõnnestus: {1}",
+  "Savienojas ar {0}…": "Ühendun seadmega {0}…",
+  "Straumē uz {0}": "Voogedastus: {0}",
+  "Straumēt uz TV": "Voogedasta telerisse",
+  "TV neatbild": "Teler ei vasta",
+  "TV neielādēja video": "Teler ei laadinud videot",
+  "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "Telerit ei leitud. Kontrolli, kas teler on sees ja arvutiga samas võrgus.",
+  "pults paziņojumos": "pult teavitustes",
+  "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Selle video voogedastuse aadressi ei leitud. Käivita video ja proovi uuesti.",
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "See aadress pole video – sait tagastab HTML-lehe. Käivita video lehel ja proovi uuesti."
 }

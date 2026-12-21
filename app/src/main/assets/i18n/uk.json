@@ -502,5 +502,21 @@
   "sīkdatnes noraidītas": "cookie відхилено",
   "Izslēdz, ja lapa bez tā nestrādā – logs parādīsies, un to varēsi apstiprināt pats": "Вимкніть, якщо сторінка не працює – вікно з’явиться, і ви зможете прийняти його самі",
   "Dzēst informāciju un izņēmumus": "Видалити відомості та винятки",
-  "ieslēgts": "увімк."
+  "ieslēgts": "увімк.",
+  "10 s atpakaļ": "Назад на 10 с",
+  "10 s uz priekšu": "Вперед на 10 с",
+  "Apturēt": "Пауза",
+  "Apturēt straumēšanu": "Зупинити трансляцію",
+  "Google TV / Chromecast tajā pašā tīklā": "Google TV / Chromecast у тій самій мережі",
+  "Meklē TV tīklā…": "Пошук ТБ у мережі…",
+  "Neizdevās straumēt uz {0}: {1}": "Не вдалося транслювати на {0}: {1}",
+  "Savienojas ar {0}…": "Підключення до {0}…",
+  "Straumē uz {0}": "Трансляція на {0}",
+  "Straumēt uz TV": "Транслювати на ТБ",
+  "TV neatbild": "ТБ не відповідає",
+  "TV neielādēja video": "ТБ не завантажив відео",
+  "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "ТБ не знайдено. Перевірте, чи ТБ увімкнено і чи він у тій самій мережі, що й комп'ютер.",
+  "pults paziņojumos": "пульт у сповіщеннях",
+  "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Не знайдено адреси для трансляції цього відео. Запустіть відео й спробуйте знову.",
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Ця адреса не відео – сайт віддає HTML-сторінку. Запустіть відео на сторінці й спробуйте знову."
 }

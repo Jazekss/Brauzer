@@ -266,6 +266,24 @@ fun BrowserActivity.openMediaSheet() {
         box.addView(svcRow(tr("Lejupielādēt video ar {0}", s.name), tr("Atver video adresi lejupielādes servisā"), R.drawable.ic_download) { openVideoService(t) })
         box.addView(svcRow(tr("Cits serviss"), "", R.drawable.ic_settings) { pickVideoService(t) })
     }
+    // straumēšana uz TV: labākā atrastā straume (HLS, tad video, tad audio)
+    val castable = items.firstOrNull { it.kind == "hls" } ?: items.firstOrNull { it.kind == "video" } ?: items.firstOrNull { it.kind == "audio" }
+    fun castRow(title: String, sub: String, onClick: () -> Unit) = row().apply {
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+        background = ripple(0, withAlpha(p.text, 0x22), dp(10).toFloat())
+        isClickable = true
+        setOnClickListener { popup?.dismiss(); onClick() }
+        addView(ImageView(this@openMediaSheet).apply { setImageResource(R.drawable.ic_cast); imageTintList = ColorStateList.valueOf(p.accent) },
+            LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(14) })
+        val col = column()
+        col.addView(label(title, p.text, 14f, lines = 2))
+        if (sub.isNotEmpty()) col.addView(label(sub, p.dim, 12f, lines = 2))
+        addView(col, lp(0, -2, 1f))
+    }
+    CastService.session?.let { s -> box.addView(castRow(tr("Apturēt straumēšanu"), tr("Straumē uz {0}", s.dev.name)) { CastService.stopAll(this) }) }
+    if (castable != null) box.addView(castRow(tr("Straumēt uz TV"), tr("Google TV / Chromecast tajā pašā tīklā")) {
+        castMedia(t, castable.url, castable.kind, castable.label.ifBlank { t.title })
+    })
     items.forEach { m ->
         val r = row().apply {
             setPadding(dp(12), dp(10), dp(12), dp(10))
