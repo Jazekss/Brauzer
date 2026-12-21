@@ -16,6 +16,14 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.22 · Windows 0.2.32**
+- Windows – **Stream to TV** (Google TV / Chromecast on the same network): videos from the page or files from the computer. The TV gets the video through Brauzer, with the page's cookies, so it plays even where normal casting fails or stutters. Remote: pause, ±10 s, seek bar, volume, stop.
+- Windows – **Sound and video** (page menu): volume up to 600 % with a limiter (no distortion), bass / mid / treble, cinema mode that dims the page around the video. Per tab.
+- Windows – **File tools**: checksums (SHA-256 / SHA-1 / MD5 with compare) and a **metadata cleaner** – removes GPS, camera and author data from JPEG / PNG / WebP and author, company and edit traces from Word / Excel / PowerPoint files. Also in the downloads menu.
+- Windows – **Clean links**: tracking parameters (utm_, fbclid, gclid, YouTube si…) are removed before a page opens.
+- Windows – **Dark mode for pages**: like Windows / the site's own design / all pages (light pages turn dark, images and video stay as they are; exceptions in the page menu).
+- Windows – right-click a pinned extension: its settings, hide from toolbar, turn off.
+
 **Android 0.9.22 · Windows 0.2.31**
 - Android – **site controls in the address bar**: a badge shows the blocked count and 🍪; tap it to see which domains were blocked, turn the blocker off for the site, see whether the cookie notice was rejected or accepted, stop closing notices on that site, or show the notice again.
 - Android – **Settings → Ad blocker → Sites**: a compact list of every site with its blocked ads and cookie notices, «Ads» / «Notices» toggles, delete one or all.
