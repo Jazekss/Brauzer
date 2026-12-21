@@ -157,6 +157,11 @@ public class BrowserTab : INotifyPropertyChanged
     public bool InSplit => split != null;
 
     public int Blocked { get; set; }
+    /// <summary>Bloķētie domēni šajā lapā (adreses joslas panelim)</summary>
+    public Dictionary<string, int> BlockedHosts { get; } = new();
+    /// <summary>Sīkdatņu logs šajā lapā: "" | "rejected" | "accepted"</summary>
+    public string Consent { get; set; } = "";
+    public int PopupsClosed { get; set; }
     /// <summary>Lapā atrastie mediju faili (Satura lejupielādētājs)</summary>
     public List<(string Url, string Kind, string Label)> Media { get; } = new();
     public HashSet<string> MediaChildren { get; } = new();

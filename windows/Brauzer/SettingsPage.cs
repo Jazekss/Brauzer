@@ -276,35 +276,8 @@ public partial class SettingsPage : Grid, IDisposable
         Add(pr, L.T("Sīkdatņu logu noraidītājs"), L.T("Sīkdatņu paziņojumos izvēlas «Noraidīt visu»"), UI.Switch(S.ExtOn("cookies", false), v => Extensions.Set("cookies", false, v)));
         Add(pr, L.T("Ja noraidīt nevar – piekrist"), L.T("Logs pazūd arī tad, ja tajā ir tikai «Piekrītu» (kā Brave). Vecuma apstiprinājumus neaiztiek."),
             UI.Switch(S.ConsentAccept, v => { S.ConsentAccept = v; S.Save(); foreach (var w in App.Windows) foreach (var x in w.Tabs) _ = w.UpdateOffScriptAsync(x); }));
-        {
-            var ex = new StackPanel();
-            void FillEx()
-            {
-                ex.Children.Clear();
-                if (S.ConsentAllow.Count == 0) ex.Children.Add(UI.Text(L.T("Nav izņēmumu"), 12.5, "Dim"));
-                foreach (var h in S.ConsentAllow.OrderBy(x => x).ToList())
-                {
-                    var hh = h;
-                    ex.Children.Add(UI.HStack(6, UI.IconButton("\uE711", () => { S.ConsentAllow.Remove(hh); S.Save(); foreach (var w in App.Windows) foreach (var x in w.Tabs) _ = w.UpdateOffScriptAsync(x); FillEx(); }, L.T("Noņemt")), UI.Text(hh, 13)));
-                }
-                var (box, input) = UI.Search(L.T("Pievienot vietni (piem., google.com)"), _ => { }, 240);
-                input.KeyDown += (_, e) =>
-                {
-                    if (e.Key != System.Windows.Input.Key.Enter) return;
-                    var v = input.Text.Trim().ToLowerInvariant();
-                    if (Uri.TryCreate(v.Contains("://") ? v : "https://" + v, UriKind.Absolute, out var u) && u.Host.Contains('.'))
-                    {
-                        var host = u.Host.StartsWith("www.") ? u.Host[4..] : u.Host;
-                        if (!S.ConsentAllow.Contains(host)) { S.ConsentAllow.Add(host); S.Save(); foreach (var w in App.Windows) foreach (var x in w.Tabs) _ = w.UpdateOffScriptAsync(x); }
-                        FillEx();
-                    }
-                };
-                box.Margin = new Thickness(0, 6, 0, 0);
-                ex.Children.Add(box);
-            }
-            FillEx();
-            Add(pr, L.T("Izņēmumi: neaizvērt logus"), L.T("Šajās vietnēs sīkdatņu un uznirstošos logus atstāj – vari tos apstiprināt pats. Ātri: labais klikšķis lapā."), ex);
-        }
+        Add(pr, L.T("Vietnes"), L.T("Bloķētās reklāmas, sīkdatņu un uznirstošie logi katrā vietnē; izņēmumi, kur bloķētāju vai logu aizvēršanu izslēgt. Ātri: ikonas adreses joslā."),
+            UI.Button(L.T("Atvērt ({0})", SiteStats.All.Keys.Concat(S.AdAllow).Concat(S.ConsentAllow).Distinct().Count()), () => { win.ShowSitesWindow(); Refresh(); }));
         Add(pr, L.T("Uznirstošo logu aizvērējs"), L.T("Aizver logus, kas aizsedz lapu"), UI.Switch(S.ExtOn("popups", false), v => Extensions.Set("popups", false, v)));
         Add(pr, L.T("Notīrīt pārlūkošanas datus"), L.T("Dzēš sīkdatnes, kešatmiņu un vietņu datus parastajā režīmā (vēsture, grāmatzīmes un paroles paliek)"),
             UI.HoldButton(L.T("Notīrīt"), ClearData));

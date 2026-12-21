@@ -189,13 +189,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             t.Loading = true;
             t.Sleeping = false;
             if (!IsBlank(e.Uri)) UpdateStart(t, hide: true);
-            if (e.IsUserInitiated || !e.IsRedirected) { t.Blocked = 0; }
+            if (e.IsUserInitiated || !e.IsRedirected) ResetSiteState(t);
             if (t == cur) { StartProgress(); UpdateBlocked(); }
         };
         cw.NavigationCompleted += (_, e) =>
         {
             t.Loading = false;
             UpdateStart(t); // arī ja navigācija kļuva par lejupielādi (SourceChanged nepienāk)
+            if (t == cur) UpdateBlocked();   // startā adrese vēl nebija zināma
             if (e.IsSuccess) RecordVisit(t);
             if (e.IsSuccess && pendingHideEdit.Remove(t)) _ = RunHideEditorAsync(t);
             if (t == cur && panelKind == "dev") { devPick = null; DevRefresh(); }
@@ -225,9 +226,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (S.ExtOn("media", t.Incognito) && e.ResourceContext is CoreWebView2WebResourceContext.Media or CoreWebView2WebResourceContext.XmlHttpRequest or CoreWebView2WebResourceContext.Fetch or CoreWebView2WebResourceContext.Other
                 && VideoGrab.Sniff(t, e.Request.Uri) && t == cur) UpdateMedia();
             if (!S.ExtOn("adblock", t.Incognito) || e.ResourceContext == CoreWebView2WebResourceContext.Document) return;
-            if (!AdBlock.ShouldBlock(e.Request.Uri, t.Host)) return;
+            if (S.AdAllowed(t.Host) || !AdBlock.ShouldBlock(e.Request.Uri, t.Host)) return;
             e.Response = AdSurrogates.For(env, e) ?? env.CreateWebResourceResponse(null, 403, "Blocked", "");
-            t.Blocked++;
+            CountBlocked(t, e.Request.Uri);
             if (t == cur) UpdateBlocked();
         };
 
@@ -512,12 +513,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         FwdBtn.IsEnabled = cw?.CanGoForward == true;
     }
 
-    void UpdateBlocked()
+    internal void UpdateBlocked()
     {
         var n = cur?.Blocked ?? 0;
-        BlockedBadge.Visibility = n > 0 && cur != null && S.ExtOn("adblock", cur.Incognito) ? Visibility.Visible : Visibility.Collapsed;
-        BlockedText.Text = n.ToString();
-        BlockedBadge.ToolTip = L.T("Šajā lapā bloķēti: {0}", n);
+        var off = cur != null && cur.Host.Length > 0 && S.AdAllowed(cur.Host);
+        BlockedBadge.Visibility = (n > 0 || off) && cur != null && S.ExtOn("adblock", cur.Incognito) ? Visibility.Visible : Visibility.Collapsed;
+        BlockedText.Text = off ? L.T("izsl.") : n.ToString();
+        BlockedBadge.Opacity = off ? 0.55 : 1;
+        BlockedBadge.ToolTip = off ? L.T("Bloķētājs šajā vietnē izslēgts") : L.T("Šajā lapā bloķēti: {0}", n);
+        UpdateConsentBadge();
     }
 
     static readonly Regex Scheme = new(@"^[a-zA-Z][a-zA-Z0-9+.\-]*:", RegexOptions.Compiled);

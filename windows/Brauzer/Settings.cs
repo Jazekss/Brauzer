@@ -65,6 +65,9 @@ public class Settings
     /// <summary>Ja sīkdatņu logā nav ko noraidīt – piekrist, lai logs pazūd (kā Brave)</summary>
     public bool ConsentAccept { get; set; } = true;
     public bool ConsentAllowed(string host) => ConsentAllow.Any(h => host == h || host.EndsWith("." + h));
+    /// <summary>Vietnes, kurās reklāmu bloķētājs izslēgts</summary>
+    public List<string> AdAllow { get; set; } = new();
+    public bool AdAllowed(string host) => AdAllow.Any(h => host == h || host.EndsWith("." + h));
 
     // Taupīšana un veiktspēja
     /// <summary>0 = izslēgts, 1 = līdzsvarots (iemidzina fona cilnes pēc SleepMinutes), 2 = maksimālais (arī mazāk atmiņas)</summary>

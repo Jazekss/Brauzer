@@ -48,7 +48,8 @@ public partial class MainWindow
         async Task Add(string? js, string id)
         {
             if (js == null) return;
-            var allow = id is "cookies" or "popups" ? "&&!(window.__bzCa&&window.__bzCa(location.hostname))" : "";
+            var allow = id is "cookies" or "popups" ? "&&!(window.__bzCa&&window.__bzCa(location.hostname))"
+                : id == "adblock" ? "&&!(window.__bzAa&&window.__bzAa(location.hostname))" : "";
             await cw.AddScriptToExecuteOnDocumentCreatedAsync("if((!window.__bzOff||!window.__bzOff['" + id + "'])" + allow + ")" + "{" + js + "}");
         }
         await UpdateOffScriptAsync(t);
@@ -84,7 +85,8 @@ public partial class MainWindow
         try
         {
             if (offScripts.TryGetValue(t, out var old)) cw.RemoveScriptToExecuteOnDocumentCreated(old);
-            offScripts[t] = await cw.AddScriptToExecuteOnDocumentCreatedAsync("window.__bzOff=" + OffJson(t.Incognito) + ";window.__bzCkAccept=" + (S.ConsentAccept ? "true" : "false") + ";window.__bzCa=function(h){var l=" + JsonSerializer.Serialize(S.ConsentAllow) + ";return l.some(function(x){return h===x||h.endsWith('.'+x)})};");
+            offScripts[t] = await cw.AddScriptToExecuteOnDocumentCreatedAsync("window.__bzOff=" + OffJson(t.Incognito) + ";window.__bzCkAccept=" + (S.ConsentAccept ? "true" : "false") + ";window.__bzCa=function(h){var l=" + JsonSerializer.Serialize(S.ConsentAllow) + ";return l.some(function(x){return h===x||h.endsWith('.'+x)})};"
+                + "window.__bzAa=function(h){var l=" + JsonSerializer.Serialize(S.AdAllow) + ";return l.some(function(x){return h===x||h.endsWith('.'+x)})};");
         }
         catch { }
     }
@@ -131,10 +133,21 @@ public partial class MainWindow
             if (kind == "adtap") { AdTap(t, e.Source, r); return; }
             if (kind is "ytdl" or "ytready") { OnYtMessage(t, e.Source, r, kind); return; }
             if (kind is "extinstall" or "extlist") { ExtStore.OnMessage(this, t, e.Source, r, kind); return; }
-            if (kind == "cookie" && t == cur && cookieToastHosts.Add(t.Host))
-                Toast(r.TryGetProperty("d", out var cd) && cd.ValueKind == JsonValueKind.Object && cd.TryGetProperty("accepted", out var ca) && ca.ValueKind == JsonValueKind.True
-                    ? L.T("Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)") : L.T("Sīkdatnes noraidītas"));
-            else if (kind == "overlay" && t == cur) Toast(L.T("Paslēpts uznirstošais logs"));
+            if (kind == "cookie")
+            {
+                var accepted = r.TryGetProperty("d", out var cd) && cd.ValueKind == JsonValueKind.Object && cd.TryGetProperty("accepted", out var ca) && ca.ValueKind == JsonValueKind.True;
+                t.Consent = accepted ? "accepted" : "rejected";
+                SiteStats.SetConsent(t, accepted);
+                if (t == cur) UpdateConsentBadge();
+                if (t == cur && cookieToastHosts.Add(t.Host))
+                    Toast(accepted ? L.T("Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)") : L.T("Sīkdatnes noraidītas"));
+            }
+            else if (kind == "overlay")
+            {
+                t.PopupsClosed++;
+                SiteStats.AddPopup(t);
+                if (t == cur) { UpdateConsentBadge(); Toast(L.T("Paslēpts uznirstošais logs")); }
+            }
         }
         catch { }
     }

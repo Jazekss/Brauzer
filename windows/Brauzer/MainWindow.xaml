@@ -294,7 +294,10 @@
                             </StackPanel>
                             <Button x:Name="MediaBtn" Style="{StaticResource IconBtn}" Width="28" Height="26" FontSize="13" Content="&#xE8B2;" Click="Media_Click" Visibility="Collapsed"/>
                             <Button x:Name="ReaderBtn" Style="{StaticResource IconBtn}" Width="28" Height="26" FontSize="13" Content="&#xE736;" Click="Reader_Click" Visibility="Collapsed"/>
-                            <Border x:Name="BlockedBadge" CornerRadius="9" Padding="7,1" Margin="0,0,4,0" VerticalAlignment="Center" Background="{DynamicResource Hover}" Visibility="Collapsed">
+                            <Border x:Name="ConsentBadge" CornerRadius="9" Padding="6,1" Margin="0,0,4,0" VerticalAlignment="Center" Background="{DynamicResource Hover}" Visibility="Collapsed" Cursor="Hand" MouseLeftButtonUp="ConsentBadge_Click">
+                                <TextBlock Text="&#x1F36A;" FontFamily="Segoe UI Emoji" FontSize="11" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border x:Name="BlockedBadge" CornerRadius="9" Padding="7,1" Margin="0,0,4,0" VerticalAlignment="Center" Background="{DynamicResource Hover}" Visibility="Collapsed" Cursor="Hand" MouseLeftButtonUp="BlockedBadge_Click">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xEA18;" FontFamily="{StaticResource Icons}" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource Accent}" Margin="0,0,5,0"/>
                                     <TextBlock x:Name="BlockedText" FontSize="11.5" VerticalAlignment="Center" Foreground="{DynamicResource Dim}"/>
