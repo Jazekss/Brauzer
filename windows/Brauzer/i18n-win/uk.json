@@ -954,5 +954,7 @@
   "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "ТБ не знайдено. Перевірте, чи ТБ увімкнено і чи він у тій самій мережі, що й комп'ютер.",
   "TV pults": "Пульт ТБ",
   "Video no šīs lapas…": "Відео з цієї сторінки…",
-  "Video, audio un attēli": "Відео, аудіо та зображення"
+  "Video, audio un attēli": "Відео, аудіо та зображення",
+  "Savienojas ar {0}… Ja Windows jautā par piekļuvi tīklam – atļauj «Privātajos tīklos», lai TV var saņemt video.": "Підключення до {0}… Якщо Windows запитає про доступ до мережі, дозвольте в «Приватних мережах», щоб ТБ отримав відео.",
+  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} не вдалося завантажити відео. Якщо Windows питав про доступ до мережі, дозвольте Brauzer у «Приватних мережах» і спробуйте ще раз."
 }

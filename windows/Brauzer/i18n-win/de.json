@@ -954,5 +954,7 @@
   "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "Kein TV gefunden. Prüfe, ob der TV eingeschaltet und im selben Netzwerk wie der Computer ist.",
   "TV pults": "TV-Fernbedienung",
   "Video no šīs lapas…": "Video von dieser Seite…",
-  "Video, audio un attēli": "Video, Audio und Bilder"
+  "Video, audio un attēli": "Video, Audio und Bilder",
+  "Savienojas ar {0}… Ja Windows jautā par piekļuvi tīklam – atļauj «Privātajos tīklos», lai TV var saņemt video.": "Verbinde mit {0}… Wenn Windows nach Netzwerkzugriff fragt, in «Privaten Netzwerken» erlauben, damit der TV das Video empfangen kann.",
+  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} konnte das Video nicht laden. Wenn Windows nach Netzwerkzugriff gefragt hat, Brauzer in «Privaten Netzwerken» erlauben und erneut versuchen."
 }

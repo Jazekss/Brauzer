@@ -954,5 +954,7 @@
   "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "Ingen tv hittades. Kontrollera att tv:n är på och i samma nätverk som datorn.",
   "TV pults": "Tv-fjärrkontroll",
   "Video no šīs lapas…": "Video från den här sidan…",
-  "Video, audio un attēli": "Video, ljud och bilder"
+  "Video, audio un attēli": "Video, ljud och bilder",
+  "Savienojas ar {0}… Ja Windows jautā par piekļuvi tīklam – atļauj «Privātajos tīklos», lai TV var saņemt video.": "Ansluter till {0}… Om Windows frågar om nätverksåtkomst, tillåt i «Privata nätverk» så att tv:n kan ta emot videon.",
+  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} kunde inte läsa in videon. Om Windows frågade om nätverksåtkomst, tillåt Brauzer i «Privata nätverk» och försök igen."
 }

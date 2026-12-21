@@ -72,15 +72,17 @@ public partial class MainWindow
         if (castSession != null) { await castSession.StopAsync(); castSession = null; }
         castWin?.Close();
         var s = new CastSession(dev);
-        Toast(L.T("Savienojas ar {0}…", dev.Name));
+        Toast(S.CastFwShown ? L.T("Savienojas ar {0}…", dev.Name) : L.T("Savienojas ar {0}… Ja Windows jautā par piekļuvi tīklam – atļauj «Privātajos tīklos», lai TV var saņemt video.", dev.Name));
         try { await s.StartAsync(url, type, title, live); }
         catch (Exception ex)
         {
             s.Dispose(); CastRelay.Stop();
-            Toast(L.T("Neizdevās straumēt uz {0}: {1}", dev.Name, ex.Message));
+            Toast(ex is TimeoutException && url.Contains(":" + CastRelay.Port + "/")
+                ? L.T("{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.", dev.Name)
+                : L.T("Neizdevās straumēt uz {0}: {1}", dev.Name, ex.Message));
             return;
         }
-        S.CastDevice = dev.Id; S.Save();
+        S.CastDevice = dev.Id; S.CastFwShown = true; S.Save();
         castSession = s;
         s.Ended += () => Dispatcher.BeginInvoke(() => { if (castSession == s) EndCast(); });
         ShowCastRemote();

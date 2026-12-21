@@ -954,5 +954,7 @@
   "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "TV nerastas. Patikrinkite, ar TV įjungtas ir tame pačiame tinkle kaip kompiuteris.",
   "TV pults": "TV pultas",
   "Video no šīs lapas…": "Vaizdo įrašas iš šio puslapio…",
-  "Video, audio un attēli": "Vaizdo įrašai, garsas ir paveikslėliai"
+  "Video, audio un attēli": "Vaizdo įrašai, garsas ir paveikslėliai",
+  "Savienojas ar {0}… Ja Windows jautā par piekļuvi tīklam – atļauj «Privātajos tīklos», lai TV var saņemt video.": "Jungiamasi prie {0}… Jei Windows klausia dėl prieigos prie tinklo, leiskite «Privačiuose tinkluose», kad TV gautų vaizdą.",
+  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} nepavyko įkelti vaizdo. Jei Windows klausė dėl prieigos prie tinklo, leiskite Brauzer «Privačiuose tinkluose» ir bandykite dar kartą."
 }

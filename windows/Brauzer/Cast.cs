@@ -175,7 +175,7 @@ public sealed class CastSession : IDisposable
         tcp = new TcpClient();
         using (var t = new CancellationTokenSource(6000)) await tcp.ConnectAsync(Device.Ip, Device.Port, t.Token);
         // Cast ierīcēm ir paštaisīts sertifikāts; savienojums ir tikai uz lietotāja izvēlēto ierīci lokālajā tīklā
-        ssl = new SslStream(tcp.GetStream(), false, (_, _, _, _) => true);
+        ssl = new SslStream(tcp.GetStream(), false);
         await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions { TargetHost = Device.Ip.ToString(), RemoteCertificateValidationCallback = (_, _, _, _) => true });
         _ = Task.Run(ReadLoop);
         await Send(NsConn, "receiver-0", new JsonObject { ["type"] = "CONNECT" });

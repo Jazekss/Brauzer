@@ -954,5 +954,7 @@
   "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "Telerit ei leitud. Kontrolli, kas teler on sees ja arvutiga samas võrgus.",
   "TV pults": "Teleri pult",
   "Video no šīs lapas…": "Video sellelt lehelt…",
-  "Video, audio un attēli": "Video, heli ja pildid"
+  "Video, audio un attēli": "Video, heli ja pildid",
+  "Savienojas ar {0}… Ja Windows jautā par piekļuvi tīklam – atļauj «Privātajos tīklos», lai TV var saņemt video.": "Ühendun seadmega {0}… Kui Windows küsib võrgupääsu kohta, luba «Privaatvõrgud», et teler saaks video kätte.",
+  "{0} nevarēja ielādēt video. Ja Windows jautāja par piekļuvi tīklam, atļauj Brauzer «Privātajos tīklos» un mēģini vēlreiz.": "{0} ei saanud videot laadida. Kui Windows küsis võrgupääsu kohta, luba Brauzer «Privaatvõrgud» ja proovi uuesti."
 }
