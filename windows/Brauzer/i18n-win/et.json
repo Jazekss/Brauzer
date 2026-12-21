@@ -859,5 +859,16 @@
   "Šajā vietnē kopā bloķēti: {0}": "Sellel saidil kokku blokeeritud: {0}",
   "Šajā vietnē logus neaizver – vari tos apstiprināt pats.": "Sellel saidil teateid ei suleta – saad ise nõustuda.",
   "Šajā vietnē sīkdatņu un uznirstošos logus neaizver": "Sellel saidil küpsiseteateid ja hüpikaknaid ei suleta",
-  "… un vēl {0}": "… ja veel {0}"
+  "… un vēl {0}": "… ja veel {0}",
+  "Tulkot lapu": "Tõlgi leht",
+  "Tulkotājs": "Tõlkija",
+  "Lapa jau ir tulkota": "Leht on juba tõlgitud",
+  "Uz:": "Keelde:",
+  "Teksts tiek sūtīts Google tulkotājam.": "Tekst saadetakse Google'i tõlkijale.",
+  "Kopēt": "Kopeeri",
+  "Google tulkotājā": "Google'i tõlkijas",
+  "Nokopēts": "Kopeeritud",
+  "Neizdevās iztulkot. Mēģini «Google tulkotājā».": "Tõlkimine ebaõnnestus. Proovi «Google'i tõlkijas».",
+  "No: {0}": "Keelest: {0}",
+  "Tulkot «{0}»": "Tõlgi «{0}»"
 }

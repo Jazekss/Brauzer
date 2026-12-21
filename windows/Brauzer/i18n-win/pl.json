@@ -859,5 +859,16 @@
   "Šajā vietnē kopā bloķēti: {0}": "Łącznie zablokowano na tej stronie: {0}",
   "Šajā vietnē logus neaizver – vari tos apstiprināt pats.": "Na tej stronie okna nie są zamykane – możesz je zaakceptować sam.",
   "Šajā vietnē sīkdatņu un uznirstošos logus neaizver": "Na tej stronie okna cookies i wyskakujące nie są zamykane",
-  "… un vēl {0}": "… i jeszcze {0}"
+  "… un vēl {0}": "… i jeszcze {0}",
+  "Tulkot lapu": "Przetłumacz stronę",
+  "Tulkotājs": "Tłumacz",
+  "Lapa jau ir tulkota": "Strona jest już przetłumaczona",
+  "Uz:": "Na:",
+  "Teksts tiek sūtīts Google tulkotājam.": "Tekst jest wysyłany do Tłumacza Google.",
+  "Kopēt": "Kopiuj",
+  "Google tulkotājā": "W Tłumaczu Google",
+  "Nokopēts": "Skopiowano",
+  "Neizdevās iztulkot. Mēģini «Google tulkotājā».": "Nie udało się przetłumaczyć. Spróbuj «W Tłumaczu Google».",
+  "No: {0}": "Z: {0}",
+  "Tulkot «{0}»": "Przetłumacz «{0}»"
 }

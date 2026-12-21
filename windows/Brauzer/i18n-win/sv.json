@@ -859,5 +859,16 @@
   "Šajā vietnē kopā bloķēti: {0}": "Totalt blockerade på webbplatsen: {0}",
   "Šajā vietnē logus neaizver – vari tos apstiprināt pats.": "Rutor stängs inte på den här webbplatsen – du kan godkänna dem själv.",
   "Šajā vietnē sīkdatņu un uznirstošos logus neaizver": "Cookie-rutor och popup-fönster stängs inte på den här webbplatsen",
-  "… un vēl {0}": "… och {0} till"
+  "… un vēl {0}": "… och {0} till",
+  "Tulkot lapu": "Översätt sidan",
+  "Tulkotājs": "Översättare",
+  "Lapa jau ir tulkota": "Sidan är redan översatt",
+  "Uz:": "Till:",
+  "Teksts tiek sūtīts Google tulkotājam.": "Texten skickas till Google Översätt.",
+  "Kopēt": "Kopiera",
+  "Google tulkotājā": "I Google Översätt",
+  "Nokopēts": "Kopierat",
+  "Neizdevās iztulkot. Mēģini «Google tulkotājā».": "Det gick inte att översätta. Prova «I Google Översätt».",
+  "No: {0}": "Från: {0}",
+  "Tulkot «{0}»": "Översätt «{0}»"
 }

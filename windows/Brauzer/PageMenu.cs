@@ -105,6 +105,17 @@ if(t==='BODY'||t==='HTML')break;}}catch(e){}return null;})(" + x.ToString(System
             send.Add(Cmd(L.T("Sūtīt attēlu uz telefonu"), () => SendToPhone("tab", title, "", isrc)));
         }
         if (send.Count > 0) { Sep(); foreach (var s in send) items.Add(s); }
+        if (tg.HasSelection && tg.SelectionText.Trim().Length > 0)
+        {
+            var sel = tg.SelectionText.Trim();
+            Sep();
+            items.Add(Cmd(L.T("Tulkot «{0}»", sel.Length > 24 ? sel[..24] + "…" : sel), () => ShowTranslator(sel)));
+        }
+        else if (tg.Kind == CoreWebView2ContextMenuTargetKind.Page && t.Url.StartsWith("http"))
+        {
+            Sep();
+            items.Add(Cmd(L.T("Tulkot lapu"), () => TranslatePage(t)));
+        }
 
         Sep();
         if (tg.Kind == CoreWebView2ContextMenuTargetKind.Page && t.Host.Length > 0 && (S.ExtOn("cookies", t.Incognito) || S.ExtOn("popups", t.Incognito)))

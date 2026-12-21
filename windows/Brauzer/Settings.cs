@@ -67,6 +67,8 @@ public class Settings
     public bool ConsentAllowed(string host) => ConsentAllow.Any(h => host == h || host.EndsWith("." + h));
     /// <summary>Vietnes, kurās reklāmu bloķētājs izslēgts</summary>
     public List<string> AdAllow { get; set; } = new();
+    /// <summary>Tulkotāja mērķa valoda ("" – pārlūka valoda)</summary>
+    public string TranslateTo { get; set; } = "";
     public bool AdAllowed(string host) => AdAllow.Any(h => host == h || host.EndsWith("." + h));
 
     // Taupīšana un veiktspēja

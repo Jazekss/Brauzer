@@ -859,5 +859,16 @@
   "Šajā vietnē kopā bloķēti: {0}": "Усього заблоковано на цьому сайті: {0}",
   "Šajā vietnē logus neaizver – vari tos apstiprināt pats.": "На цьому сайті вікна не закриваються – ви можете прийняти їх самі.",
   "Šajā vietnē sīkdatņu un uznirstošos logus neaizver": "На цьому сайті вікна cookie та спливні вікна не закриваються",
-  "… un vēl {0}": "… і ще {0}"
+  "… un vēl {0}": "… і ще {0}",
+  "Tulkot lapu": "Перекласти сторінку",
+  "Tulkotājs": "Перекладач",
+  "Lapa jau ir tulkota": "Сторінку вже перекладено",
+  "Uz:": "На:",
+  "Teksts tiek sūtīts Google tulkotājam.": "Текст надсилається до Google Перекладача.",
+  "Kopēt": "Копіювати",
+  "Google tulkotājā": "У Google Перекладачі",
+  "Nokopēts": "Скопійовано",
+  "Neizdevās iztulkot. Mēģini «Google tulkotājā».": "Не вдалося перекласти. Спробуйте «У Google Перекладачі».",
+  "No: {0}": "З: {0}",
+  "Tulkot «{0}»": "Перекласти «{0}»"
 }

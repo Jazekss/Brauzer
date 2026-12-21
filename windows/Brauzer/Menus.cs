@@ -41,6 +41,8 @@ public partial class MainWindow
 
         MI(m, L.T("Lasi man priekšā"), "", () => ReadAloud(t!), page);
         MI(m, t?.ReaderUrl.Length > 0 ? L.T("Aizvērt lasīšanas režīmu") : L.T("Lasīšanas režīms"), "", () => ToggleReader(t!), page);
+        MI(m, L.T("Tulkot lapu"), "\uE8C1", () => TranslatePage(t!), page);
+        MI(m, L.T("Tulkotājs"), "", () => ShowTranslator(), true);
         MI(m, L.T("Bloķēt elementu"), "\uEA18", StartPicker, page);
         var hidden = page ? HiddenHere(t!) : new();
         if (hidden.Count > 0)
