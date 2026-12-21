@@ -16,6 +16,11 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.22 · Windows 0.2.31**
+- Android – **site controls in the address bar**: a badge shows the blocked count and 🍪; tap it to see which domains were blocked, turn the blocker off for the site, see whether the cookie notice was rejected or accepted, stop closing notices on that site, or show the notice again.
+- Android – **Settings → Ad blocker → Sites**: a compact list of every site with its blocked ads and cookie notices, «Ads» / «Notices» toggles, delete one or all.
+- Android – plain `http://` pages (routers, older sites) now open.
+
 **Android 0.9.21 · Windows 0.2.31**
 - **Translator** (Windows and Android): «Translate page», and a translator window – selected text goes in at the top, pick the language, the translation appears below (right-click on Windows, the text selection menu on Android). Uses Google Translate.
 - Android – **updates install right in the browser**: the APK downloads into the browser's own folder, Android asks «Update?», and the file is deleted afterwards (no more opening the APK from the notification).
