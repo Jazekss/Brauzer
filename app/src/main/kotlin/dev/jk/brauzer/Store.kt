@@ -31,6 +31,7 @@ fun hostChain(host: String): List<String> {
     var h = host.lowercase().removePrefix("www.")
     val out = ArrayList<String>()
     while (h.contains('.')) { out += h; h = h.substringAfter('.') }
+    if (out.isEmpty() && h.isNotEmpty()) out += h  // localhost, iekšējie vārdi
     return out
 }
 

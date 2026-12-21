@@ -40,6 +40,8 @@ class Tab(
     /** Sīkdatņu logs šajā lapā: "" | "rejected" | "accepted" */
     var consent: String = ""
     /** Jau ierakstīts vietnes statistikā (lai pieskaitītu tikai starpību) */
+    /** Šai vietnei logus neaizver (lietotāja izņēmums) */
+    @Volatile var consentOff = false
     var statBlocked = 0; var statPopups = 0; var statConsent = ""
     var cookies: android.webkit.CookieManager? = null
     /** Lapā atrastais lejupielādējamais saturs (url -> ieraksts), tikai UI pavedienā */

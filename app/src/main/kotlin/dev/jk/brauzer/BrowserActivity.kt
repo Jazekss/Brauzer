@@ -895,6 +895,7 @@ class BrowserActivity : Activity() {
             if (t === cur) updateMediaButton()
             t.pageHost = Uri.parse(url).host
             t.siteOff = t.pageHost?.let { store(t.base).adblockOff(it) } == true
+            t.consentOff = t.pageHost?.let { store(t.base).consentOff(it) } == true
             if (pickerTab === t) stopPicker()
             if (t === cur) updateBar()
         }

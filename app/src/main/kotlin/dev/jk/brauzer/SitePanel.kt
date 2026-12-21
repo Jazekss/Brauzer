@@ -34,7 +34,7 @@ fun BrowserActivity.updateSiteBadge(t: Tab) {
     val host = t.pageHost
     if (host == null || isInternal(t.url) || address.hasFocus()) { b.visibility = View.GONE; return }
     val adOn = prefs.adBlock
-    val cookieMark = t.consent.isNotEmpty() || t.overlays > 0
+    val cookieMark = t.consent.isNotEmpty() || t.overlays > 0 || t.consentOff
     if ((!adOn || (t.blocked == 0 && !t.siteOff)) && !cookieMark) { b.visibility = View.GONE; return }
     val parts = mutableListOf<String>()
     if (adOn && t.siteOff) parts += tr("izsl.") else if (adOn && t.blocked > 0) parts += t.blocked.toString()
@@ -101,6 +101,7 @@ fun BrowserActivity.openSitePanel(t: Tab) {
 
     // --- Sīkdatņu un uznirstošie logi ---
     val off = st.consentOff(host)
+    t.consentOff = off
     box.addView(label(tr("Sīkdatņu un uznirstošie logi"), p.dim, 13f, bold = true).apply { setPadding(0, dp(14), 0, dp(2)) })
     box.addView(label(when {
         off -> tr("Šajā vietnē logus neaizver – vari tos apstiprināt pats.")
@@ -112,6 +113,7 @@ fun BrowserActivity.openSitePanel(t: Tab) {
     switchRow(box, tr("Aizvērt logus šajā vietnē"), tr("Izslēdz, ja lapa bez tā nestrādā – logs parādīsies, un to varēsi apstiprināt pats"), !off) { on ->
         popup?.dismiss()
         st.setConsentOff(host, !on)
+        t.consentOff = !on
         refreshExtensions(reload = false)
         t.web?.reload()
     }
@@ -139,6 +141,22 @@ private fun BrowserActivity.clearSiteCookies(t: Tab, host: String) {
     cm.flush()
 }
 
+/** Maza ieslēdzama poga (ieslēgta – akcenta krāsā, izslēgta – pelēka, pārsvītrota) */
+private fun BrowserActivity.chip(text: String, initial: Boolean, change: (Boolean) -> Unit): TextView {
+    var on = initial
+    val v = label(text, 0, 12.5f, bold = true).apply { setPadding(dp(10), dp(6), dp(10), dp(6)); gravity = Gravity.CENTER }
+    fun paint() {
+        v.setTextColor(if (on) pal.accent else pal.dim)
+        v.background = rounded(if (on) withAlpha(pal.accent, 0x22) else 0, dp(14).toFloat(), 1, if (on) withAlpha(pal.accent, 0x66) else pal.divider)
+        v.paintFlags = if (on) v.paintFlags and android.graphics.Paint.STRIKE_THRU_TEXT_FLAG.inv() else v.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
+        v.contentDescription = text + ": " + (if (on) tr("ieslēgts") else tr("izslēgts"))
+    }
+    paint()
+    v.setOnClickListener { on = !on; paint(); change(on) }
+    v.layoutParams = LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6) }
+    return v
+}
+
 /** Visas vietnes: statistika, slēdži, dzēšana */
 fun BrowserActivity.openSites() {
     val p = pal
@@ -155,18 +173,19 @@ fun BrowserActivity.openSites() {
             if (s.consent == "rejected") parts += tr("sīkdatnes noraidītas")
             if (s.consent == "accepted") parts += tr("sīkdatnes apstiprinātas")
             if (s.popups > 0) parts += tr("logi aizvērti {0}", s.popups)
-            val card = column().apply { setPadding(0, dp(8), 0, dp(8)) }
-            val top = row().apply { gravity = Gravity.CENTER_VERTICAL }
-            top.addView(label(s.host, p.text, 15.5f, bold = true), lp(0, -2, 1f))
-            top.addView(iconView(R.drawable.ic_close, p.dim).apply {
+            // Kompakta rinda: vietne + statistika | «Reklāmas» «Logi» ✕
+            val r = row().apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(8)) }
+            val info = column()
+            info.addView(label(s.host, p.text, 15f, bold = true))
+            info.addView(label(if (parts.isEmpty()) "—" else parts.joinToString(" · "), p.dim, 12.5f, lines = 2))
+            r.addView(info, lp(0, -2, 1f))
+            r.addView(chip(tr("Reklāmas"), !s.adOff) { on -> st.setAdblockOff(s.host, !on); cur?.let { if (it.pageHost?.removePrefix("www.") == s.host) it.siteOff = !on } })
+            r.addView(chip(tr("Logi"), !s.consentOff) { on -> st.setConsentOff(s.host, !on); cur?.let { if (it.pageHost?.removePrefix("www.") == s.host) it.consentOff = !on }; refreshExtensions(reload = false) })
+            r.addView(iconView(R.drawable.ic_close, p.dim, 36, 8).apply {
                 contentDescription = tr("Dzēst informāciju un izņēmumus")
                 setOnClickListener { st.deleteSite(s.host); refreshExtensions(reload = false); fill() }
             })
-            card.addView(top)
-            card.addView(label(if (parts.isEmpty()) "—" else parts.joinToString(" · "), p.dim, 13f, lines = 2))
-            switchRow(card, tr("Reklāmas"), "", !s.adOff) { on -> st.setAdblockOff(s.host, !on); cur?.let { if (it.pageHost?.removePrefix("www.") == s.host) it.siteOff = !on } }
-            switchRow(card, tr("Logi"), "", !s.consentOff) { on -> st.setConsentOff(s.host, !on); refreshExtensions(reload = false) }
-            list.addView(card)
+            list.addView(r)
             list.addView(hline(this, p.divider))
         }
         if (rows.isNotEmpty()) list.addView(linkBtn(tr("Dzēst visu informāciju")) {
