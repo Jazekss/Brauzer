@@ -18,6 +18,10 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.22 · Windows 0.2.35**
+- Windows – The **Converter is now an optional extension** (63 KB) in the [extension store](https://jkdizains.lv/apps/brauzer/extensions/) instead of being built in: install it only if you need it. If you used it in 0.2.34, install it once from the store. Brauzer only runs a Converter file whose checksum it knows.
+- Windows – Converter: when a file needs a codec that Windows doesn't have, it names the codec and gives a button to get it from the Microsoft Store, then «Try again»; damaged or empty files are reported as such.
+
 **Android 0.9.22 · Windows 0.2.34**
 - Windows – **Converter**: right-click any image, video or audio on a page → «Convert…». Images to JPG, PNG, WebP, ICO, GIF, BMP, TIFF or PDF with quality and size; video and audio to MP4, MP3, M4A, WAV or FLAC with quality, resolution, trimming, no-sound option and the expected size shown up front. Also for files on the computer (Brauzer menu → File tools, several at once) and in the downloads menu. Everything runs on your computer with codecs that Windows already has; it can be turned off as a built-in extension.
 - Windows – **Theme colour editor**: a small browser model with lines to every colour – pick colours, choose the tab shape, name it, import / export or start from a template file. New **«Cut-out»** theme with the active tab cut out of the bar.
