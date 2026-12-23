@@ -18,6 +18,9 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.22 · Windows 0.2.36**
+- Windows – **«Cut-out» theme redesigned**: the active tab is now set into the top edge of the window – the desktop shows through above it – with square corners, a soft shadow and a full-width accent line. In a maximised window the edge stays whole. Choose it in Settings → Appearance.
+
 **Android 0.9.22 · Windows 0.2.35**
 - Windows – The **Converter is now an optional extension** (63 KB) in the [extension store](https://jkdizains.lv/apps/brauzer/extensions/) instead of being built in: install it only if you need it. If you used it in 0.2.34, install it once from the store. Brauzer only runs a Converter file whose checksum it knows.
 - Windows – Converter: when a file needs a codec that Windows doesn't have, it names the codec and gives a button to get it from the Microsoft Store, then «Try again»; damaged or empty files are reported as such.
