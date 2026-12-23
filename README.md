@@ -4,6 +4,8 @@
 
 A private browser for **Android and Windows** that does a little more than it shows. The Android app is built on the system WebView (Kotlin) and its APK is under 1 MB; the Windows app uses WebView2 (C#/WPF) and comes as an installer or a single portable `.exe`. No account, no telemetry – the optional sync between your phone and PC is end-to-end encrypted.
 
+**[Extension store](https://jkdizains.lv/apps/brauzer/extensions/)** · **[Download](https://github.com/Jazekss/Brauzer/releases/latest)** · **[Website](https://jkdizains.lv/apps/brauzer/)**
+
 > Latvian docs: [README.lv.md](README.lv.md)
 
 <p align="center">
@@ -194,7 +196,9 @@ A private browser for **Android and Windows** that does a little more than it sh
 There is more than one room here. It has its own history, passwords and tabs. Nothing in the first one tells you it exists. If you need it, you will know how to get in.
 
 ## Extensions
-See [extensions/README.md](extensions/README.md). An extension is a `.zip` with a `manifest.json` and content scripts. You install it from the device, and it shows its permissions before installing.
+Ready-made extensions: **[jkdizains.lv/apps/brauzer/extensions](https://jkdizains.lv/apps/brauzer/extensions/)** – one-click install in Brauzer for Windows, or a `.zip` for Chrome / Edge.
+
+Making your own: See [extensions/README.md](extensions/README.md). An extension is a `.zip` with a `manifest.json` and content scripts. You install it from the device, and it shows its permissions before installing.
 
 ## Windows
 Download `Brauzer_<version>_windows-setup_<date>.exe` from [Releases](https://github.com/Jazekss/Brauzer/releases/latest) and run it – it installs into `Program Files\JKapps\Brauzer` (uninstall in Settings → Apps). Or take the portable `Brauzer_<version>_windows_<date>.exe`, which installs nothing. It needs the WebView2 runtime, which comes with Windows 10/11. Data lives in `%LOCALAPPDATA%\JKapps\Brauzer`.

@@ -167,11 +167,9 @@ fun BrowserActivity.copy(text: String) {
 
 /** Atver saiti jaunā cilnē fonā (paliek pašreizējā lapā). */
 fun BrowserActivity.openInBackground(parent: Tab, url: String) {
-    val list = tabs[mode]!!
     val nt = Tab(mode, parent.incognito, url, Uri.parse(url).host ?: url, prefs.desktopDefault)
     nt.lastUsed = System.currentTimeMillis()
-    val i = list.indexOf(parent)
-    list.add(if (i >= 0) i + 1 else list.size, nt)
+    insertTab(nt, parent, sameGroup = true)
     saveTabs(mode)
     updateBar()
     toast(tr("Atvērts jaunā cilnē"))

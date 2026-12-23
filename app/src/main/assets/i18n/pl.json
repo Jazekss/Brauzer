@@ -518,5 +518,16 @@
   "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "Nie znaleziono TV. Sprawdź, czy TV jest włączony i w tej samej sieci co komputer.",
   "pults paziņojumos": "pilot w powiadomieniach",
   "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Nie znaleziono adresu do przesłania tego wideo. Uruchom wideo i spróbuj ponownie.",
-  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Ten adres to nie wideo – strona zwraca stronę HTML. Uruchom wideo na stronie i spróbuj ponownie."
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Ten adres to nie wideo – strona zwraca stronę HTML. Uruchom wideo na stronie i spróbuj ponownie.",
+  "Arhīvs": "Archiwum",
+  "Arhīvs ir tukšs.": "Archiwum jest puste.",
+  "Atsaukt": "Cofnij",
+  "Aizvērta: {0}": "Zamknięto: {0}",
+  "Arhivēt cilni": "Archiwizuj kartę",
+  "Arhivēt": "Archiwizuj",
+  "Izņemt no arhīva": "Wyjmij z archiwum",
+  "Izņemt": "Przywróć",
+  "Piespraust": "Przypnij",
+  "Atspraust": "Odepnij",
+  "Piesprausta": "Przypięta"
 }

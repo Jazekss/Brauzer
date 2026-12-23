@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "cutout",
+  "order": 1,
+  "name": "Izgriezums",
+  "desc": "Brauzer paša izskats: aktīvā cilne redzama caur izgriezumu pārlūka virsmā, pārējās cilnes ir parastas",
+  "metrics": {
+    "tabShape": "cut", "tabRadius": 9, "tabHeight": 30, "tabGap": 3, "tabLift": 4, "tabTop": 4, "activeLine": "bottom",
+    "toolbarPad": 5, "addressHeight": 30, "addressRadius": 9, "addressBorder": 1,
+    "buttonWidth": 34, "buttonHeight": 32, "buttonRadius": 8
+  },
+  "light": {
+    "Bg": "#F4F3F8", "Bar": "#E3E1EC", "TabActive": "#FBFAFE", "Toolbar": "#E3E1EC", "Hover": "#D4D1E0", "Field": "#FBFAFE",
+    "Text": "#1C1A26", "Dim": "#5E5A70", "Divider": "#CBC7D9", "Accent": "#6A3DF0", "Popup": "#FBFAFE", "Selected": "#266A3DF0", "Icon": "#524E63"
+  },
+  "dark": {
+    "Bg": "#15131C", "Bar": "#2B2836", "TabActive": "#13111A", "Toolbar": "#2B2836", "Hover": "#383446", "Field": "#1B1924",
+    "Text": "#ECEAF4", "Dim": "#A5A0B8", "Divider": "#403B50", "Accent": "#9B7BFF", "AccentFg": "#15131C", "Popup": "#24212E", "Selected": "#409B7BFF", "Icon": "#CFCADD"
+  }
+}

@@ -518,5 +518,16 @@
   "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "Ingen tv hittades. Kontrollera att tv:n är på och i samma nätverk som datorn.",
   "pults paziņojumos": "fjärrkontroll i aviseringarna",
   "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Hittade ingen strömningsadress för den här videon. Starta videon och försök igen.",
-  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Adressen är ingen video – webbplatsen returnerar en HTML-sida. Starta videon på sidan och försök igen."
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Adressen är ingen video – webbplatsen returnerar en HTML-sida. Starta videon på sidan och försök igen.",
+  "Arhīvs": "Arkiv",
+  "Arhīvs ir tukšs.": "Arkivet är tomt.",
+  "Atsaukt": "Ångra",
+  "Aizvērta: {0}": "Stängd: {0}",
+  "Arhivēt cilni": "Arkivera flik",
+  "Arhivēt": "Arkivera",
+  "Izņemt no arhīva": "Ta ur arkivet",
+  "Izņemt": "Återställ",
+  "Piespraust": "Fäst",
+  "Atspraust": "Lossa",
+  "Piesprausta": "Fäst"
 }

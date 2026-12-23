@@ -100,9 +100,58 @@ private fun BrowserActivity.newGroup(): TabGroup {
 private fun BrowserActivity.joinGroup(t: Tab, g: TabGroup) {
     val list = tabs[mode]!!
     t.group = g.id
+    val at = list.indexOf(t)
     list.remove(t)
     val last = list.indexOfLast { it.group == g.id }
-    list.add(if (last >= 0) last + 1 else list.size, t)
+    list.add(if (last >= 0) last + 1 else at.coerceIn(0, list.size), t) // jauna grupa paliek cilnes vietā
+}
+
+// ======================================================================
+//  «Atsaukt» – tikko aizvērtās cilnes (līdz 5, kamēr ciļņu lapa atvērta)
+// ======================================================================
+
+internal class ClosedTab(val tab: Tab, val index: Int, val group: TabGroup?, val archived: Boolean, val thumb: Bitmap?)
+internal val closedTabs = ArrayList<ClosedTab>()
+internal var keepUndo = false
+private const val UNDO_MAX = 5
+
+/** Aizver ar iespēju atsaukt. Inkognito cilnes neatceras – tām pēc aizvēršanas nekas nedrīkst palikt. */
+private fun BrowserActivity.closeUndoable(t: Tab) {
+    val arch = archive[t.base]!!
+    val inArch = t in arch
+    if (t.incognito) { closeTab(t); return }
+    val c = ClosedTab(t, (if (inArch) arch else tabs[t.base]!!).indexOf(t), t.group?.let { groups[t.base]!![it] }, inArch, thumbOf(t))
+    sleepTab(t)
+    if (inArch) { arch.remove(t); dropThumb(t); saveTabs(t.base) } else closeTab(t)
+    closedTabs += c
+    while (closedTabs.size > UNDO_MAX) closedTabs.removeAt(0)
+}
+
+private fun BrowserActivity.undoClose() {
+    val c = closedTabs.removeLastOrNull() ?: return
+    val t = c.tab
+    val list = if (c.archived) archive[t.base]!! else tabs[t.base]!!
+    t.group = c.group?.id
+    c.group?.let { groups[t.base]!!.putIfAbsent(it.id, it) }
+    list.add(c.index.coerceIn(0, list.size), t)
+    t.thumb = c.thumb
+    c.thumb?.let { b -> val f = thumbFile(t); Thread { runCatching { f.parentFile?.mkdirs(); f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 70, it) } } }.start() }
+    updateBar(); saveTabs(t.base)
+}
+
+/** Krāsa un uzraksts virs kartītes, velkot uz sāniem: sārta – aizvērt, zilgana – arhīvs */
+private class SwipeTint(val color: Int, val text: String, val sp: Float) : android.graphics.drawable.Drawable() {
+    private val fill = android.graphics.Paint().apply { color = withAlpha(this@SwipeTint.color, 0x99) }
+    private val txt = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFFFFF.toInt(); textSize = sp; textAlign = android.graphics.Paint.Align.CENTER; isFakeBoldText = true
+    }
+    override fun draw(c: Canvas) {
+        c.drawRect(bounds, fill)
+        c.drawText(text, bounds.exactCenterX(), bounds.exactCenterY() + sp / 3, txt)
+    }
+    override fun setAlpha(a: Int) {}
+    override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+    @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }
 
 // ======================================================================
@@ -130,9 +179,9 @@ private class TopCropImageView(ctx: Context) : ImageView(ctx) {
 /**
  * Cilnes kā režģis ar priekšskatījumiem. Turēt + vilkt = mainīt secību;
  * uzvilkt uz citas cilnes vidus = izveidot grupu / pievienot grupai; turēt nepārvietojot = izvēlne;
- * pavilkt uz sāniem = aizvērt.
+ * pavilkt pa labi = aizvērt, pa kreisi = arhivēt (arhīvā – izņemt no arhīva). Piespraustās vienmēr augšā.
  */
-fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, groupId: String? = null) {
+fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, groupId: String? = null, archived: Boolean = false, scroll: android.os.Parcelable? = null) {
     popup?.dismiss()
     address.clearFocus()
     cur?.let { captureThumb(it) }
@@ -144,12 +193,14 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
     fun buildEntries(): MutableList<Entry> {
         val out = ArrayList<Entry>()
         val seen = HashSet<String>()
+        if (archived) return archive[mode]!!.mapTo(out) { Entry.TabE(it) }
         all.filter { it.incognito == showIncognito }.forEach { t ->
             if (group != null) { if (t.group == group.id) out += Entry.TabE(t); return@forEach }
             val g = t.group?.let { groups[mode]!![it] }
             if (g == null) out += Entry.TabE(t)
             else if (seen.add(g.id)) out += Entry.GroupE(g, all.filter { it.group == g.id && it.incognito == showIncognito })
         }
+        out.sortBy { if (it is Entry.TabE && it.tab.pinned) 0 else 1 } // stabila kārtošana
         return out
     }
     val entries = buildEntries()
@@ -158,7 +209,7 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
     val nN = all.count { !it.incognito }
     val nI = all.count { it.incognito }
     // Pārslēgs parādās tikai tad, ja ir atvērtas inkognito cilnes
-    if (group == null && nI > 0) {
+    if (group == null && !archived && nI > 0) {
         val toggle = row().apply { setPadding(dp(12), dp(10), dp(12), dp(4)); gravity = Gravity.CENTER_VERTICAL }
         fun pill(icon: Int?, text: String, active: Boolean, onClick: () -> Unit) = row().apply {
             gravity = Gravity.CENTER
@@ -174,7 +225,7 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
         toggle.addView(pill(R.drawable.ic_incognito, "$nI", showIncognito) { if (!showIncognito) openTabs(true) })
         body.addView(toggle)
     }
-    if (entries.isEmpty()) body.addView(label(if (showIncognito) tr("Nav atvērtu inkognito cilņu.\nInkognito nesaglabā vēsturi, sīkdatnes un paroles.") else tr("Nav atvērtu cilņu."),
+    if (entries.isEmpty()) body.addView(label(if (archived) tr("Arhīvs ir tukšs.") else if (showIncognito) tr("Nav atvērtu inkognito cilņu.\nInkognito nesaglabā vēsturi, sīkdatnes un paroles.") else tr("Nav atvērtu cilņu."),
         p.dim, 14f, lines = 0).apply { gravity = Gravity.CENTER; setPadding(dp(16), dp(40), dp(16), dp(40)) })
 
     val rv = RecyclerView(this).apply {
@@ -186,7 +237,9 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
     val cardW = (resources.displayMetrics.widthPixels - dp(16)) / cols - dp(12)
 
     lateinit var adapter: RecyclerView.Adapter<RecyclerView.ViewHolder>
-    fun refresh() { openTabs(showIncognito, groupId) }
+    fun refresh() { openTabs(showIncognito, groupId, archived, rv.layoutManager?.onSaveInstanceState()) }
+    fun refreshOrClose() { if (archived || tabs[mode]!!.any { it.incognito == showIncognito }) refresh() else closePanel() }
+    fun closeIt(t: Tab) { closeUndoable(t); refreshOrClose() }
 
     fun tabCard(t: Tab): View {
         val isCur = t === cur
@@ -203,8 +256,10 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
             background = rounded(t.group?.let { groups[mode]!![it]?.color } ?: p.accent, dp(9).toFloat())
         }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(6) })
         head.addView(label(t.title.ifBlank { if (isInternal(t.url)) tr("Jauna cilne") else host }, p.text, 12.5f, bold = isCur), lp(0, -2, 1f))
-        head.addView(iconView(R.drawable.ic_close, p.dim, 32, 9).apply {
-            setOnClickListener { closeTab(t); if (tabs[mode]!!.any { it.incognito == showIncognito }) refresh() else closePanel() }
+        if (t.pinned) head.addView(iconView(R.drawable.ic_pin, p.accent, 32, 8).apply { contentDescription = tr("Piesprausta"); isClickable = false })
+        else head.addView(iconView(R.drawable.ic_close, p.dim, 32, 9).apply {
+            contentDescription = tr("Aizvērt cilni")
+            setOnClickListener { closeIt(t) }
         })
         card.addView(head)
         val frame = FrameLayout(this).apply { setBackgroundColor(if (p.dark) 0xFF2A2D33.toInt() else 0xFFF1F3F6.toInt()) }
@@ -255,6 +310,20 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
                 val t = e.tab
                 val gs = groups[mode]!!.values.filter { it.id != t.group }
                 val items = ArrayList<Pair<String, () -> Unit>>()
+                if (archived) {
+                    items += tr("Izņemt no arhīva") to { unarchiveTab(t); refresh() }
+                    items += tr("Aizvērt cilni") to { closeIt(t) }
+                    AlertDialog.Builder(this, dialogTheme()).setTitle(t.title.ifBlank { tr("Cilne") })
+                        .setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }.show()
+                    return
+                }
+                items += (if (t.pinned) tr("Atspraust") else tr("Piespraust")) to {
+                    val list = tabs[mode]!!
+                    t.pinned = !t.pinned; t.group = null
+                    list.remove(t); list.add(list.indexOfLast { it.pinned } + 1, t)
+                    saveTabs(mode); refreshOrClose()
+                }
+                if (!t.pinned) {
                 items += tr("Jauna grupa ar šo cilni") to { val g = newGroup(); joinGroup(t, g); saveTabs(mode); renameGroup(g) { refresh() } }
                 gs.forEach { g -> items += tr("Pievienot grupai \"{0}\"", g.name) to { joinGroup(t, g); saveTabs(mode); refresh() } }
                 if (t.group != null) items += tr("Izņemt no grupas") to {
@@ -262,7 +331,9 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
                     val list = tabs[mode]!!; list.remove(t); list.add((list.indexOfLast { it.group == gid } + 1).coerceAtLeast(0), t)
                     saveTabs(mode); refresh()
                 }
-                items += tr("Aizvērt cilni") to { closeTab(t); if (tabs[mode]!!.any { it.incognito == showIncognito }) refresh() else closePanel() }
+                }
+                if (!t.incognito) items += tr("Arhivēt cilni") to { archiveTab(t); refreshOrClose() }
+                items += tr("Aizvērt cilni") to { closeIt(t) }
                 AlertDialog.Builder(this, dialogTheme()).setTitle(t.title.ifBlank { tr("Cilne") })
                     .setItems(items.map { it.first }.toTypedArray()) { _, i -> items[i].second() }.show()
             }
@@ -275,8 +346,8 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
                     tr("Atgrupēt") to { tabs[mode]!!.filter { it.group == g.id }.forEach { it.group = null }; saveTabs(mode); refresh() },
                     tr("Aizvērt grupas cilnes ({0})", e.tabs.size) to {
                         confirm(tr("Aizvērt visas grupas \"{0}\" cilnes?", g.name)) {
-                            e.tabs.toList().forEach { closeTab(it) }
-                            if (tabs[mode]!!.any { it.incognito == showIncognito }) refresh() else closePanel()
+                            e.tabs.toList().forEach { closeUndoable(it) }
+                            refreshOrClose()
                         }
                     },
                 )
@@ -300,26 +371,35 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
             val v = when (e) { is Entry.TabE -> tabCard(e.tab); is Entry.GroupE -> groupCard(e) }
             v.setOnClickListener {
                 when (e) {
-                    is Entry.TabE -> { closePanel(); showTab(e.tab) }
+                    is Entry.TabE -> { closePanel(); if (archived) unarchiveTab(e.tab); showTab(e.tab) }
                     is Entry.GroupE -> openTabs(showIncognito, e.group.id)
                 }
             }
+            if (archived) v.setOnLongClickListener { showEntryMenu(e); true }
             f.addView(v, FrameLayout.LayoutParams(-1, -2).apply { setMargins(dp(6), dp(6), dp(6), dp(6)) })
         }
     }
     rv.adapter = adapter
+    if (scroll != null) rv.layoutManager?.onRestoreInstanceState(scroll)
 
     // ---- Vilkšana: secība, grupēšana, aizvēršana ----
     var mergeTarget: RecyclerView.ViewHolder? = null
     var moved = false
     var maxShift = 0f
+    var dragging = false
+    var tinted = 0 // -1 pa kreisi, 1 pa labi
+    val swipeAt = dp(20).toFloat() // no šejienes kartīte iekrāsojas un, atlaižot, darbība notiek
     val touch = object : ItemTouchHelper.Callback() {
         override fun getMovementFlags(rv: RecyclerView, vh: RecyclerView.ViewHolder): Int {
             val drag = ItemTouchHelper.UP or ItemTouchHelper.DOWN or ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
-            val swipe = if (entries.getOrNull(vh.bindingAdapterPosition) is Entry.TabE) ItemTouchHelper.START or ItemTouchHelper.END else 0
-            return makeMovementFlags(drag, swipe)
+            val t = (entries.getOrNull(vh.bindingAdapterPosition) as? Entry.TabE)?.tab
+            val swipe = when { t == null || t.pinned -> 0; t.incognito -> ItemTouchHelper.RIGHT; else -> ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT }
+            return makeMovementFlags(if (archived) 0 else drag, swipe)
         }
-        override fun isLongPressDragEnabled() = true
+        override fun isLongPressDragEnabled() = !archived
+        override fun getSwipeThreshold(vh: RecyclerView.ViewHolder) = swipeAt / rv.width.coerceAtLeast(1)
+        // tikai attālums, nevis ātrums: iekrāsojies = notiks, neiekrāsojies = nekas
+        override fun getSwipeEscapeVelocity(defaultValue: Float) = Float.MAX_VALUE
         override fun chooseDropTarget(selected: RecyclerView.ViewHolder, dropTargets: MutableList<RecyclerView.ViewHolder>, curX: Int, curY: Int): RecyclerView.ViewHolder? {
             val cx = curX + selected.itemView.width / 2
             val cy = curY + selected.itemView.height / 2
@@ -328,7 +408,8 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
                 val v = t.itemView
                 cx > v.left + v.width * 0.25f && cx < v.right - v.width * 0.25f && cy > v.top + v.height * 0.25f && cy < v.bottom - v.height * 0.25f
             }
-            val canMerge = group == null && over != null && entries.getOrNull(selected.bindingAdapterPosition) != null
+            fun pin(h: RecyclerView.ViewHolder?) = h != null && (entries.getOrNull(h.bindingAdapterPosition) as? Entry.TabE)?.tab?.pinned == true
+            val canMerge = group == null && over != null && entries.getOrNull(selected.bindingAdapterPosition) != null && !pin(selected) && !pin(over)
             if (mergeTarget !== over) { mergeTarget?.itemView?.animate()?.scaleX(1f)?.scaleY(1f)?.setDuration(120)?.start(); mergeTarget = null }
             if (canMerge) {
                 mergeTarget = over
@@ -340,6 +421,8 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
         override fun onMove(rv: RecyclerView, vh: RecyclerView.ViewHolder, target: RecyclerView.ViewHolder): Boolean {
             val from = vh.bindingAdapterPosition; val to = target.bindingAdapterPosition
             if (from < 0 || to < 0) return false
+            fun pin(i: Int) = (entries[i] as? Entry.TabE)?.tab?.pinned == true
+            if (pin(from) != pin(to)) return false // piespraustās paliek augšā
             entries.add(to, entries.removeAt(from))
             adapter.notifyItemMoved(from, to)
             moved = true
@@ -347,24 +430,45 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
         }
         override fun onSwiped(vh: RecyclerView.ViewHolder, direction: Int) {
             val e = entries.getOrNull(vh.bindingAdapterPosition) as? Entry.TabE ?: return
-            closeTab(e.tab)
-            if (tabs[mode]!!.any { it.incognito == showIncognito }) refresh() else closePanel()
+            when {
+                direction == ItemTouchHelper.RIGHT -> closeUndoable(e.tab)
+                archived -> unarchiveTab(e.tab)
+                else -> archiveTab(e.tab)
+            }
+            refreshOrClose()
         }
         override fun onSelectedChanged(vh: RecyclerView.ViewHolder?, actionState: Int) {
             super.onSelectedChanged(vh, actionState)
             if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
-                moved = false; maxShift = 0f
+                moved = false; maxShift = 0f; dragging = true
                 vh?.itemView?.animate()?.alpha(0.85f)?.setDuration(100)?.start()
                 vh?.itemView?.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
             }
         }
         override fun onChildDraw(c: Canvas, rv: RecyclerView, vh: RecyclerView.ViewHolder, dX: Float, dY: Float, actionState: Int, isActive: Boolean) {
             if (actionState == ItemTouchHelper.ACTION_STATE_DRAG && isActive) maxShift = maxOf(maxShift, abs(dX), abs(dY))
+            if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE && isActive) {
+                val side = if (dX > swipeAt) 1 else if (dX < -swipeAt) -1 else 0
+                if (side != tinted) {
+                    tinted = side
+                    (vh.itemView as FrameLayout).getChildAt(0)?.foreground = when {
+                        side > 0 -> SwipeTint(0xFFE5484D.toInt(), tr("Aizvērt"), dp(15).toFloat())
+                        side < 0 -> SwipeTint(0xFF3B82F6.toInt(), if (archived) tr("Izņemt") else tr("Arhivēt"), dp(15).toFloat())
+                        else -> null
+                    }
+                    if (side != 0) vh.itemView.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                }
+            }
             super.onChildDraw(c, rv, vh, dX, dY, actionState, isActive)
         }
         override fun clearView(rv: RecyclerView, vh: RecyclerView.ViewHolder) {
             super.clearView(rv, vh)
             vh.itemView.alpha = 1f
+            tinted = 0
+            (vh.itemView as FrameLayout).getChildAt(0)?.foreground = null
+            // pavilkts uz sāniem par maz – tikai atgriežas vietā (izvēlne ir tikai turēšanai)
+            if (!dragging) return
+            dragging = false
             val target = mergeTarget
             mergeTarget = null
             val dragged = entries.getOrNull(vh.bindingAdapterPosition)
@@ -412,28 +516,64 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
         visibility = if (showIncognito || group != null || mode == Mode.SECRET) View.INVISIBLE else View.VISIBLE
     }
     bottom.addView(incogBtn, LinearLayout.LayoutParams(dp(48), dp(48)))
-    stack.addView(bottom, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+    val foot = column()
+    closedTabs.lastOrNull()?.let { c ->
+        val bar = row().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(p.bar, dp(14).toFloat(), 1, p.divider)
+            elevation = dp(4).toFloat()
+            setPadding(dp(14), dp(4), dp(6), dp(4))
+        }
+        bar.addView(label(tr("Aizvērta: {0}", c.tab.title.ifBlank { Uri.parse(c.tab.url).host ?: tr("Jauna cilne") }), p.text, 13f), lp(0, -2, 1f))
+        bar.addView(label(tr("Atsaukt") + if (closedTabs.size > 1) " (${closedTabs.size})" else "", p.accent, 14f, bold = true).apply {
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = ripple(0, withAlpha(p.accent, 0x22), dp(10).toFloat())
+            setOnClickListener { undoClose(); refresh() }
+        })
+        foot.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), 0, dp(12), 0) })
+    }
+    if (!archived) foot.addView(bottom) else foot.setPadding(0, 0, 0, dp(14))
+    stack.addView(foot, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
     body.addView(stack, lp(h = 0, weight = 1f))
 
     val count = entries.sumOf { if (it is Entry.GroupE) it.tabs.size else 1 }
     val title = when {
+        archived -> tr("Arhīvs") + " ($count)"
         group != null -> "${group.name} ($count)"
         showIncognito -> "Inkognito ($count)"
-        else -> "Cilnes ($count)"
+        else -> tr("Cilnes") + " ($count)"
     }
     val action: Pair<String, () -> Unit>? = when {
+        archived -> null
         group != null -> tr("Pārdēvēt") to { renameGroup(group) { refresh() } }
         count > 0 -> tr("Aizvērt visas") to {
             confirm(if (showIncognito) tr("Aizvērt visas inkognito cilnes?") else tr("Aizvērt visas cilnes?")) { closeAll(showIncognito); closePanel() }
         }
         else -> null
     }
-    val v = openPanel("tabs", title, action, body)
+    keepUndo = true
+    val v = try { openPanel("tabs", title, action, body) } finally { keepUndo = false }
     v.setBackgroundColor(p.bg)
     val head = (v as LinearLayout).getChildAt(0) as LinearLayout
     head.setBackgroundColor(p.bar)
     (head.getChildAt(0) as ImageView).imageTintList = ColorStateList.valueOf(p.text)
     (head.getChildAt(1) as TextView).setTextColor(group?.color ?: p.text)
+    // «Cilnes (n)  Arhīvs (n)» – pārslēgs augšā, ja arhīvā kaut kas ir
+    val nA = archive[mode]!!.size
+    if (group == null && !showIncognito && (archived || nA > 0)) {
+        val title1 = head.getChildAt(1) as TextView
+        fun link(text: String, onClick: () -> Unit) = label(text, p.accent, 16f, bold = true).apply {
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+            background = ripple(0, withAlpha(p.accent, 0x22), dp(8).toFloat())
+            setOnClickListener { onClick() }
+        }
+        title1.layoutParams = LinearLayout.LayoutParams(-2, -2)
+        title1.textSize = 16f
+        if (archived) head.addView(link(tr("Cilnes") + " ($nN)") { openTabs(false) }, 1)
+        else head.addView(link(tr("Arhīvs") + " ($nA)") { openTabs(false, archived = true) }, 2)
+        head.addView(View(this), 3, LinearLayout.LayoutParams(0, 1, 1f))
+    }
+    if (archived) { head.getChildAt(0).setOnClickListener { openTabs(false) }; v.tag = "tabgroup" }
     // grupas skatā "atpakaļ" atgriežas pie visām cilnēm
     if (group != null) { head.getChildAt(0).setOnClickListener { openTabs(showIncognito) }; v.tag = "tabgroup" }
 }

@@ -78,7 +78,7 @@ fun BrowserActivity.openReader(a: Article, from: Tab?) {
         override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
             val u = req.url.toString()
             if (u.startsWith("brauzer-reader:")) { closeReader(); return true } // «Atpakaļ uz rakstu»
-            if (u.startsWith("http")) { closeReader(); newTab(u, incog, focus = false) }
+            if (u.startsWith("http")) { closeReader(); newTab(u, incog, focus = false, sameGroup = true) }
             return true
         }
     }

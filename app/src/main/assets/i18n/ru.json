@@ -518,5 +518,16 @@
   "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "ТВ не найден. Проверьте, что ТВ включён и в той же сети, что и компьютер.",
   "pults paziņojumos": "пульт в уведомлениях",
   "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Не найден адрес для трансляции этого видео. Запустите видео и попробуйте снова.",
-  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Этот адрес не видео – сайт отдаёт HTML-страницу. Запустите видео на странице и попробуйте снова."
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Этот адрес не видео – сайт отдаёт HTML-страницу. Запустите видео на странице и попробуйте снова.",
+  "Arhīvs": "Архив",
+  "Arhīvs ir tukšs.": "Архив пуст.",
+  "Atsaukt": "Отменить",
+  "Aizvērta: {0}": "Закрыта: {0}",
+  "Arhivēt cilni": "Архивировать вкладку",
+  "Arhivēt": "В архив",
+  "Izņemt no arhīva": "Вернуть из архива",
+  "Izņemt": "Вернуть",
+  "Piespraust": "Закрепить",
+  "Atspraust": "Открепить",
+  "Piesprausta": "Закреплена"
 }

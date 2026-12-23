@@ -6,7 +6,7 @@ lietotāja/veikala tēmas – `%LOCALAPPDATA%\JKapps\Brauzer\themes\*.json` (tā
 - `id` – unikāls (a–z, 0–9, `-`), `order` – kārtība izvēlē.
 - `name`, `desc` – teksts latviski (tulko `i18n-win`) vai objekts pa valodām: `{"lv": "…", "en": "…"}`.
 - `metrics` – izkārtojums: `tabShape` (`tab` – augšējie stūri, savienota ar rīkjoslu; `card` – kartiņa ar atstarpi;
-  `pill` – kapsula), `tabRadius`, `tabHeight`, `tabGap`, `tabLift` (atstarpe zem cilnes), `tabTop`,
+  `pill` – kapsula; `cut` – izgriezums: aktīvā cilne dziļāk, zem pārlūka virsmas), `tabRadius`, `tabHeight`, `tabGap`, `tabLift` (atstarpe zem cilnes), `tabTop`,
   `activeLine` (`none` / `top` / `bottom`), `toolbarPad`, `addressHeight`, `addressRadius`, `addressBorder`,
   `buttonWidth`, `buttonHeight`, `buttonRadius`. Trūkstošās vērtības – kā «Klasisks».
 - `light`, `dark` – krāsas (`#RRGGBB` vai `#AARRGGBB`): Bg, Bar, TabActive, Toolbar, Hover, Field, Text, Dim, Divider,

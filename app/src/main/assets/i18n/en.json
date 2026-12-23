@@ -518,5 +518,16 @@
   "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "No TV found. Check that the TV is on and on the same network as the computer.",
   "pults paziņojumos": "remote in notifications",
   "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Couldn't find a streamable address for this video. Start the video and try again.",
-  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "This address isn't a video – the site returns an HTML page. Start the video on the page and try again."
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "This address isn't a video – the site returns an HTML page. Start the video on the page and try again.",
+  "Arhīvs": "Archive",
+  "Arhīvs ir tukšs.": "The archive is empty.",
+  "Atsaukt": "Undo",
+  "Aizvērta: {0}": "Closed: {0}",
+  "Arhivēt cilni": "Archive tab",
+  "Arhivēt": "Archive",
+  "Izņemt no arhīva": "Remove from archive",
+  "Izņemt": "Restore",
+  "Piespraust": "Pin",
+  "Atspraust": "Unpin",
+  "Piesprausta": "Pinned"
 }

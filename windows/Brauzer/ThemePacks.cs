@@ -9,7 +9,9 @@ namespace Brauzer;
 /// <summary>Izkārtojuma izmēri: ciļņu forma, rīkjoslas blīvums, adreses joslas stils.</summary>
 public sealed class ThemeMetrics
 {
-    public string TabShape = "tab";      // tab | card | pill
+    public string TabShape = "tab";      // tab | card | pill | cut (izgriezums: aktīvā cilne dziļāk, zem pārlūka virsmas)
+    /// <summary>Visi stūri noapaļoti, cilne atdalīta no rīkjoslas</summary>
+    public bool Round => TabShape != "tab";
     public double TabRadius = 7, TabHeight = 30, TabGap = 1, TabLift = 0, TabTop = 5;
     public string ActiveLine = "none";   // none | top | bottom
     public double ToolbarPad = 5, AddressHeight = 30, AddressRadius = 15, AddressBorder = 0;
@@ -90,7 +92,7 @@ public static class ThemePacks
                 var x = p.Metrics;
                 double D(string k, double def, double min, double max) => m.TryGetProperty(k, out var v) && v.TryGetDouble(out var d) ? Math.Clamp(d, min, max) : def;
                 string S(string k, string def, params string[] ok) => m.TryGetProperty(k, out var v) && v.GetString() is { } s && ok.Contains(s) ? s : def;
-                x.TabShape = S("tabShape", x.TabShape, "tab", "card", "pill");
+                x.TabShape = S("tabShape", x.TabShape, "tab", "card", "pill", "cut");
                 x.TabRadius = D("tabRadius", x.TabRadius, 0, 20);
                 x.TabHeight = D("tabHeight", x.TabHeight, 24, 40);
                 x.TabGap = D("tabGap", x.TabGap, 0, 10);
@@ -108,6 +110,87 @@ public static class ThemePacks
             return p;
         }
         catch { return null; }
+    }
+
+    // ---------- Lietotāja tēmas ----------
+
+    static string FileOf(ThemePack p) => Path.Combine(UserDir, p.Id + ".json");
+
+    public static string FreeId(string id)
+    {
+        var b = id.Length > 34 ? id[..34] : id;
+        for (var i = 2; ; i++) if (Find($"{b}-{i}") == null) return $"{b}-{i}";
+    }
+
+    /// <summary>Jauna lietotāja tēma ar esošās izmēriem un krāsām</summary>
+    public static ThemePack NewUser(ThemePack from)
+    {
+        var id = Find("my-theme") == null ? "my-theme" : FreeId("my-theme");
+        var p = Parse(ToJson(from), false) ?? new ThemePack();
+        p.Id = id; p.Order = 90;
+        p.Desc.Clear(); p.Name.Clear();
+        p.Name["lv"] = "Mana tēma"; p.Name["en"] = "My theme"; p.Name[L.Code] = L.T("Mana tēma") + (id == "my-theme" ? "" : " " + id[(id.LastIndexOf('-') + 1)..]);
+        return p;
+    }
+
+    /// <summary>Pieliek (vai aizstāj) tēmu sarakstā; failu raksta Save</summary>
+    public static void Put(ThemePack p)
+    {
+        var l = All.Where(x => x.Id != p.Id).Append(p).OrderBy(x => x.Order).ThenBy(x => x.Title).ToList();
+        all = l;
+    }
+
+    public static void Save(ThemePack p)
+    {
+        if (p.BuiltIn) return;
+        try
+        {
+            Directory.CreateDirectory(UserDir);
+            var tmp = FileOf(p) + ".tmp";
+            File.WriteAllText(tmp, ToJson(p));
+            File.Move(tmp, FileOf(p), true);
+        }
+        catch { }
+    }
+
+    public static void Delete(ThemePack p)
+    {
+        if (p.BuiltIn) return;
+        try
+        {
+            // fails var būt ielikts ar citu nosaukumu – meklē pēc id
+            foreach (var f in Directory.GetFiles(UserDir, "*.json"))
+                if (Parse(File.ReadAllText(f), false)?.Id == p.Id) File.Delete(f);
+        }
+        catch { }
+        Reload();
+    }
+
+    static readonly JsonSerializerOptions Pretty = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    public static string ToJson(ThemePack p)
+    {
+        var m = p.Metrics;
+        return JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["format"] = 1, ["id"] = p.Id, ["order"] = p.Order, ["name"] = p.Name, ["desc"] = p.Desc,
+            ["metrics"] = new Dictionary<string, object>
+            {
+                ["tabShape"] = m.TabShape, ["tabRadius"] = m.TabRadius, ["tabHeight"] = m.TabHeight, ["tabGap"] = m.TabGap, ["tabLift"] = m.TabLift, ["tabTop"] = m.TabTop,
+                ["activeLine"] = m.ActiveLine, ["toolbarPad"] = m.ToolbarPad, ["addressHeight"] = m.AddressHeight, ["addressRadius"] = m.AddressRadius, ["addressBorder"] = m.AddressBorder,
+                ["buttonWidth"] = m.ButtonWidth, ["buttonHeight"] = m.ButtonHeight, ["buttonRadius"] = m.ButtonRadius,
+            },
+            ["light"] = p.Light, ["dark"] = p.Dark,
+        }, Pretty);
+    }
+
+    /// <summary>Sagatave ar visiem laukiem un visām krāsām – ko mainīt teksta redaktorā</summary>
+    public static ThemePack Template()
+    {
+        var p = new ThemePack { Id = "my-template", Order = 95, Light = Theme.BaseColors(false), Dark = Theme.BaseColors(true) };
+        p.Light["Toolbar"] = p.Light["TabActive"]; p.Dark["Toolbar"] = p.Dark["TabActive"];
+        p.Name["lv"] = "Mana tēma"; p.Name["en"] = "My theme"; p.Desc["lv"] = "Apraksts"; p.Desc["en"] = "Description";
+        return p;
     }
 
     static Dictionary<string, string> Texts(JsonElement r, string key)
@@ -135,6 +218,8 @@ public static class ThemePacks
         var r = Application.Current.Resources;
         var rad = m.TabShape == "pill" ? Math.Min(m.TabRadius, m.TabHeight / 2) : m.TabRadius;
         var top = m.TabShape == "tab";
+        r["TabCutVis"] = m.TabShape == "cut" ? Visibility.Visible : Visibility.Collapsed;
+        r["TabCutOp"] = Theme.IsDark ? 1.0 : 0.45; // gaišajā tēmā ēna maigāka
         r["TabH"] = m.TabHeight;
         r["TabCorner"] = top ? new CornerRadius(rad, rad, 0, 0) : new CornerRadius(rad);
         r["TabCloseCorner"] = top ? new CornerRadius(0, rad, 0, 0) : new CornerRadius(0, rad, rad, 0);
@@ -160,7 +245,7 @@ public static class ThemePacks
     // ---------- Priekšskatījums iestatījumos ----------
 
     /// <summary>Maza loga skice ar tēmas krāsām un formām (bez citu pārlūku zīmēm)</summary>
-    public static FrameworkElement Preview(ThemePack p, bool dark, double w = 208)
+    public static FrameworkElement Preview(ThemePack p, bool dark, double w = 208, double s = 0.55)
     {
         var baseMap = Theme.BaseColors(dark);
         var col = new Dictionary<string, string>(baseMap);
@@ -169,7 +254,6 @@ public static class ThemePacks
         SolidColorBrush B(string k) => new(Theme.TryParse(col.GetValueOrDefault(k, "#808080"), out var c) ? c : Colors.Gray);
 
         var m = p.Metrics;
-        const double s = 0.55; // mērogs
         var top = m.TabShape == "tab";
         var rad = (m.TabShape == "pill" ? Math.Min(m.TabRadius, m.TabHeight / 2) : m.TabRadius) * s;
         var tabH = m.TabHeight * s;
@@ -187,7 +271,7 @@ public static class ThemePacks
         {
             var t = new Border
             {
-                Width = 52, Height = tabH, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, Math.Max(1, m.TabGap * s), lift),
+                Width = 95 * s, Height = tabH, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, Math.Max(1, m.TabGap * s), lift),
                 CornerRadius = top ? new CornerRadius(rad, rad, 0, 0) : new CornerRadius(rad),
                 Background = active ? B("TabActive") : Brushes.Transparent,
             };
@@ -197,6 +281,7 @@ public static class ThemePacks
             if (active && m.ActiveLine != "none")
                 g.Children.Add(new Border { Height = 1.5, Background = B("Accent"), Margin = new Thickness(6, 0, 6, 0),
                     VerticalAlignment = m.ActiveLine == "bottom" ? VerticalAlignment.Bottom : VerticalAlignment.Top });
+            if (active && m.TabShape == "cut") g.Children.Add(CutOverlay(t.CornerRadius, dark ? 1 : 0.45));
             t.Child = g;
             return t;
         }
@@ -245,6 +330,17 @@ public static class ThemePacks
         return new Border { CornerRadius = new CornerRadius(6), Child = root, ClipToBounds = true, BorderBrush = B("Divider"), BorderThickness = new Thickness(1) };
     }
 
+    /// <summary>Izgriezuma malas: ēna no augšas un kreisās puses (virsma ir augstāk), gaiša apakšmala. Tas pats, kas MainWindow.xaml «cut».</summary>
+    static FrameworkElement CutOverlay(CornerRadius cr, double opacity)
+    {
+        var g = new Grid { IsHitTestVisible = false, Opacity = opacity };
+        Color A(byte a) => Color.FromArgb(a, 0, 0, 0);
+        g.Children.Add(new Border { CornerRadius = cr, Background = new LinearGradientBrush(new GradientStopCollection { new(A(0x80), 0), new(A(0x20), 0.3), new(A(0), 0.55) }, 90) });
+        g.Children.Add(new Border { CornerRadius = cr, BorderThickness = new Thickness(1),
+            BorderBrush = new LinearGradientBrush(A(0x90), Color.FromArgb(0x50, 255, 255, 255), 90) });
+        return g;
+    }
+
     /// <summary>Tēmu galerija iestatījumos: kartiņa ar priekšskatījumu (gaišā un tumšā), nosaukumu un aprakstu</summary>
     public static FrameworkElement Gallery(Action changed)
     {
@@ -280,6 +376,7 @@ public static class ThemePacks
             card.MouseLeftButtonUp += (_, _) =>
             {
                 App.S.ThemePack = p.Id;
+                App.S.ColorPreset = 0; App.S.CustomColors.Clear(); // citādi aizsegtu izvēlētās tēmas krāsas
                 Theme.Apply(App.S.Theme);
                 Mark();
                 changed();

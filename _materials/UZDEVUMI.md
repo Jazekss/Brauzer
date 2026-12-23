@@ -91,3 +91,10 @@ Princips: nekas neaizņem resursus, ja neizmanto; smagie faili (ffmpeg, Whisper 
 33. ✅ Windows (2026-12-21, no 0.2.33) **Atjaunināšana bez pārinstalēšanas** – lejupielāde → «Restartēt tagad» / «Pēc aizvēršanas»; instalētājs klusi (/VERYSILENT) un pats palaiž Brauzer; portatīvais exe nomaina sevi tajā pašā vietā. Darbosies no 0.2.33 → nākamā versija (vecajām versijām vecais atjauninātājs). Noteikums ierakstīts skills jkapps-standards §3.
 34. ✅ Windows (2026-12-21) **Poga «Straumēt uz TV» video stūrī** (arī iegultos atskaņotājos), straumes atrod pēc Content-Type (bez .m3u8 adresē), HTML «video» adreses izmet un pirms straumēšanas pārbauda. Testēts ar lokālu lapu (iframe + hls.js + adrese bez .m3u8).
 35. **Ideja: Brauzer TV** (Android TV / Google TV) – vienkāršots pārlūks televizoram: pults (D-pad) vadība ar kursoru, lieli elementi, video pilnekrānā, saņemt saites/video no telefona un datora.
+
+## 2026-12-23 (lietotājs)
+
+36. ✅ Android (pārbaudīts emulatorā) **Cilnes**: pa labi – aizvērt (sārta), pa kreisi – arhīvs (zilgana), no 20 dp; arhīva cilnes guļ; «Atsaukt» līdz 5 cilnēm, kamēr ciļņu lapa atvērta (inkognito neatceras); piespraustās vienmēr augšā, «Aizvērt visas» tās atstāj.
+37. ✅ Android **Grupas**: jauna cilne / saite no grupas cilnes paliek tajā pašā grupā; jauna grupa paliek savā vietā.
+38. ✅ Windows **Tēmas krāsu redaktors** (Iestatījumi → Izskats): modelis ar stīgām un krāsu izvēli, tēmas imports/eksports, sagataves fails; ciļņu forma «Izgriezums» un tēma «Izgriezums».
+39. ✅ Mājaslapa: paplašinājumu veikalā redzams īsto lejupielāžu skaits (bez izdomātiem skaitļiem); GitHub – saites uz veikalu.

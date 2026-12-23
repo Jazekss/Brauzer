@@ -4,6 +4,8 @@
 
 Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izskatās. Android lietotne ir veidota uz sistēmas WebView (Kotlin), un APK ir mazāks par 1 MB; Windows lietotne izmanto WebView2 (C#/WPF) un ir pieejama kā instalētājs vai viens pārnēsājams `.exe`. Bez konta un telemetrijas – sinhronizācija starp telefonu un datoru (pēc izvēles) ir šifrēta no ierīces līdz ierīcei.
 
+**[Paplašinājumu veikals](https://jkdizains.lv/apps/brauzer/extensions/)** · **[Lejupielādēt](https://github.com/Jazekss/Brauzer/releases/latest)** · **[Mājaslapa](https://jkdizains.lv/apps/brauzer/)**
+
 <p align="center">
   <img src="docs/screenshots/1_main.png" width="49%" alt="Brauzer datorā">
   <img src="docs/screenshots/2_video.png" width="49%" alt="Video lejupielāde">

@@ -62,6 +62,8 @@ class BrowserActivity : Activity() {
 
     var mode = Mode.NORMAL
     val tabs = hashMapOf(Mode.NORMAL to ArrayList<Tab>(), Mode.SECRET to ArrayList())
+    /** Arhivētās (iemidzinātās) cilnes – nav ciļņu sarakstā, mostas atverot vai izņemot */
+    val archive = hashMapOf(Mode.NORMAL to ArrayList<Tab>(), Mode.SECRET to ArrayList())
     val groups = hashMapOf(Mode.NORMAL to LinkedHashMap<String, TabGroup>(), Mode.SECRET to LinkedHashMap())
     private val loaded = HashSet<Mode>()
     val current = HashMap<Mode, Tab?>()
@@ -602,8 +604,9 @@ class BrowserActivity : Activity() {
         saved.forEach { s ->
             // Parastā režīma inkognito cilnes nekad netiek saglabātas; slepenajā tās paliek, līdz tās aizver
             if (s.incognito && m != Mode.SECRET) return@forEach
-            list += Tab(m, s.incognito, s.url, s.title, s.desktop).also { t ->
+            (if (s.archived) archive[m]!! else list) += Tab(m, s.incognito, s.url, s.title, s.desktop).also { t ->
                 s.uid?.let { t.uid = it }
+                t.pinned = s.pinned
                 t.group = s.group?.takeIf { it in groups[m]!! }
             }
         }
@@ -626,19 +629,27 @@ class BrowserActivity : Activity() {
 
     // ================= Cilnes =================
 
-    fun newTab(url: String?, incognito: Boolean, focus: Boolean = url == null, parent: Tab? = null): Tab {
+    fun newTab(url: String?, incognito: Boolean, focus: Boolean = url == null, parent: Tab? = null, sameGroup: Boolean = false): Tab {
         // Slepenajā režīmā atsevišķa inkognito nav – slepenās cilnes jau ir nošķirtas no parastajām
         val t = Tab(mode, incognito && mode != Mode.SECRET, url ?: NEWTAB, "", prefs.desktopDefault)
         t.parent = parent
         if (url != null && ":~:" in url) t.pendingFind = textFragment(url) // saite ar vietu lapā (QR no datora)
-        val list = tabs[mode]!!
         val c = cur
-        val at = if (c != null && list.contains(c)) list.indexOf(c) + 1 else list.size
-        list.add(at, t)
+        insertTab(t, c, sameGroup)
         showTab(t)
         scheduleSave(mode)
         if (focus) focusAddress()
         return t
+    }
+
+    /** Ieliek cilni aiz `from`; ar sameGroup – tajā pašā grupā. Piespraustās paliek priekšā, grupas netiek pāršķeltas. */
+    fun insertTab(t: Tab, from: Tab?, sameGroup: Boolean) {
+        val list = tabs[t.base]!!
+        val i = if (from == null) -1 else list.indexOf(from)
+        if (i < 0) { list.add(t); return }
+        if (sameGroup && from!!.incognito == t.incognito) t.group = from.group
+        val at = if (from!!.group != null && t.group == null) list.indexOfLast { it.group == from.group } + 1 else i + 1
+        list.add(maxOf(at, list.indexOfLast { it.pinned } + 1), t)
     }
 
     fun showTab(t: Tab) {
@@ -689,9 +700,36 @@ class BrowserActivity : Activity() {
         t.web?.let { webHolder.removeView(it); it.stopLoading(); it.destroy() }
         t.web = null
         dropThumb(t)
-        t.group?.let { g -> if (list.none { it.group == g }) groups[t.base]!!.remove(g) }
-        tabs.values.flatten().filter { it.parent === t }.forEach { it.parent = null }
         if (t.incognito && list.none { it.incognito }) wipeIncognito(t.base)
+        leftList(t, idx)
+    }
+
+    /** Arhivē: cilne aizmieg un pazūd no ciļņu saraksta */
+    fun archiveTab(t: Tab) {
+        val list = tabs[t.base]!!
+        val idx = list.indexOf(t)
+        if (idx < 0 || t.incognito) return
+        thumbOf(t)
+        if (t === cur) captureThumb(t)
+        sleepTab(t)
+        list.removeAt(idx)
+        archive[t.base]!!.add(0, t)
+        val g = t.group
+        t.group = null; t.pinned = false; t.parent = null
+        leftList(t, idx, g)
+    }
+
+    fun unarchiveTab(t: Tab) {
+        if (!archive[t.base]!!.remove(t)) return
+        tabs[t.base]!!.add(t)
+        updateBar(); saveTabs(t.base)
+    }
+
+    /** Cilne vairs nav sarakstā (vieta idx): sakārto grupu, saites un izvēlas nākamo */
+    private fun leftList(t: Tab, idx: Int, group: String? = t.group) {
+        val list = tabs[t.base]!!
+        group?.let { g -> if (list.none { it.group == g }) groups[t.base]!!.remove(g) }
+        tabs.values.flatten().filter { it.parent === t }.forEach { it.parent = null }
         if (current[t.base] === t) {
             current[t.base] = null
             if (t.base == mode) {
@@ -705,7 +743,8 @@ class BrowserActivity : Activity() {
     }
 
     fun closeAll(incognito: Boolean) {
-        tabs[mode]!!.filter { it.incognito == incognito }.toList().forEach { closeTab(it) }
+        // piespraustās paliek
+        tabs[mode]!!.filter { it.incognito == incognito && !it.pinned }.toList().forEach { closeTab(it) }
     }
 
     private fun wipeIncognito(m: Mode) {
@@ -720,7 +759,8 @@ class BrowserActivity : Activity() {
         val list = tabs[m]!!.filter { !it.incognito || m == Mode.SECRET }
         list.forEach { t -> t.web?.url?.let { t.url = it }; t.web?.title?.let { if (it.isNotBlank()) t.title = it } }
         val c = current[m]
-        store(m).saveTabs(list.map { SavedTab(it.url, it.title, it.desktop, it.uid, it.group, it.incognito) }, list.indexOf(c).coerceAtLeast(0))
+        store(m).saveTabs(list.map { SavedTab(it.url, it.title, it.desktop, it.uid, it.group, it.incognito, it.pinned) } +
+            archive[m]!!.map { SavedTab(it.url, it.title, it.desktop, it.uid, null, false, archived = true) }, list.indexOf(c).coerceAtLeast(0))
         saveGroups(m)
     }
 
@@ -985,8 +1025,7 @@ class BrowserActivity : Activity() {
             val nt = Tab(t.base, t.incognito, "", "", t.desktop).apply { parent = t }
             val w = createWeb(nt)
             nt.web = w
-            val list = tabs[mode]!!
-            list.add(list.indexOf(t) + 1, nt)
+            insertTab(nt, t, sameGroup = true)
             (resultMsg.obj as WebView.WebViewTransport).webView = w
             resultMsg.sendToTarget()
             showTab(nt)

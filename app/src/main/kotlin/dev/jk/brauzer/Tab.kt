@@ -17,6 +17,8 @@ class Tab(
     var pendingFind: String? = null
     /** Ciļņu grupas id vai null */
     var group: String? = null
+    /** Piesprausta – vienmēr augšā, ar vilkšanu neaizveras; atsprauž tikai izvēlnē */
+    var pinned = false
     /** Lapas priekšskatījums ciļņu režģim */
     var thumb: android.graphics.Bitmap? = null
 

@@ -518,5 +518,16 @@
   "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "Kein TV gefunden. Prüfe, ob der TV eingeschaltet und im selben Netzwerk wie der Computer ist.",
   "pults paziņojumos": "Fernbedienung in den Benachrichtigungen",
   "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Für dieses Video wurde keine streambare Adresse gefunden. Starte das Video und versuche es erneut.",
-  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Diese Adresse ist kein Video – die Website liefert eine HTML-Seite. Starte das Video auf der Seite und versuche es erneut."
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Diese Adresse ist kein Video – die Website liefert eine HTML-Seite. Starte das Video auf der Seite und versuche es erneut.",
+  "Arhīvs": "Archiv",
+  "Arhīvs ir tukšs.": "Das Archiv ist leer.",
+  "Atsaukt": "Rückgängig",
+  "Aizvērta: {0}": "Geschlossen: {0}",
+  "Arhivēt cilni": "Tab archivieren",
+  "Arhivēt": "Archivieren",
+  "Izņemt no arhīva": "Aus dem Archiv holen",
+  "Izņemt": "Zurückholen",
+  "Piespraust": "Anheften",
+  "Atspraust": "Lösen",
+  "Piesprausta": "Angeheftet"
 }

@@ -518,5 +518,16 @@
   "TV netika atrasts. Pārbaudi, vai TV ir ieslēgts un vienā tīklā ar datoru.": "TV nerastas. Patikrinkite, ar TV įjungtas ir tame pačiame tinkle kaip kompiuteris.",
   "pults paziņojumos": "pultas pranešimuose",
   "Šim video neatradu adresi straumēšanai. Palaid video un mēģini vēlreiz.": "Šiam vaizdo įrašui nerastas transliavimo adresas. Paleiskite vaizdo įrašą ir bandykite dar kartą.",
-  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Šis adresas nėra vaizdo įrašas – svetainė grąžina HTML puslapį. Paleiskite vaizdo įrašą puslapyje ir bandykite dar kartą."
+  "Šī adrese nav video – vietne atdod HTML lapu. Palaid video lapā un mēģini vēlreiz.": "Šis adresas nėra vaizdo įrašas – svetainė grąžina HTML puslapį. Paleiskite vaizdo įrašą puslapyje ir bandykite dar kartą.",
+  "Arhīvs": "Archyvas",
+  "Arhīvs ir tukšs.": "Archyvas tuščias.",
+  "Atsaukt": "Atšaukti",
+  "Aizvērta: {0}": "Uždaryta: {0}",
+  "Arhivēt cilni": "Archyvuoti kortelę",
+  "Arhivēt": "Archyvuoti",
+  "Izņemt no arhīva": "Išimti iš archyvo",
+  "Izņemt": "Grąžinti",
+  "Piespraust": "Prisegti",
+  "Atspraust": "Atsegti",
+  "Piesprausta": "Prisegta"
 }

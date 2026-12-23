@@ -176,7 +176,7 @@ object VideoGrab {
 fun BrowserActivity.videoSvcHere(t: Tab?) = t != null && !isInternal(t.url) && Extensions.hasPermission(this, "media") && VideoGrab.supported(t.url)
 
 private fun BrowserActivity.openVideoService(t: Tab) {
-    newTab(VideoGrab.serviceUrl(prefs, t.url), t.incognito, parent = t)
+    newTab(VideoGrab.serviceUrl(prefs, t.url), t.incognito, parent = t, sameGroup = true)
 }
 
 private fun BrowserActivity.pickVideoService(t: Tab) {

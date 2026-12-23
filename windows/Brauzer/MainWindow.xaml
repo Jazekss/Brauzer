@@ -43,6 +43,34 @@
                                     </LinearGradientBrush>
                                 </Border.Background>
                             </Border>
+                            <!-- Tēma «Izgriezums»: aktīvā cilne redzama caur caurumu pārlūka virsmā – ēna no augšas un sāniem, gaiša apakšmala -->
+                            <Grid x:Name="cut" Visibility="Collapsed" Opacity="{DynamicResource TabCutOp}" IsHitTestVisible="False">
+                                <Border CornerRadius="{DynamicResource TabCorner}">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#80000000" Offset="0"/>
+                                            <GradientStop Color="#20000000" Offset="0.3"/>
+                                            <GradientStop Color="#00000000" Offset="0.55"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Border CornerRadius="{DynamicResource TabCorner}" Width="12" HorizontalAlignment="Left">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#50000000" Offset="0"/>
+                                            <GradientStop Color="#00000000" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Border CornerRadius="{DynamicResource TabCorner}" BorderThickness="1">
+                                    <Border.BorderBrush>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#90000000" Offset="0"/>
+                                            <GradientStop Color="#50FFFFFF" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.BorderBrush>
+                                </Border>
+                            </Grid>
                             <Grid x:Name="body" Margin="9,0,7,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -147,6 +175,7 @@
                 <DataTrigger Binding="{Binding Active}" Value="True">
                     <Setter TargetName="tab" Property="Background" Value="{DynamicResource TabActive}"/>
                     <Setter TargetName="activeLine" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="cut" Property="Visibility" Value="{DynamicResource TabCutVis}"/>
                 </DataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>

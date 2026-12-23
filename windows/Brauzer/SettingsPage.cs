@@ -173,7 +173,16 @@ public partial class SettingsPage : Grid, IDisposable
         // Tēmas pakete: pazīstams izkārtojums tiem, kas nāk no cita pārlūka (krāsas, ciļņu forma, rīkjoslas blīvums, adreses josla)
         var lookTitle = L.T("Izkārtojums");
         var lookDesc = L.T("Pazīstams izskats, ja nāc no cita pārlūka – ciļņu forma, rīkjoslas blīvums un krāsas. Katram ir gaišā un tumšā versija.");
-        a.Rows.Add((lookTitle, lookDesc, new StackPanel { Children = { UI.Row(lookTitle, lookDesc, null, ""), ThemePacks.Gallery(() => MainWindow.SettingsChanged()) } }));
+        ThemeEditor? editor = null;
+        var gallery = new ContentControl { Focusable = false };
+        void Gallery() => gallery.Content = ThemePacks.Gallery(() => { MainWindow.SettingsChanged(); editor?.Sync(); });
+        Gallery();
+        a.Rows.Add((lookTitle, lookDesc, new StackPanel { Children = { UI.Row(lookTitle, lookDesc, null, ""), gallery } }));
+        // Krāsu redaktors: pārlūka modelis ar «stīgām» uz krāsu lodziņiem
+        var colTitle = L.T("Tēmas krāsas");
+        var colDesc = L.T("Klikšķis uz krāsas lodziņa – izvēlies savu. Izmaiņas redzamas uzreiz.");
+        editor = new ThemeEditor(() => MainWindow.SettingsChanged(), Gallery);
+        a.Rows.Add((colTitle, colDesc, new StackPanel { Children = { UI.Row(colTitle, colDesc, null, "\uE790"), editor } }));
         Add(a, L.T("Savas tēmas"), L.T("Tēmas ir mazi JSON faili. Ieliec tos šajā mapē un atver iestatījumus no jauna."),
             UI.Button(L.T("Atvērt mapi"), () =>
             {

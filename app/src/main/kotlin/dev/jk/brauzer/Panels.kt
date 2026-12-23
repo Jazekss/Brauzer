@@ -85,7 +85,7 @@ fun BrowserActivity.openMenu() {
     }
     // "Jauna cilne": klikšķis = jauna cilne, turēt 3 s = pārslēgt režīmu
     box.addView(menuItem(R.drawable.ic_add, tr("Jauna cilne")).apply {
-        holdOrClick(BrowserActivity.HOLD_MS, { popup?.dismiss(); newTab(null, false) }, { switchMode() })
+        holdOrClick(BrowserActivity.HOLD_MS, { popup?.dismiss(); newTab(null, false, sameGroup = true) }, { switchMode() })
     })
     if (mode != Mode.SECRET) box.addView(menuItem(R.drawable.ic_incognito, tr("Jauna inkognito cilne")).apply {
         setOnClickListener { popup?.dismiss(); newTab(null, true) }
@@ -422,6 +422,7 @@ fun BrowserActivity.openPanel(tag: String, title: String, action: Pair<String, (
 
 fun BrowserActivity.closePanel() {
     if (panel?.tag == "reader") readerDetached()
+    if (!keepUndo) closedTabs.clear() // «Atsaukt» darbojas, līdz aizver ciļņu lapu
     panel?.let { root.removeView(it) }
     panel = null
 }
