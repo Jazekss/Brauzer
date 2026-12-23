@@ -89,7 +89,7 @@ public partial class MainWindow
         m.IsOpen = true;
     }
 
-    static string Short(string s, int n) => s.Length > n ? s[..(n - 1)] + "…" : s;
+    internal static string Short(string s, int n) => s.Length > n ? s[..(n - 1)] + "…" : s;
 
     void Reload(BrowserTab t)
     {

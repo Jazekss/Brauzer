@@ -26,3 +26,6 @@ windows/artifacts/
 
 # Veikala paplašinājumu būvējums
 store-ext/dist/
+store-ext/converter/bin/
+store-ext/converter/obj/
+store-ext/converter/out/

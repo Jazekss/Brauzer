@@ -28,6 +28,24 @@ if(t==='BODY'||t==='HTML')break;}}catch(e){}return null;})(" + x.ToString(System
         catch { return null; }
     }
 
+    /// <summary>Video vai audio elements punktā (x, y), arī zem atskaņotāja pogām: («video»|«audio», adrese)</summary>
+    static async Task<(string Kind, string Src)?> MediaAtAsync(CoreWebView2 cw, double x, double y)
+    {
+        var c = System.Globalization.CultureInfo.InvariantCulture;
+        try
+        {
+            var r = await cw.ExecuteScriptAsync("((x,y)=>{try{for(const e of document.elementsFromPoint(x,y))if(e.tagName==='VIDEO'||e.tagName==='AUDIO')return [e.tagName.toLowerCase(),e.currentSrc||e.src||''];}catch(e){}return null;})(" + x.ToString(c) + "," + y.ToString(c) + ")");
+            var a = System.Text.Json.JsonSerializer.Deserialize<string[]?>(r);
+            return a is { Length: 2 } ? (a[0], a[1]) : null;
+        }
+        catch { return null; }
+    }
+
+    internal static string ExtOf(string url) { try { return Path.GetExtension(new Uri(url).AbsolutePath).ToLowerInvariant(); } catch { return ""; } }
+
+    internal static string MediaName(BrowserTab t, (string Url, string Kind, string Label) x) =>
+        x.Label.Length > 0 ? x.Label : x.Kind == "hls" ? t.Title + " · " + L.T("straume") : Uri.TryCreate(x.Url, UriKind.Absolute, out var u) && Path.GetFileName(u.AbsolutePath) is { Length: > 0 } f ? f : t.Title;
+
     void BuildPageMenu(BrowserTab t, CoreWebView2 cw, CoreWebView2ContextMenuRequestedEventArgs e, string? probedImage = null, (string Kind, string Src)? probedMedia = null)
     {
         var env = cw.Environment;
@@ -105,17 +123,17 @@ if(t==='BODY'||t==='HTML')break;}}catch(e){}return null;})(" + x.ToString(System
             send.Add(Cmd(L.T("Sūtīt attēlu uz telefonu"), () => SendToPhone("tab", title, "", isrc)));
         }
         if (send.Count > 0) { Sep(); foreach (var s in send) items.Add(s); }
-        if (S.ExtOn("convert", t.Incognito))
+        if (Converter.On(t.Incognito))
         {
             var media = tg.Kind == CoreWebView2ContextMenuTargetKind.Video ? ("video", tg.HasSourceUri ? tg.SourceUri : probedMedia?.Src ?? "")
                 : tg.Kind == CoreWebView2ContextMenuTargetKind.Audio ? ("audio", tg.HasSourceUri ? tg.SourceUri : probedMedia?.Src ?? "") : probedMedia;
-            if (media is var (mk, ms)) { Sep(); items.Add(Cmd(mk == "audio" ? L.T("Konvertēt audio…") : L.T("Konvertēt video…"), () => ConvertMedia(t, mk, ms))); }
-            else if (imgSrc != null) { var isrc = imgSrc; Sep(); items.Add(Cmd(L.T("Konvertēt attēlu…"), () => ConvertImage(t, isrc))); }
-            else if (tg.HasLinkUri && tg.LinkUri.StartsWith("http") && ExtOf(tg.LinkUri) is { Length: > 0 } le && (ImageConvert.Can("x" + le) || MediaConvert.Can("x" + le)))
+            if (media is var (mk, ms)) { Sep(); items.Add(Cmd(mk == "audio" ? L.T("Konvertēt audio…") : L.T("Konvertēt video…"), () => Converter.Run(this, c => c.Element(this, t, mk, ms)))); }
+            else if (imgSrc != null) { var isrc = imgSrc; Sep(); items.Add(Cmd(L.T("Konvertēt attēlu…"), () => Converter.Run(this, c => c.Image(this, t, isrc)))); }
+            else if (tg.HasLinkUri && tg.LinkUri.StartsWith("http") && ExtOf(tg.LinkUri) is { Length: > 0 } le && (Converter.IsImage(le) || Converter.IsMedia(le)))
             {
                 // saite uz failu
                 var link = tg.LinkUri; Sep();
-                items.Add(Cmd(L.T("Konvertēt failu…"), () => { if (ImageConvert.Can("x" + le)) ConvertImage(t, link); else OpenMedia(t, link, "video", ""); }));
+                items.Add(Cmd(L.T("Konvertēt failu…"), () => Converter.Run(this, c => { if (Converter.IsImage(le)) c.Image(this, t, link); else c.Media(this, t, link, "video", ""); })));
             }
         }
         if (tg.HasSelection && tg.SelectionText.Trim().Length > 0)
@@ -185,7 +203,7 @@ if(t==='BODY'||t==='HTML')break;}}catch(e){}return null;})(" + x.ToString(System
     }
 
     /// <summary>Attēls no lapas kešatmiņas (DevTools Page.getResourceContent) – arī ja vietne bloķē tiešu lejupielādi</summary>
-    static async Task<(byte[], string)?> FromPageAsync(CoreWebView2 cw, string url)
+    internal static async Task<(byte[], string)?> FromPageAsync(CoreWebView2 cw, string url)
     {
         try
         {

@@ -276,6 +276,7 @@ public static class ImageConvert
 
         var list = new StackPanel();
         body.Children.Add(new ScrollViewer { Content = list, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 10, 0, 8) });
+        var help = new ContentControl { Visibility = Visibility.Collapsed, Focusable = false }; body.Children.Add(help);
         var go = UI.Button(L.T("Konvertēt"), () => { }, "AccentBtn");
         var show = UI.Button(L.T("Rādīt mapē"), () => { if (last != null) try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + last + "\""); } catch { } });
         var copy = UI.Button(L.T("Kopēt failu"), () => { if (last != null) try { Clipboard.SetFileDropList(new System.Collections.Specialized.StringCollection { last }); owner.Toast(L.T("Nokopēts")); } catch { } });
@@ -333,7 +334,8 @@ public static class ImageConvert
         go.Click += async (_, _) =>
         {
             if (busy || files.Count == 0) return;
-            busy = true; go.IsEnabled = false;
+            busy = true; go.IsEnabled = false; help.Visibility = Visibility.Collapsed;
+            var noCodec = new List<string>();
             var closed = false; void Closed(object? s, EventArgs e) => closed = true; w.Closed += Closed;
             eng ??= new ImageEngine();
             foreach (var f in files.ToList())
@@ -349,8 +351,10 @@ public static class ImageConvert
                     st.SetResourceReference(TextBlock.ForegroundProperty, "Text");
                     last = r.Path; show.Visibility = copy.Visibility = Visibility.Visible; done?.Invoke(r.Path);
                 }
-                catch (Exception ex) { st.Text = "✗ " + Error(ex); st.SetResourceReference(TextBlock.ForegroundProperty, "Danger"); }
+                catch (Exception ex) { st.Text = "✗ " + Error(ex); st.SetResourceReference(TextBlock.ForegroundProperty, "Danger"); if (ex is InvalidOperationException { Message: "codec" }) noCodec.Add(f); }
             }
+            // HEIC/TIFF bez kodeka: pogas uz lejupielādi
+            if (noCodec.Count > 0 && !closed) { help.Content = CodecHelp.Panel(owner, noCodec, null); help.Visibility = Visibility.Visible; }
             w.Closed -= Closed;
             busy = false; go.IsEnabled = true;
             if (closed) { eng?.Dispose(); eng = null; Clean(); }

@@ -8,38 +8,30 @@ using Microsoft.Web.WebView2.Core;
 namespace Brauzer;
 
 /// <summary>«Konvertēt…» lapas labā klikšķa izvēlnē un faila rīkos: iegūst failu no lapas un atver pārveidotāja logu</summary>
-public partial class MainWindow
+public sealed class ConvertModule : IConverter
 {
+    public void Pick(MainWindow w) { Strings.Ensure(); ConvertPick(w); }
+    public void Files(MainWindow w, IEnumerable<string> files) { Strings.Ensure(); ConvertFiles(w, files); }
+    public void Image(MainWindow w, BrowserTab t, string url) { Strings.Ensure(); ConvertImage(w, t, url); }
+    public void Element(MainWindow w, BrowserTab t, string kind, string src) { Strings.Ensure(); ConvertMedia(w, t, kind, src); }
+    public void Media(MainWindow w, BrowserTab t, string url, string kind, string label) { Strings.Ensure(); OpenMedia(w, t, url, kind, label); }
+
     static readonly HttpClient PageHttp = new(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(40) };
 
-    /// <summary>Video vai audio elements punktā (x, y), arī zem atskaņotāja pogām: («video»|«audio», adrese)</summary>
-    static async Task<(string Kind, string Src)?> MediaAtAsync(CoreWebView2 cw, double x, double y)
-    {
-        var c = System.Globalization.CultureInfo.InvariantCulture;
-        try
-        {
-            var r = await cw.ExecuteScriptAsync("((x,y)=>{try{for(const e of document.elementsFromPoint(x,y))if(e.tagName==='VIDEO'||e.tagName==='AUDIO')return [e.tagName.toLowerCase(),e.currentSrc||e.src||''];}catch(e){}return null;})(" + x.ToString(c) + "," + y.ToString(c) + ")");
-            var a = JsonSerializer.Deserialize<string[]?>(r);
-            return a is { Length: 2 } ? (a[0], a[1]) : null;
-        }
-        catch { return null; }
-    }
 
-    static string ExtOf(string url) { try { return Path.GetExtension(new Uri(url).AbsolutePath).ToLowerInvariant(); } catch { return ""; } }
-
-    void ConvertPick()
+    static void ConvertPick(MainWindow w)
     {
         var all = ImageConvert.Exts.Concat(MediaConvert.Exts).Select(e => "*" + e);
         var d = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = L.T("Konvertēt"), Filter = L.T("Attēli, video un audio") + "|" + string.Join(";", all) };
-        if (d.ShowDialog(this) == true) ConvertFiles(d.FileNames);
+        if (d.ShowDialog(w) == true) ConvertFiles(w, d.FileNames);
     }
 
-    internal void ConvertFiles(IEnumerable<string> files)
+    static void ConvertFiles(MainWindow w, IEnumerable<string> files)
     {
         var l = files.ToList();
         var img = l.Where(ImageConvert.Can).ToList(); var med = l.Where(MediaConvert.Can).ToList();
-        if (img.Count > 0) ImageConvert.Open(this, img);
-        if (med.Count > 0) MediaConvert.Open(this, med);
+        if (img.Count > 0) ImageConvert.Open(w, img);
+        if (med.Count > 0) MediaConvert.Open(w, med);
     }
 
     static string TempDir()
@@ -69,7 +61,7 @@ public partial class MainWindow
         Downloads.Unseen = true; Downloads.RaiseChanged();
     }
 
-    async void ConvertImage(BrowserTab t, string url)
+    static async void ConvertImage(MainWindow w, BrowserTab t, string url)
     {
         if (t.Web.CoreWebView2 is not { } cw) return;
         string? temp = null;
@@ -77,7 +69,7 @@ public partial class MainWindow
         {
             byte[] data; string ext;
             if (url.StartsWith("data:") || url.StartsWith("blob:")) (data, ext) = await InPageAsync(cw, url);
-            else if (await FromPageAsync(cw, url) is { } got) (data, ext) = (got.Item1, "." + got.Item2);
+            else if (await MainWindow.FromPageAsync(cw, url) is { } got) (data, ext) = (got.Item1, "." + got.Item2);
             else
             {
                 temp = TempDir();
@@ -86,15 +78,15 @@ public partial class MainWindow
                 File.Delete(f);
             }
             ext = Sniff(data) ?? ext;
-            if (!ImageConvert.Can("x" + ext)) { Toast(L.T("Attēlu nevar nolasīt")); if (temp != null) Directory.Delete(temp, true); return; }
+            if (!ImageConvert.Can("x" + ext)) { w.Toast(L.T("Attēlu nevar nolasīt")); if (temp != null) Directory.Delete(temp, true); return; }
             temp ??= TempDir();
             var path = Path.Combine(temp, NameFor(url, t.Host.Length > 0 ? t.Host : "attels") + ext);
             await File.WriteAllBytesAsync(path, data);
-            ImageConvert.Open(this, new[] { path }, temp, p => AddConverted(t, p, url));
+            ImageConvert.Open(w, new[] { path }, temp, p => AddConverted(t, p, url));
         }
         catch (Exception ex)
         {
-            App.Log(ex); Toast(L.T("Neizdevās: {0}", ex.Message));
+            App.Log(ex); w.Toast(L.T("Neizdevās: {0}", ex.Message));
             if (temp != null) try { Directory.Delete(temp, true); } catch { }
         }
     }
@@ -149,7 +141,7 @@ public partial class MainWindow
             }
             var type = r.Content.Headers.ContentType?.MediaType ?? "";
             if (!r.IsSuccessStatusCode || type.StartsWith("text/")) throw new InvalidOperationException(L.T("Šo failu lapa neļauj paņemt"));
-            var ext = TypeExt(type) is { Length: > 0 } te ? te : ExtOf(url);
+            var ext = TypeExt(type) is { Length: > 0 } te ? te : MainWindow.ExtOf(url);
             if (!ImageConvert.Can("x" + ext) && !MediaConvert.Can("x" + ext)) throw new InvalidOperationException(L.T("Šo failu lapa neļauj paņemt"));
             var path = basePath + ext; var total = r.Content.Headers.ContentLength ?? 0;
             await using var s = await r.Content.ReadAsStreamAsync(ct); await using var f = File.Create(path);
@@ -166,11 +158,11 @@ public partial class MainWindow
     }
 
     /// <summary>Video/audio no lapas. Atskaņotāja «blob:» adresei izmanto lapā pamanīto straumi vai failu.</summary>
-    async void ConvertMedia(BrowserTab t, string kind, string src)
+    static async void ConvertMedia(MainWindow w, BrowserTab t, string kind, string src)
     {
         if (t.Web.CoreWebView2 is not { } cw) return;
-        if (VideoGrab.YouTubeId(t.Url) is { } yt) { YouTubeDl.ShowMenu(this, t, yt); return; } // YouTube: savs izvēles logs (kvalitāte, MP3)
-        if (src.StartsWith("http")) { OpenMedia(t, src, ExtOf(src) == ".m3u8" ? "hls" : kind, ""); return; }
+        if (VideoGrab.YouTubeId(t.Url) is { } yt) { YouTubeDl.ShowMenu(w, t, yt); return; } // YouTube: savs izvēles logs (kvalitāte, MP3)
+        if (src.StartsWith("http")) { OpenMedia(w, t, src, MainWindow.ExtOf(src) == ".m3u8" ? "hls" : kind, ""); return; }
         if (src.StartsWith("blob:") || src.StartsWith("data:"))
         {
             // vesels fails lapas atmiņā – ņem tieši to; straumes (MediaSource) tā nolasīt nevar
@@ -183,33 +175,30 @@ public partial class MainWindow
                     temp = TempDir();
                     var p = Path.Combine(temp, NameFor("", t.Title.Length > 0 ? t.Title : t.Host) + ext);
                     await File.WriteAllBytesAsync(p, data);
-                    MediaConvert.Open(this, null, new List<string> { p }, temp, r => AddConverted(t, r, t.Url));
+                    MediaConvert.Open(w, null, new List<string> { p }, temp, r => AddConverted(t, r, t.Url));
                     return;
                 }
             }
             catch (Exception ex) { if (ex is not InvalidOperationException) App.Log(ex); if (temp != null) try { Directory.Delete(temp, true); } catch { } }
         }
         var found = t.Media.Where(x => x.Kind is "hls" or "video" or "audio").ToList();
-        if (found.Count == 1) { OpenMedia(t, found[0].Url, found[0].Kind, found[0].Label); return; }
+        if (found.Count == 1) { OpenMedia(w, t, found[0].Url, found[0].Kind, found[0].Label); return; }
         if (found.Count > 1)
         {
-            var m = new ContextMenu { PlacementTarget = this, Placement = PlacementMode.MousePoint };
-            MI(m, L.T("Kuru failu konvertēt?"), "", () => { }, false);
-            foreach (var x in found.Take(15)) MI(m, Short(MediaName(t, x), 60), x.Kind == "audio" ? "\uE8D6" : "\uE714", () => OpenMedia(t, x.Url, x.Kind, x.Label)).ToolTip = x.Url;
+            var m = new ContextMenu { PlacementTarget = w, Placement = PlacementMode.MousePoint };
+            MainWindow.MI(m, L.T("Kuru failu konvertēt?"), "", () => { }, false);
+            foreach (var x in found.Take(15)) MainWindow.MI(m, MainWindow.Short(MainWindow.MediaName(t, x), 60), x.Kind == "audio" ? "\uE8D6" : "\uE714", () => OpenMedia(w, t, x.Url, x.Kind, x.Label)).ToolTip = x.Url;
             m.IsOpen = true;
             return;
         }
-        if (src.StartsWith("blob:")) { Toast(L.T("Šo failu lapa neļauj paņemt")); return; }
-        Toast(L.T("Vispirms palaid video, tad mēģini vēlreiz"));
+        if (src.StartsWith("blob:")) { w.Toast(L.T("Šo failu lapa neļauj paņemt")); return; }
+        w.Toast(L.T("Vispirms palaid video, tad mēģini vēlreiz"));
     }
 
-    static string MediaName(BrowserTab t, (string Url, string Kind, string Label) x) =>
-        x.Label.Length > 0 ? x.Label : x.Kind == "hls" ? t.Title + " · " + L.T("straume") : Uri.TryCreate(x.Url, UriKind.Absolute, out var u) && Path.GetFileName(u.AbsolutePath) is { Length: > 0 } f ? f : t.Title;
-
-    void OpenMedia(BrowserTab t, string url, string kind, string label)
+    static void OpenMedia(MainWindow w, BrowserTab t, string url, string kind, string label)
     {
         var temp = TempDir(); var title = label.Length > 0 ? label : t.Title.Length > 0 ? t.Title : t.Host;
-        MediaConvert.Open(this, (p, ct) => kind == "hls"
+        MediaConvert.Open(w, (p, ct) => kind == "hls"
             ? VideoGrab.FetchHlsAsync(t, url, Path.Combine(temp, NameFor("", title)), p, ct)
             : FetchAsync(t, url, Path.Combine(temp, NameFor(url, title)), p, ct), null, temp, p => AddConverted(t, p, url));
     }

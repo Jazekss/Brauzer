@@ -1,5 +1,5 @@
 """Būvē Brauzer veikala paplašinājumus: dist/<id>/ (nepakots), dist/<id>-<ver>.zip un dist/extensions.json mājaslapai.
-Lietošana:  python store-ext/build.py   (Windows; ikonām vajag PowerShell + WPF)"""
+Lietošana:  python store-ext/build.py [id …]   (Windows; ikonām vajag PowerShell + WPF)"""
 import json, os, shutil, subprocess, zipfile, hashlib
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, 'dist')
@@ -47,14 +47,24 @@ EXTS = [
                  ru='Собственные CSS и JavaScript для любого сайта – применяются автоматически. Режим дизайна: щёлкните элемент и меняйте цвета, отступы, шрифты, скругления; перекрашивайте всю палитру страницы сразу; копируйте, сохраняйте или скачивайте изменения как CSS.',
                  uk='Власні CSS і JavaScript для будь-якого сайту – застосовуються автоматично. Режим дизайну: клацніть елемент і змінюйте кольори, відступи, шрифти, заокруглення; перефарбовуйте всю палітру сторінки одразу; копіюйте, зберігайте або завантажуйте зміни як CSS.',
                  de='Eigenes CSS und JavaScript für jede Website, automatisch angewendet. Designmodus: Element anklicken und Farben, Abstände, Schriften und Radien ändern; die ganze Seitenpalette auf einmal umfärben; Änderungen als CSS kopieren, speichern oder herunterladen.')),
+  # Brauzer modulis (C#): pirms tam store-ext/converter/build.ps1
+  dict(id='converter', version='1.0.0', glyph='E8AB', color='#14B8A6', module='converter/out/Brauzer.Converter.dll', min='0.2.35',
+       name=dict(en='Converter', lv='Konvertētājs', ru='Конвертер', uk='Конвертер', de='Konverter'),
+       desc=dict(en='Right-click an image, video or audio on a page → “Convert…”. Images to JPG, PNG, WebP, ICO, GIF, BMP, TIFF, PDF; video and audio to MP4, MP3, M4A, WAV, FLAC with quality and trimming. Everything happens on your computer.',
+                 lv='Labais klikšķis uz attēla, video vai audio lapā → «Konvertēt…». Attēlus uz JPG, PNG, WebP, ICO, GIF, BMP, TIFF, PDF; video un audio uz MP4, MP3, M4A, WAV, FLAC ar kvalitātes izvēli un izgriešanu. Viss notiek tavā datorā.',
+                 ru='Правый клик по изображению, видео или аудио на странице → «Конвертировать…». Изображения в JPG, PNG, WebP, ICO, GIF, BMP, TIFF, PDF; видео и аудио в MP4, MP3, M4A, WAV, FLAC с выбором качества и обрезкой. Всё происходит на вашем компьютере.',
+                 uk='Правий клік на зображенні, відео чи аудіо на сторінці → «Конвертувати…». Зображення в JPG, PNG, WebP, ICO, GIF, BMP, TIFF, PDF; відео та аудіо в MP4, MP3, M4A, WAV, FLAC з вибором якості та обрізанням. Усе відбувається на вашому комп’ютері.',
+                 de='Rechtsklick auf Bild, Video oder Audio auf einer Seite → „Konvertieren…“. Bilder in JPG, PNG, WebP, ICO, GIF, BMP, TIFF, PDF; Video und Audio in MP4, MP3, M4A, WAV, FLAC mit Qualitätswahl und Zuschnitt. Alles geschieht auf deinem Computer.')),
 ]
 
 def build(e):
     d = os.path.join(DIST, e['id'])
     shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
-    for f in ('common.js', 'background.js'): shutil.copy(os.path.join(ROOT, '_common', f), d)
+    mod = e.get('module')
+    if mod: shutil.copy(os.path.join(ROOT, mod), d)
+    for f in () if mod else ('common.js', 'background.js'): shutil.copy(os.path.join(ROOT, '_common', f), d)
     # js: faila nosaukums paplašinājuma mapē vai ceļš no store-ext (kopīga bibliotēka, piem. json-viewer/fmt.js)
-    for f in e.get('js', []) + ['main.js']: shutil.copy(os.path.join(ROOT, f) if '/' in f else os.path.join(ROOT, e['id'], f), d)
+    for f in [] if mod else e.get('js', []) + ['main.js']: shutil.copy(os.path.join(ROOT, f) if '/' in f else os.path.join(ROOT, e['id'], f), d)
     for l in LANGS:
         os.makedirs(os.path.join(d, '_locales', l))
         json.dump({'name': {'message': e['name'][l]}, 'desc': {'message': e['desc'][l]}},
@@ -66,9 +76,12 @@ def build(e):
          'action': {'default_title': '__MSG_name__', 'default_icon': icons},
          'background': {'service_worker': 'background.js'},
          'permissions': ['storage'],
-         'content_scripts': [{'matches': ['<all_urls>'], 'js': ['common.js'] + [os.path.basename(f) for f in e.get('js', [])] + ['main.js'], 'run_at': e['run_at']}],
+         'content_scripts': [] if mod else [{'matches': ['<all_urls>'], 'js': ['common.js'] + [os.path.basename(f) for f in e.get('js', [])] + ['main.js'], 'run_at': e.get('run_at', 'document_idle')}],
          # Brauzer: pogas klikšķis nosūta lapai {bzExtAction: id} (fona skripts tur nav vajadzīgs)
          'brauzer_action': e['id'], 'brauzer_glyph': chr(int(e['glyph'], 16))}
+    if mod: # tikai Brauzer (Windows); lapās neko nedara
+        for k in ('background', 'permissions', 'content_scripts'): m.pop(k)
+        m['brauzer_min'] = e['min']
     json.dump(m, open(os.path.join(d, 'manifest.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     z = os.path.join(DIST, f"{e['id']}-{e['version']}.zip")
     with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as zf:
@@ -81,6 +94,9 @@ def build(e):
 
 if __name__ == '__main__':
     os.makedirs(DIST, exist_ok=True)
-    out = [build(e) for e in EXTS]
+    import sys
+    j = os.path.join(DIST, 'extensions.json'); old = json.load(open(j, encoding='utf-8')) if os.path.exists(j) else []
+    out = [build(e) for e in EXTS if len(sys.argv) < 2 or e['id'] in sys.argv[1:]]
+    out = [o for o in old if o['id'] not in [x['id'] for x in out]] + out if len(sys.argv) > 1 else out
     json.dump(out, open(os.path.join(DIST, 'extensions.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     for o in out: print(o['file'], o['size'], o['sha256'][:12])

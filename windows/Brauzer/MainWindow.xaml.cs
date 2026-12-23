@@ -170,7 +170,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                     probe = await ImageAtAsync(cw, e.Location.X / Math.Max(0.25, t.Web.ZoomFactor), e.Location.Y / Math.Max(0.25, t.Web.ZoomFactor));
                 // video zem atskaņotāja pogām – tāpat
                 (string, string)? media = null;
-                if (probe == null && !tg.IsEditable && !tg.HasSelection && S.ExtOn("convert", t.Incognito) && !(tg.HasSourceUri && tg.Kind != CoreWebView2ContextMenuTargetKind.Page))
+                if (probe == null && !tg.IsEditable && !tg.HasSelection && Converter.On(t.Incognito) && !(tg.HasSourceUri && tg.Kind != CoreWebView2ContextMenuTargetKind.Page))
                     media = await MediaAtAsync(cw, e.Location.X / Math.Max(0.25, t.Web.ZoomFactor), e.Location.Y / Math.Max(0.25, t.Web.ZoomFactor));
                 BuildPageMenu(t, cw, e, probe, media);
             }

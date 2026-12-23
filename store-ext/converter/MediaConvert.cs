@@ -227,22 +227,37 @@ public static class MediaConvert
         body.Children.Add(state); body.Children.Add(bar);
         w.Show();
 
-        var infos = new List<Info>();
+        var infos = new List<Info>(); var failed = new List<string>();
         async Task Prepare()
         {
-            if (load != null) paths = new List<string> { await load(new Progress<double>(x => { bar.IsIndeterminate = x <= 0; bar.Value = x; }), cts.Token) };
-            foreach (var p in paths!) try { infos.Add(await ProbeAsync(p)); } catch when (paths.Count > 1) { }
-            if (infos.Count == 0) throw new InvalidOperationException("codec");
+            if (paths == null) paths = new List<string> { await load!(new Progress<double>(x => { bar.IsIndeterminate = x <= 0; bar.Value = x; }), cts.Token) };
+            infos.Clear(); failed.Clear();
+            foreach (var p in paths) try { infos.Add(await ProbeAsync(p)); } catch { failed.Add(p); }
         }
-        try { await (running = Prepare()); }
-        catch (Exception ex)
+        while (true)
         {
+            try { await (running = Prepare()); }
+            catch (Exception ex)
+            {
+                if (closed) return;
+                if (ex is not InvalidOperationException) App.Log(ex);
+                bar.Visibility = Visibility.Collapsed; state.Text = "✗ " + Error(ex); state.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
+                return;
+            }
             if (closed) return;
-            if (ex is not InvalidOperationException) App.Log(ex);
-            bar.Visibility = Visibility.Collapsed; state.Text = "✗ " + Error(ex); state.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
-            return;
+            if (infos.Count > 0) break;
+            // neko nevar nolasīt: kurš kodeks trūkst + poga uz lejupielādi; pēc uzstādīšanas – vēlreiz
+            bar.Visibility = Visibility.Collapsed;
+            state.Text = "✗ " + string.Join(", ", failed.Select(Path.GetFileName)); state.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
+            var again = new TaskCompletionSource();
+            var help = CodecHelp.Panel(owner, failed, () => again.TrySetResult());
+            body.Children.Add(help);
+            w.Closed += (_, _) => again.TrySetResult();
+            await again.Task;
+            if (closed) return;
+            body.Children.Remove(help); bar.Visibility = Visibility.Visible;
+            state.Text = L.T("Nolasa failu…"); state.SetResourceReference(TextBlock.ForegroundProperty, "Dim");
         }
-        if (closed) return;
         body.Children.Remove(state); body.Children.Remove(bar);
 
         // ---- kas ir ----
@@ -254,7 +269,9 @@ public static class MediaConvert
             var st = UI.Text(i.Text, 12, "Dim", wrap: true); rows[i] = st;
             list.Children.Add(n); list.Children.Add(st);
         }
-        body.Children.Add(new ScrollViewer { Content = list, MaxHeight = 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 10) });
+        foreach (var f in failed) list.Children.Add(UI.Text("✗ " + Path.GetFileName(f), 12.5, "Danger", margin: new Thickness(0, 6, 0, 0)));
+        if (failed.Count > 0) list.Children.Add(CodecHelp.Panel(owner, failed, null));
+        body.Children.Add(new ScrollViewer { Content = list, MaxHeight = failed.Count > 0 ? 300 : 200, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 4, 0, 10) });
 
         // ---- izvēles ----
         var video = infos.Any(i => i.HasVideo); var one = infos.Count == 1 ? infos[0] : null;
@@ -316,6 +333,7 @@ public static class MediaConvert
         body.Children.Add(UI.HStack(8, go, stop, play, show));
         Sync();
 
+        var helped = new HashSet<Info>();
         async Task Work(Options o)
         {
             foreach (var i in infos)
@@ -334,6 +352,7 @@ public static class MediaConvert
                 {
                     if (ex is not InvalidOperationException) App.Log(ex);
                     st.Text = "✗ " + Error(ex); st.SetResourceReference(TextBlock.ForegroundProperty, "Danger");
+                    if (ex is InvalidOperationException { Message: "codec" } && helped.Add(i)) list.Children.Insert(list.Children.IndexOf(st) + 1, CodecHelp.Panel(owner, new[] { i.Path }, null));
                 }
             }
         }

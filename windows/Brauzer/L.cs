@@ -18,6 +18,8 @@ public static class L
 
     public static string Code { get; private set; } = "lv";
     static Dictionary<string, string> map = new();
+    /// <summary>Pašreizējās valodas vārdnīca – moduļi pievieno savus tulkojumus</summary>
+    internal static Dictionary<string, string> Map => map;
 
     /// <param name="chosen">"" = pēc sistēmas</param>
     public static void Init(string chosen)
