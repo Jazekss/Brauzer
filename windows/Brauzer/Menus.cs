@@ -50,7 +50,7 @@ public partial class MainWindow
         if (t?.Media.Any(x => x.Kind is "video" or "hls" or "audio") == true) MI(tv, L.T("Video no šīs lapas…"), "\uE714", () => Media_Click(MediaBtn, new RoutedEventArgs()));
         if (S.PageDark == 2 && page) MI(m, L.T("Tumšais režīms šajā vietnē"), "\uE708", () => ToggleDarkHere(t!), true, check: !DarkOffHere(t!));
         var ft = Sub(m, L.T("Faila rīki"), "\uE8B7");
-        MI(ft, L.T("Pārveidot attēlus…"), "\uE8B9", () => ImageConvert.Pick(this));
+        if (S.ExtOn("convert", cur?.Incognito == true)) MI(ft, L.T("Konvertēt failus…"), "\uE8AB", ConvertPick);
         MI(ft, L.T("Notīrīt faila metadatus…"), "\uE72E", () => FileTools.CleanPick(this));
         MI(ft, L.T("Faila kontrolsumma…"), "\uE9D5", () => FileTools.ChecksumPick(this));
         MI(m, L.T("Bloķēt elementu"), "\uEA18", StartPicker, page);

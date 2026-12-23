@@ -751,6 +751,15 @@ public partial class MainWindow
                 var cs = Sub(m, L.T("Straumēt uz TV"), "\uEC15");
                 foreach (var x in castable) MI(cs, Short(CName(x) + (x.Kind == "hls" ? " · " + L.T("straume") : ""), 60), "", () => CastMedia(t, x.Url, x.Kind, CName(x))).ToolTip = x.Url;
             }
+            if (S.ExtOn("convert", t.Incognito) && VideoGrab.YouTubeId(t.Url) == null)
+            {
+                if (castable.Count == 1) MI(m, L.T("Konvertēt…"), "\uE8AB", () => OpenMedia(t, castable[0].Url, castable[0].Kind, castable[0].Label));
+                else
+                {
+                    var cv = Sub(m, L.T("Konvertēt…"), "\uE8AB");
+                    foreach (var x in castable) MI(cv, Short(MediaName(t, x), 60), "", () => OpenMedia(t, x.Url, x.Kind, x.Label)).ToolTip = x.Url;
+                }
+            }
             Sep(m);
         }
         if (svc)

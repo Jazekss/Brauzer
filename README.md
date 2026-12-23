@@ -18,6 +18,11 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.22 · Windows 0.2.34**
+- Windows – **Converter**: right-click any image, video or audio on a page → «Convert…». Images to JPG, PNG, WebP, ICO, GIF, BMP, TIFF or PDF with quality and size; video and audio to MP4, MP3, M4A, WAV or FLAC with quality, resolution, trimming, no-sound option and the expected size shown up front. Also for files on the computer (Brauzer menu → File tools, several at once) and in the downloads menu. Everything runs on your computer with codecs that Windows already has; it can be turned off as a built-in extension.
+- Windows – **Theme colour editor**: a small browser model with lines to every colour – pick colours, choose the tab shape, name it, import / export or start from a template file. New **«Cut-out»** theme with the active tab cut out of the bar.
+- Windows – Streams are found by the player's own requests too, so more videos can be downloaded, converted or sent to the TV.
+
 **Android 0.9.22 · Windows 0.2.33**
 - Windows – **updates without reinstalling**: the update downloads, then «Restart now» or «After closing» – it installs silently and Brauzer reopens with your tabs. Works from 0.2.33 on (updating to 0.2.33 still uses the installer window once).
 - Windows – a **«Stream to TV» button in the corner of the video** (also in embedded players); streams are found even when the address has no .m3u8, links that are really HTML pages are skipped, and the video on the computer pauses once it plays on the TV.

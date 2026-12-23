@@ -28,7 +28,7 @@ if(t==='BODY'||t==='HTML')break;}}catch(e){}return null;})(" + x.ToString(System
         catch { return null; }
     }
 
-    void BuildPageMenu(BrowserTab t, CoreWebView2 cw, CoreWebView2ContextMenuRequestedEventArgs e, string? probedImage = null)
+    void BuildPageMenu(BrowserTab t, CoreWebView2 cw, CoreWebView2ContextMenuRequestedEventArgs e, string? probedImage = null, (string Kind, string Src)? probedMedia = null)
     {
         var env = cw.Environment;
         var items = e.MenuItems;
@@ -105,6 +105,19 @@ if(t==='BODY'||t==='HTML')break;}}catch(e){}return null;})(" + x.ToString(System
             send.Add(Cmd(L.T("Sūtīt attēlu uz telefonu"), () => SendToPhone("tab", title, "", isrc)));
         }
         if (send.Count > 0) { Sep(); foreach (var s in send) items.Add(s); }
+        if (S.ExtOn("convert", t.Incognito))
+        {
+            var media = tg.Kind == CoreWebView2ContextMenuTargetKind.Video ? ("video", tg.HasSourceUri ? tg.SourceUri : probedMedia?.Src ?? "")
+                : tg.Kind == CoreWebView2ContextMenuTargetKind.Audio ? ("audio", tg.HasSourceUri ? tg.SourceUri : probedMedia?.Src ?? "") : probedMedia;
+            if (media is var (mk, ms)) { Sep(); items.Add(Cmd(mk == "audio" ? L.T("Konvertēt audio…") : L.T("Konvertēt video…"), () => ConvertMedia(t, mk, ms))); }
+            else if (imgSrc != null) { var isrc = imgSrc; Sep(); items.Add(Cmd(L.T("Konvertēt attēlu…"), () => ConvertImage(t, isrc))); }
+            else if (tg.HasLinkUri && tg.LinkUri.StartsWith("http") && ExtOf(tg.LinkUri) is { Length: > 0 } le && (ImageConvert.Can("x" + le) || MediaConvert.Can("x" + le)))
+            {
+                // saite uz failu
+                var link = tg.LinkUri; Sep();
+                items.Add(Cmd(L.T("Konvertēt failu…"), () => { if (ImageConvert.Can("x" + le)) ConvertImage(t, link); else OpenMedia(t, link, "video", ""); }));
+            }
+        }
         if (tg.HasSelection && tg.SelectionText.Trim().Length > 0)
         {
             var sel = tg.SelectionText.Trim();

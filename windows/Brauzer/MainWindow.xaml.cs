@@ -168,7 +168,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 var tg = e.ContextMenuTarget;
                 if (!(tg.HasSourceUri && tg.Kind == CoreWebView2ContextMenuTargetKind.Image) && tg.Kind is not (CoreWebView2ContextMenuTargetKind.Video or CoreWebView2ContextMenuTargetKind.Audio) && !tg.IsEditable && !tg.HasSelection)
                     probe = await ImageAtAsync(cw, e.Location.X / Math.Max(0.25, t.Web.ZoomFactor), e.Location.Y / Math.Max(0.25, t.Web.ZoomFactor));
-                BuildPageMenu(t, cw, e, probe);
+                // video zem atskaņotāja pogām – tāpat
+                (string, string)? media = null;
+                if (probe == null && !tg.IsEditable && !tg.HasSelection && S.ExtOn("convert", t.Incognito) && !(tg.HasSourceUri && tg.Kind != CoreWebView2ContextMenuTargetKind.Page))
+                    media = await MediaAtAsync(cw, e.Location.X / Math.Max(0.25, t.Web.ZoomFactor), e.Location.Y / Math.Max(0.25, t.Web.ZoomFactor));
+                BuildPageMenu(t, cw, e, probe, media);
             }
             catch (Exception ex) { App.Log(ex); }
             finally { def.Complete(); }

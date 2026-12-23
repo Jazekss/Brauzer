@@ -133,7 +133,7 @@ public static class VideoGrab
 
     static readonly HttpClient Http = new(new HttpClientHandler { UseCookies = false, AutomaticDecompression = System.Net.DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(40) };
 
-    static async Task<Dictionary<string, string>> HeadersAsync(BrowserTab t, string url)
+    internal static async Task<Dictionary<string, string>> HeadersAsync(BrowserTab t, string url)
     {
         var h = new Dictionary<string, string>();
         var cw = t.Web.CoreWebView2;
@@ -259,6 +259,30 @@ public static class VideoGrab
             Start(w, t, name, url, null, h);
         }
         catch (Exception ex) { App.Log(ex); w.Toast(L.T("Neizdevās: {0}", ex.Message)); }
+    }
+
+    /// <summary>Straume → viens fails pārveidotājam (labākā kvalitāte līdz 1080p; atsevišķu skaņu pievieno)</summary>
+    internal static async Task<string> FetchHlsAsync(BrowserTab t, string url, string basePath, IProgress<double> progress, CancellationToken ct)
+    {
+        var h = await HeadersAsync(t, url);
+        var text = System.Text.Encoding.UTF8.GetString(await GetAsync(url, h, ct));
+        if (!text.Contains("#EXTM3U")) throw new InvalidOperationException(L.T("Tas nav straumes saraksts"));
+        string video = url; string? audio = null;
+        if (text.Contains("#EXT-X-STREAM-INF"))
+        {
+            var vs = Variants(url, text);
+            var v = vs.FirstOrDefault(x => x.Height is > 0 and <= 1080) ?? vs.FirstOrDefault() ?? throw new InvalidOperationException(L.T("tukša straume"));
+            (video, audio) = (v.Url, v.Audio);
+        }
+        var it = new DlEntry();
+        it.PropertyChanged += (_, _) => progress.Report(Math.Min(99, it.Progress));
+        var vp = await OneAsync(video, h, it, ct, basePath, 0);
+        if (audio == null) return vp;
+        var ap = await OneAsync(audio, h, it, ct, basePath + " (audio)", 0);
+        if (!vp.EndsWith(".mp4") || !ap.EndsWith(".mp4")) throw new InvalidOperationException(L.T("Šai straumei skaņa ir atsevišķi – lejupielādē to ar video pogu"));
+        var merged = Unique(basePath + ".mp4");
+        await Task.Run(() => Fmp4.Merge(vp, ap, merged), ct);
+        return merged;
     }
 
     static string Safe(string s) { s = Regex.Replace(s, @"[\\/:*?""<>|\r\n\t]+", " ").Trim(); return s.Length > 80 ? s[..80] : s.Length == 0 ? "video" : s; }

@@ -139,25 +139,23 @@ public static class ImageConvert
         [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".jfif"] = "image/jpeg", [".png"] = "image/png", [".webp"] = "image/webp", [".avif"] = "image/avif",
         [".gif"] = "image/gif", [".bmp"] = "image/bmp", [".svg"] = "image/svg+xml", [".ico"] = "image/x-icon", [".heic"] = "", [".heif"] = "", [".tif"] = "", [".tiff"] = "",
     };
-    static readonly (string Name, string Ext, string Mime)[] Outs = { ("JPG", ".jpg", "image/jpeg"), ("PNG", ".png", "image/png"), ("WebP", ".webp", "image/webp"), ("ICO", ".ico", "image/png") };
+    static readonly (string Name, string Ext, string Mime)[] Outs = { ("JPG", ".jpg", "image/jpeg"), ("PNG", ".png", "image/png"), ("WebP", ".webp", "image/webp"), ("ICO", ".ico", "image/png"),
+        ("GIF", ".gif", "image/png"), ("BMP", ".bmp", "image/png"), ("TIFF", ".tiff", "image/png"), ("PDF", ".pdf", "image/jpeg") };
     static readonly int[] Sides = { 0, 3840, 2560, 1920, 1280, 800, 400 };
     const long MaxFile = 300L << 20;
 
     public static bool Can(string path) => Mimes.ContainsKey(Path.GetExtension(path).ToLowerInvariant());
 
-    public static void Pick(MainWindow w)
-    {
-        if (PickFiles(w) is { Length: > 0 } f) Open(w, f);
-    }
+    public static IEnumerable<string> Exts => Mimes.Keys;
 
     static string[]? PickFiles(Window w)
     {
-        var d = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = L.T("Pārveidot attēlus"), Filter = L.T("Attēli") + "|" + string.Join(";", Mimes.Keys.Select(k => "*" + k)) };
+        var d = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = L.T("Konvertēt attēlus"), Filter = L.T("Attēli") + "|" + string.Join(";", Mimes.Keys.Select(k => "*" + k)) };
         return d.ShowDialog(w) == true ? d.FileNames : null;
     }
 
     /// <summary>Pārveido vienu failu; jauno liek blakus oriģinālam (esošus failus neaizstāj). Atgriež jaunā faila ceļu.</summary>
-    public static async Task<(string Path, int W, int H)> FileAsync(ImageEngine eng, string path, int format, double quality, int max)
+    public static async Task<(string Path, int W, int H)> FileAsync(ImageEngine eng, string path, int format, double quality, int max, string? outDir = null)
     {
         if (new FileInfo(path).Length > MaxFile) throw new InvalidOperationException("big");
         var data = await File.ReadAllBytesAsync(path);
@@ -172,7 +170,9 @@ public static class ImageConvert
             res = Ico(imgs); w = h = 256;
         }
         else (res, w, h) = await eng.RunAsync(data, mime, outMime, quality, max);
-        var dir = Path.GetDirectoryName(path)!; var name = Path.GetFileNameWithoutExtension(path);
+        if (ext is ".gif" or ".bmp" or ".tiff") { var png = res; res = await Task.Run(() => Enc(png, ext)); }
+        else if (ext == ".pdf") res = Pdf(res, w, h);
+        var dir = outDir ?? Path.GetDirectoryName(path)!; Directory.CreateDirectory(dir); var name = Path.GetFileNameWithoutExtension(path);
         for (var i = 1; ; i++)
         {
             var dst = Path.Combine(dir, i == 1 ? name + ext : $"{name} ({i}){ext}");
@@ -198,6 +198,50 @@ public static class ImageConvert
         catch { throw new InvalidOperationException("codec"); }
     }
 
+    static byte[] Enc(byte[] png, string ext)
+    {
+        BitmapSource f = BitmapDecoder.Create(new MemoryStream(png), BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames[0];
+        if (ext == ".bmp") // BMP caurspīdīgumu nerāda – balts fons
+        {
+            var px = new byte[f.PixelWidth * 4 * f.PixelHeight];
+            new FormatConvertedBitmap(f, PixelFormats.Bgra32, null, 0).CopyPixels(px, f.PixelWidth * 4, 0);
+            for (var i = 0; i < px.Length; i += 4) { int a = px[i + 3]; for (var c = 0; c < 3; c++) px[i + c] = (byte)((px[i + c] * a + 255 * (255 - a)) / 255); }
+            f = BitmapSource.Create(f.PixelWidth, f.PixelHeight, 96, 96, PixelFormats.Bgr32, null, px, f.PixelWidth * 4);
+        }
+        BitmapEncoder e = ext == ".gif" ? new GifBitmapEncoder() : ext == ".bmp" ? new BmpBitmapEncoder() : new TiffBitmapEncoder { Compression = TiffCompressOption.Lzw };
+        e.Frames.Add(BitmapFrame.Create(f));
+        var ms = new MemoryStream(); e.Save(ms); return ms.ToArray();
+    }
+
+    /// <summary>Vienas lapas PDF ar JPEG attēlu (garākā mala ne vairāk kā A4 augstums)</summary>
+    static byte[] Pdf(byte[] jpg, int w, int h)
+    {
+        var k = Math.Min(0.75, 842.0 / Math.Max(w, h));
+        string N(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        var ms = new MemoryStream(); var at = new List<long>();
+        void T(string s) => ms.Write(System.Text.Encoding.ASCII.GetBytes(s));
+        void Obj(string s) { at.Add(ms.Position); T($"{at.Count} 0 obj\n{s}"); }
+        var draw = $"q {N(w * k)} 0 0 {N(h * k)} 0 0 cm /I Do Q";
+        T("%PDF-1.4\n");
+        Obj("<</Type/Catalog/Pages 2 0 R>>\nendobj\n");
+        Obj("<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n");
+        Obj($"<</Type/Page/Parent 2 0 R/MediaBox[0 0 {N(w * k)} {N(h * k)}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>\nendobj\n");
+        Obj($"<</Type/XObject/Subtype/Image/Width {w}/Height {h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length {jpg.Length}>>\nstream\n"); ms.Write(jpg); T("\nendstream\nendobj\n");
+        Obj($"<</Length {draw.Length}>>\nstream\n{draw}\nendstream\nendobj\n");
+        var x = ms.Position;
+        T("xref\n0 6\n0000000000 65535 f \n"); foreach (var a in at) T($"{a:0000000000} 00000 n \n");
+        T($"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n{x}\n%%EOF");
+        return ms.ToArray();
+    }
+
+    /// <summary>«WEBP · 1200×800 · 340 KB»</summary>
+    static string Describe(string f)
+    {
+        var dim = "";
+        try { using var s = File.OpenRead(f); var fr = BitmapDecoder.Create(s, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0]; dim = $"{fr.PixelWidth}×{fr.PixelHeight} · "; } catch { }
+        return Path.GetExtension(f).TrimStart('.').ToUpperInvariant() + " · " + dim + Fmt.Size(new FileInfo(f).Length);
+    }
+
     static byte[] Ico(List<(int Size, byte[] Png)> l)
     {
         var ms = new MemoryStream(); var b = new BinaryWriter(ms);
@@ -221,9 +265,10 @@ public static class ImageConvert
         _ => e.Message,
     };
 
-    public static void Open(MainWindow owner, IEnumerable<string> start)
+    /// <param name="temp">Attēls no lapas: pagaidu mape (izdzēš pēc aizvēršanas), rezultāts – lejupielāžu mapē</param>
+    public static void Open(MainWindow owner, IEnumerable<string> start, string? temp = null, Action<string>? done = null)
     {
-        var (w, body) = FileTools.Card(owner, L.T("Pārveidot attēlus"), 580);
+        var (w, body) = FileTools.Card(owner, L.T("Konvertēt attēlus"), 600);
         var files = new List<string>();
         var status = new Dictionary<string, TextBlock>();
         int format = 0, side = 0; double quality = 85; var busy = false; string? last = null;
@@ -231,9 +276,14 @@ public static class ImageConvert
 
         var list = new StackPanel();
         body.Children.Add(new ScrollViewer { Content = list, MaxHeight = 220, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 10, 0, 8) });
-        var go = UI.Button(L.T("Pārveidot"), () => { }, "AccentBtn");
+        var go = UI.Button(L.T("Konvertēt"), () => { }, "AccentBtn");
         var show = UI.Button(L.T("Rādīt mapē"), () => { if (last != null) try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + last + "\""); } catch { } });
-        show.Visibility = Visibility.Collapsed;
+        var copy = UI.Button(L.T("Kopēt failu"), () => { if (last != null) try { Clipboard.SetFileDropList(new System.Collections.Specialized.StringCollection { last }); owner.Toast(L.T("Nokopēts")); } catch { } });
+        show.Visibility = copy.Visibility = Visibility.Collapsed;
+        var first = start.ToList();
+        // no lapas parasti nāk WebP/AVIF – tiem piedāvā JPG, JPG failiem – WebP
+        if (first.Count > 0 && first.All(f => Path.GetExtension(f).ToLowerInvariant() is ".jpg" or ".jpeg" or ".jfif")) format = 2;
+        void Clean() { if (temp != null) try { Directory.Delete(temp, true); } catch { } }
 
         void Add(IEnumerable<string> fs)
         {
@@ -244,7 +294,7 @@ public static class ImageConvert
                 var row = new DockPanel { Margin = new Thickness(0, 2, 6, 2) };
                 var del = UI.IconButton("\uE711", () => { if (busy) return; files.Remove(f); list.Children.Remove(row); go.IsEnabled = files.Count > 0; }, L.T("Noņemt no saraksta"), 10);
                 DockPanel.SetDock(del, Dock.Right); row.Children.Add(del);
-                var st = UI.Text(Fmt.Size(new FileInfo(f).Length), 12, "Dim"); st.VerticalAlignment = VerticalAlignment.Center; st.Margin = new Thickness(10, 0, 4, 0);
+                var st = UI.Text(Describe(f), 12, "Dim"); st.VerticalAlignment = VerticalAlignment.Center; st.Margin = new Thickness(10, 0, 4, 0);
                 DockPanel.SetDock(st, Dock.Right); row.Children.Add(st); status[f] = st;
                 var n = UI.Text(Path.GetFileName(f), 12.5, "Text"); n.TextTrimming = TextTrimming.CharacterEllipsis; n.VerticalAlignment = VerticalAlignment.Center; n.ToolTip = f;
                 row.Children.Add(n);
@@ -269,16 +319,16 @@ public static class ImageConvert
         var sides = UI.Combo(Sides.Select(s => s == 0 ? L.T("Kā oriģinālam") : L.T("līdz {0} px", s)), 0, i => side = Sides[i], 180);
         sides.HorizontalAlignment = HorizontalAlignment.Left;
         var sLine = Line(L.T("Lielākā mala"), sides);
-        body.Children.Add(Line(L.T("Formāts"), UI.Chips(Outs.Select(o => o.Name).ToArray(), 0, i =>
+        body.Children.Add(Line(L.T("Formāts"), UI.Chips(Outs.Select(o => o.Name).ToArray(), format, i =>
         {
             format = i;
-            qLine.Visibility = i is 0 or 2 ? Visibility.Visible : Visibility.Collapsed;
+            qLine.Visibility = i is 0 or 2 or 7 ? Visibility.Visible : Visibility.Collapsed;
             sLine.Visibility = i == 3 ? Visibility.Collapsed : Visibility.Visible;
         })));
         body.Children.Add(qLine); body.Children.Add(sLine);
-        body.Children.Add(UI.Text(L.T("Jaunie faili tiek saglabāti blakus oriģināliem, oriģināli paliek. Foto metadati (vieta, kamera) netiek pārnesti. Viss notiek šajā datorā."), 11.5, "Dim", wrap: true, margin: new Thickness(0, 6, 0, 10)));
+        body.Children.Add(UI.Text(temp != null ? L.T("Jaunais fails nonāk lejupielāžu mapē. Viss notiek šajā datorā.") : L.T("Jaunie faili tiek saglabāti blakus oriģināliem, oriģināli paliek. Foto metadati (vieta, kamera) netiek pārnesti. Viss notiek šajā datorā."), 11.5, "Dim", wrap: true, margin: new Thickness(0, 6, 0, 10)));
         var more = UI.Button(L.T("Pievienot failus…"), () => { if (PickFiles(w) is { } f) Add(f); });
-        body.Children.Add(UI.HStack(8, go, more, show));
+        body.Children.Add(temp != null ? UI.HStack(8, go, show, copy) : UI.HStack(8, go, more, show, copy));
 
         go.Click += async (_, _) =>
         {
@@ -292,23 +342,23 @@ public static class ImageConvert
                 var st = status[f]; st.SetResourceReference(TextBlock.ForegroundProperty, "Dim"); st.Text = L.T("Pārveido…");
                 try
                 {
-                    var r = await FileAsync(eng, f, format, quality / 100, side);
+                    var r = await FileAsync(eng, f, format, quality / 100, side, temp != null ? App.S.Downloads : null);
                     long a = new FileInfo(f).Length, b = new FileInfo(r.Path).Length;
                     var pc = a > 0 ? (int)Math.Round((b - a) * 100.0 / a) : 0;
                     st.Text = $"✓ {r.W}×{r.H} · {Fmt.Size(a)} → {Fmt.Size(b)} ({(pc > 0 ? "+" : pc < 0 ? "−" : "")}{Math.Abs(pc)} %)";
                     st.SetResourceReference(TextBlock.ForegroundProperty, "Text");
-                    last = r.Path; show.Visibility = Visibility.Visible;
+                    last = r.Path; show.Visibility = copy.Visibility = Visibility.Visible; done?.Invoke(r.Path);
                 }
                 catch (Exception ex) { st.Text = "✗ " + Error(ex); st.SetResourceReference(TextBlock.ForegroundProperty, "Danger"); }
             }
             w.Closed -= Closed;
             busy = false; go.IsEnabled = true;
-            if (closed) { eng?.Dispose(); eng = null; }
+            if (closed) { eng?.Dispose(); eng = null; Clean(); }
         };
-        w.AllowDrop = true;
+        w.AllowDrop = temp == null;
         w.Drop += (_, e) => { if (e.Data.GetData(DataFormats.FileDrop) is string[] f) Add(f); };
-        w.Closed += (_, _) => { if (!busy) { eng?.Dispose(); eng = null; } };
-        Add(start);
+        w.Closed += (_, _) => { if (!busy) { eng?.Dispose(); eng = null; Clean(); } };
+        Add(first);
         w.Show();
     }
 }
