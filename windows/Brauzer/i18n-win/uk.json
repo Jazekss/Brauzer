@@ -981,5 +981,19 @@
   "Mainot krāsu, Brauzer izveido tavu tēmu – iebūvētā paliek neskarta. Gaišajai un tumšajai tēmai krāsas ir atsevišķas.": "Коли змінюєш колір, Brauzer створює твою тему – вбудована не змінюється. Світла й темна мають окремі кольори.",
   "Gaišajai un tumšajai tēmai krāsas ir atsevišķas – maini to, kas šobrīd redzama.": "Світла й темна мають окремі кольори – змінюється та, що видна зараз.",
   "Fails nav derīga Brauzer tēma": "Файл не є темою Brauzer",
-  "Saglabāts": "Збережено"
+  "Saglabāts": "Збережено",
+  "Pārveidot attēlus…": "Перетворити зображення…",
+  "Pārveidot attēlu…": "Перетворити зображення…",
+  "Pārveidot attēlus": "Перетворити зображення",
+  "Pārveidot": "Перетворити",
+  "Pārveido…": "Перетворення…",
+  "Formāts": "Формат",
+  "Lielākā mala": "Найдовша сторона",
+  "Kā oriģinālam": "Як в оригіналу",
+  "līdz {0} px": "до {0} px",
+  "Pievienot failus…": "Додати файли…",
+  "Jaunie faili tiek saglabāti blakus oriģināliem, oriģināli paliek. Foto metadati (vieta, kamera) netiek pārnesti. Viss notiek šajā datorā.": "Нові файли зберігаються поруч з оригіналами, оригінали залишаються. Метадані фото (місце, камера) не переносяться. Усе відбувається на цьому комп’ютері.",
+  "Attēlu nevar nolasīt": "Не вдається прочитати зображення",
+  "Attēls ir par lielu": "Зображення завелике",
+  "Windows nav kodeka šim formātam": "У Windows немає кодека для цього формату"
 }

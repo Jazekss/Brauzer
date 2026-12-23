@@ -981,5 +981,19 @@
   "Mainot krāsu, Brauzer izveido tavu tēmu – iebūvētā paliek neskarta. Gaišajai un tumšajai tēmai krāsas ir atsevišķas.": "När du ändrar en färg skapar Brauzer ditt eget tema – det inbyggda ändras inte. Ljust och mörkt har egna färger.",
   "Gaišajai un tumšajai tēmai krāsas ir atsevišķas – maini to, kas šobrīd redzama.": "Ljust och mörkt har egna färger – du ändrar det som visas nu.",
   "Fails nav derīga Brauzer tēma": "Filen är inte ett giltigt Brauzer-tema",
-  "Saglabāts": "Sparat"
+  "Saglabāts": "Sparat",
+  "Pārveidot attēlus…": "Konvertera bilder…",
+  "Pārveidot attēlu…": "Konvertera bild…",
+  "Pārveidot attēlus": "Konvertera bilder",
+  "Pārveidot": "Konvertera",
+  "Pārveido…": "Konverterar…",
+  "Formāts": "Format",
+  "Lielākā mala": "Längsta sidan",
+  "Kā oriģinālam": "Som originalet",
+  "līdz {0} px": "upp till {0} px",
+  "Pievienot failus…": "Lägg till filer…",
+  "Jaunie faili tiek saglabāti blakus oriģināliem, oriģināli paliek. Foto metadati (vieta, kamera) netiek pārnesti. Viss notiek šajā datorā.": "Nya filer sparas bredvid originalen, som finns kvar. Fotometadata (plats, kamera) följer inte med. Allt sker på den här datorn.",
+  "Attēlu nevar nolasīt": "Bilden kan inte läsas",
+  "Attēls ir par lielu": "Bilden är för stor",
+  "Windows nav kodeka šim formātam": "Windows saknar kodek för formatet"
 }

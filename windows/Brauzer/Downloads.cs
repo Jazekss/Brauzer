@@ -342,6 +342,7 @@ public static class Downloads
         if (d.Done && File.Exists(d.Path))
         {
             MainWindow.MI(m, L.T("Kontrolsumma (SHA-256 / MD5)"), "\uE9D5", () => FileTools.Checksum(w, d.Path));
+            if (ImageConvert.Can(d.Path)) MainWindow.MI(m, L.T("Pārveidot attēlu…"), "\uE8B9", () => ImageConvert.Open(w, new[] { d.Path }));
             if (FileTools.CanClean(d.Path)) MainWindow.MI(m, L.T("Notīrīt metadatus"), "\uE72E", () => FileTools.Clean(w, d.Path));
         }
         MainWindow.MI(m, L.T("Kopēt saiti"), "", () => { try { Clipboard.SetText(d.Url); } catch { } });
