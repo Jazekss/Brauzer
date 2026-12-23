@@ -39,6 +39,14 @@
             <CornerRadius x:Key="TabCloseCorner">0,7,0,0</CornerRadius>
             <Visibility x:Key="TabCutVis">Collapsed</Visibility>
             <sys:Double x:Key="TabCutOp">1</sys:Double>
+            <CornerRadius x:Key="TabActiveCorner">7,7,0,0</CornerRadius>
+            <CornerRadius x:Key="TabActiveCloseCorner">0,7,0,0</CornerRadius>
+            <CornerRadius x:Key="TabLineCorner">1</CornerRadius>
+            <LinearGradientBrush x:Key="TabCutShade" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#26000000" Offset="0"/>
+                <GradientStop Color="#26000000" Offset="0.27"/>
+                <GradientStop Color="#00000000" Offset="0.6"/>
+            </LinearGradientBrush>
             <Thickness x:Key="TabMargin">0,0,1,0</Thickness>
             <Thickness x:Key="TabOuter">0,5,0,0</Thickness>
             <sys:Double x:Key="TabLineH">0</sys:Double>

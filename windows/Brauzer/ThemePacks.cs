@@ -9,7 +9,7 @@ namespace Brauzer;
 /// <summary>Izkārtojuma izmēri: ciļņu forma, rīkjoslas blīvums, adreses joslas stils.</summary>
 public sealed class ThemeMetrics
 {
-    public string TabShape = "tab";      // tab | card | pill | cut (izgriezums: aktīvā cilne dziļāk, zem pārlūka virsmas)
+    public string TabShape = "tab";      // tab | card | pill | cut (aktīvā cilne iegriezta loga augšmalā, TabNotch.cs)
     /// <summary>Visi stūri noapaļoti, cilne atdalīta no rīkjoslas</summary>
     public bool Round => TabShape != "tab";
     public double TabRadius = 7, TabHeight = 30, TabGap = 1, TabLift = 0, TabTop = 5;
@@ -223,11 +223,15 @@ public static class ThemePacks
         r["TabH"] = m.TabHeight;
         r["TabCorner"] = top ? new CornerRadius(rad, rad, 0, 0) : new CornerRadius(rad);
         r["TabCloseCorner"] = top ? new CornerRadius(0, rad, 0, 0) : new CornerRadius(0, rad, rad, 0);
+        var cut = m.TabShape == "cut"; // aktīvā cilne kantaina, līnija visā platumā
+        r["TabActiveCorner"] = cut ? new CornerRadius(0) : r["TabCorner"];
+        r["TabActiveCloseCorner"] = cut ? new CornerRadius(0) : r["TabCloseCorner"];
+        r["TabLineCorner"] = new CornerRadius(cut ? 0 : 1);
         r["TabMargin"] = new Thickness(0, 0, m.TabGap, top ? 0 : Math.Max(2, m.TabLift));
         r["TabOuter"] = new Thickness(0, m.TabTop, 0, 0);
         r["TabLineH"] = m.ActiveLine == "none" ? 0.0 : 2.0;
         r["TabLineAlign"] = m.ActiveLine == "bottom" ? VerticalAlignment.Bottom : VerticalAlignment.Top;
-        r["TabLineMargin"] = new Thickness(Math.Max(8, rad), 0, Math.Max(8, rad), m.ActiveLine == "bottom" && !top ? 1 : 0);
+        r["TabLineMargin"] = new Thickness(cut ? 0 : Math.Max(8, rad), 0, cut ? 0 : Math.Max(8, rad), m.ActiveLine == "bottom" && !top ? 1 : 0);
         var pad = m.ToolbarPad;
         r["NavPadL"] = new Thickness(6, pad, 4, pad);
         r["NavPadR"] = new Thickness(0, pad, 8, pad);
@@ -267,23 +271,30 @@ public static class ThemePacks
         // Ciļņu josla
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Background = B("Bar"), Height = Math.Max(20, m.TabTop * s + tabH + lift) };
         bar.Children.Add(new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = B("Accent"), Margin = new Thickness(7, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
-        Border Tab(bool active)
+        FrameworkElement Tab(bool active)
         {
+            var cut = active && m.TabShape == "cut";
             var t = new Border
             {
                 Width = 95 * s, Height = tabH, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, Math.Max(1, m.TabGap * s), lift),
-                CornerRadius = top ? new CornerRadius(rad, rad, 0, 0) : new CornerRadius(rad),
+                CornerRadius = cut ? new CornerRadius(0) : top ? new CornerRadius(rad, rad, 0, 0) : new CornerRadius(rad),
                 Background = active ? B("TabActive") : Brushes.Transparent,
             };
             var g = new Grid();
             g.Children.Add(new Border { Width = 30, Height = 3, CornerRadius = new CornerRadius(1.5), Background = active ? B("Text") : B("Dim"),
                 Opacity = 0.7, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
             if (active && m.ActiveLine != "none")
-                g.Children.Add(new Border { Height = 1.5, Background = B("Accent"), Margin = new Thickness(6, 0, 6, 0),
+                g.Children.Add(new Border { Height = 1.5, Background = B("Accent"), Margin = new Thickness(cut ? 0 : 6, 0, cut ? 0 : 6, 0),
                     VerticalAlignment = m.ActiveLine == "bottom" ? VerticalAlignment.Bottom : VerticalAlignment.Top });
-            if (active && m.TabShape == "cut") g.Children.Add(CutOverlay(t.CornerRadius, dark ? 1 : 0.45));
             t.Child = g;
-            return t;
+            if (!cut) return t;
+            g.Children.Add(new Border { Opacity = dark ? 1 : 0.45, Background = (Brush)Application.Current.Resources["TabCutShade"],
+                BorderThickness = new Thickness(1, 1, 1, 0), BorderBrush = new SolidColorBrush(Color.FromArgb(0x90, 0, 0, 0)) });
+            // Iegriezums loga augšmalā: redzams tas, kas ir aiz skices
+            var hole = new Border { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 0, t.Margin.Right, 0), Height = Math.Max(2, bar.Height - tabH - lift) };
+            hole.SetResourceReference(Border.BackgroundProperty, "Bg");
+            var box = new Grid(); box.Children.Add(hole); box.Children.Add(t);
+            return box;
         }
         bar.Children.Add(Tab(true)); bar.Children.Add(Tab(false));
         root.Children.Add(bar);
@@ -328,17 +339,6 @@ public static class ThemePacks
         Grid.SetRow(page, 2); root.Children.Add(page);
 
         return new Border { CornerRadius = new CornerRadius(6), Child = root, ClipToBounds = true, BorderBrush = B("Divider"), BorderThickness = new Thickness(1) };
-    }
-
-    /// <summary>Izgriezuma malas: ēna no augšas un kreisās puses (virsma ir augstāk), gaiša apakšmala. Tas pats, kas MainWindow.xaml «cut».</summary>
-    static FrameworkElement CutOverlay(CornerRadius cr, double opacity)
-    {
-        var g = new Grid { IsHitTestVisible = false, Opacity = opacity };
-        Color A(byte a) => Color.FromArgb(a, 0, 0, 0);
-        g.Children.Add(new Border { CornerRadius = cr, Background = new LinearGradientBrush(new GradientStopCollection { new(A(0x80), 0), new(A(0x20), 0.3), new(A(0), 0.55) }, 90) });
-        g.Children.Add(new Border { CornerRadius = cr, BorderThickness = new Thickness(1),
-            BorderBrush = new LinearGradientBrush(A(0x90), Color.FromArgb(0x50, 255, 255, 255), 90) });
-        return g;
     }
 
     /// <summary>Tēmu galerija iestatījumos: kartiņa ar priekšskatījumu (gaišā un tumšā), nosaukumu un aprakstu</summary>

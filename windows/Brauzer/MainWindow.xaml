@@ -43,33 +43,12 @@
                                     </LinearGradientBrush>
                                 </Border.Background>
                             </Border>
-                            <!-- Tēma «Izgriezums»: aktīvā cilne redzama caur caurumu pārlūka virsmā – ēna no augšas un sāniem, gaiša apakšmala -->
+                            <!-- Tēma «Izgriezums»: cilne iegriezta loga augšmalā (pats iegriezums – TabNotch.cs), pelēka mala un viegla ēna no augšas -->
                             <Grid x:Name="cut" Visibility="Collapsed" Opacity="{DynamicResource TabCutOp}" IsHitTestVisible="False">
-                                <Border CornerRadius="{DynamicResource TabCorner}">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#80000000" Offset="0"/>
-                                            <GradientStop Color="#20000000" Offset="0.3"/>
-                                            <GradientStop Color="#00000000" Offset="0.55"/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                </Border>
-                                <Border CornerRadius="{DynamicResource TabCorner}" Width="12" HorizontalAlignment="Left">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                            <GradientStop Color="#50000000" Offset="0"/>
-                                            <GradientStop Color="#00000000" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                </Border>
-                                <Border CornerRadius="{DynamicResource TabCorner}" BorderThickness="1">
-                                    <Border.BorderBrush>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#90000000" Offset="0"/>
-                                            <GradientStop Color="#50FFFFFF" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Border.BorderBrush>
-                                </Border>
+                                <Border Background="{StaticResource TabCutShade}"/>
+                                <Border BorderThickness="1,0" BorderBrush="#38000000" Margin="1,0"/>
+                                <Border BorderThickness="1,0" BorderBrush="#70000000"/>
+                                <Border BorderThickness="0,1,0,0" BorderBrush="#C7000000"/>
                             </Grid>
                             <Grid x:Name="body" Margin="9,0,7,0">
                                 <Grid.ColumnDefinitions>
@@ -96,7 +75,7 @@
                             </Border>
                             <!-- Aktīvās cilnes akcenta līnija (ja tēmā ir) -->
                             <Border x:Name="activeLine" Height="{DynamicResource TabLineH}" VerticalAlignment="{DynamicResource TabLineAlign}" Margin="{DynamicResource TabLineMargin}"
-                                    CornerRadius="1" Background="{DynamicResource Accent}" Visibility="Collapsed" IsHitTestVisible="False"/>
+                                    CornerRadius="{DynamicResource TabLineCorner}" Background="{DynamicResource Accent}" Visibility="Collapsed" IsHitTestVisible="False"/>
                             <Border x:Name="incLine" Height="2" VerticalAlignment="Top" Margin="8,0" CornerRadius="1" Background="{DynamicResource Incognito}" Visibility="Collapsed"/>
                         </Grid>
                     </Border>
@@ -176,6 +155,10 @@
                     <Setter TargetName="tab" Property="Background" Value="{DynamicResource TabActive}"/>
                     <Setter TargetName="activeLine" Property="Visibility" Value="Visible"/>
                     <Setter TargetName="cut" Property="Visibility" Value="{DynamicResource TabCutVis}"/>
+                    <Setter TargetName="tab" Property="CornerRadius" Value="{DynamicResource TabActiveCorner}"/>
+                    <Setter TargetName="incTint" Property="CornerRadius" Value="{DynamicResource TabActiveCorner}"/>
+                    <Setter TargetName="heavy" Property="CornerRadius" Value="{DynamicResource TabActiveCorner}"/>
+                    <Setter TargetName="closeBox" Property="CornerRadius" Value="{DynamicResource TabActiveCloseCorner}"/>
                 </DataTrigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>

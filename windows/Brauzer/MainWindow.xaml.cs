@@ -39,6 +39,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SourceInitialized += (_, _) => TaskbarId.Apply(this);
         HoldForSecret(NewTabBtn);
         InitTabDrag();
+        InitNotch();
         InitKeyMute();
         TabStrip.ItemsSource = Tabs;
         Icon = RenderLogo(64);
