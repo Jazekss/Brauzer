@@ -62,7 +62,7 @@ static class StartFeeds
         busy = id;
         try
         {
-            var l = await Task.Run(() => CollectAsync(f, topics, images));
+            var l = await Task.Run(() => CollectAsync(f, lang, topics, images));
             if (busy != id) return; // tikmēr izvēlētas citas tēmas
             // nav interneta – paliek iepriekšējie raksti
             if (l.Count == 0 && news is { } keep && (string?)keep["key"] == key) { keep["at"] = Now - 1_500_000; }
@@ -78,10 +78,19 @@ static class StartFeeds
         finally { if (busy == id) busy = ""; }
     }
 
-    static async Task<List<Item>> CollectAsync(Lang f, string[] topics, bool images)
+    static readonly Dictionary<string, string> Markets = new() { ["lv"] = "lv-LV", ["en"] = "en-US", ["ru"] = "ru-RU", ["uk"] = "uk-UA", ["de"] = "de-DE", ["et"] = "et-EE", ["lt"] = "lt-LT", ["nb"] = "nb-NO", ["pl"] = "pl-PL", ["sv"] = "sv-SE" };
+    /// <summary>Papildu tēmas un lietotāja vārdi (q:vārds) – Bing ziņu RSS</summary>
+    static string Search(string word, string lang)
     {
+        var m = Markets.GetValueOrDefault(lang, "en-US");
+        return $"https://www.bing.com/news/search?format=rss&q={Uri.EscapeDataString(word.Length > 40 ? word[..40] : word)}&setlang={m[..2]}&cc={m[3..]}&mkt={m}";
+    }
+
+    static async Task<List<Item>> CollectAsync(Lang f, string lang, string[] topics, bool images)
+    {
+        var max = Math.Clamp(topics.Length, 8, 16);
         using var gate = new SemaphoreSlim(6);
-        var urls = topics.Where(f.Topics.ContainsKey).SelectMany(t => f.Topics[t].Select(s => (Topic: t, s.Source, s.Url))).ToList();
+        var urls = topics.Take(40).SelectMany(t => t.StartsWith("q:") ? new[] { (Topic: t, Source: "", Url: Search(t[2..], lang)) } : f.Topics.TryGetValue(t, out var fs) ? fs.Select(s => (Topic: t, s.Source, s.Url)) : []).ToList();
         // viena plūsma var būt vairākās tēmās – ielādē vienreiz
         var got = (await Task.WhenAll(urls.GroupBy(x => x.Url).Select(async g =>
         {
@@ -98,10 +107,10 @@ static class StartFeeds
             return new Queue<Item>(o);
         }).ToList();
         var res = new List<Item>(); var seen = new HashSet<string>();
-        while (res.Count < 8 && queues.Any(q => q.Count > 0))
+        while (res.Count < max && queues.Any(q => q.Count > 0))
             foreach (var q in queues)
                 while (q.TryDequeue(out var it))
-                    if (seen.Add(it.Url.Split('?')[0]) & seen.Add(it.Title.ToLowerInvariant())) { if (res.Count < 8) res.Add(it); break; }
+                    if (seen.Add(it.Url.Split('?')[0]) & seen.Add(it.Title.ToLowerInvariant())) { if (res.Count < max) res.Add(it); break; }
         if (images)
             res = (await Task.WhenAll(res.Select(async x =>
             {
@@ -148,8 +157,10 @@ static class StartFeeds
             var ds = V("pubDate"); if (ds.Length == 0) ds = V("published"); if (ds.Length == 0) ds = V("updated"); if (ds.Length == 0) ds = V("date");
             var date = ParseDate(ds);
             if (date > now) date = now;
-            if (date < now.AddDays(-45)) continue;
-            res.Add(new Item(title.Length > 220 ? title[..217] + "…" : title, u.ToString(), source, Image(x, u), date));
+            if (date < now.AddDays(source.Length == 0 ? -400 : -45)) continue; // meklētajiem vārdiem der arī vecāki raksti
+            // Bing saite ved caur skaitītāju – ņem īsto raksta adresi
+            if (u.AbsolutePath.StartsWith("/news/apiclick") && Regex.Match(u.Query, @"[?&]url=([^&]+)") is { Success: true } q && Uri.TryCreate(Uri.UnescapeDataString(q.Groups[1].Value), UriKind.Absolute, out var real) && (real.Scheme is "http" or "https")) u = real;
+            res.Add(new Item(title.Length > 220 ? title[..217] + "…" : title, u.ToString(), source.Length > 0 ? source : Clean(V("Source")), Image(x, u), date));
         }
         return res.OrderByDescending(i => i.Date ?? DateTimeOffset.MinValue).ToList();
     }
@@ -167,6 +178,7 @@ static class StartFeeds
         var c = x.Descendants().Where(e => e.Name.LocalName is "content" or "thumbnail" && e.Name.NamespaceName.Contains("media") || e.Name.LocalName == "enclosure")
             .Select(e => (Url: (string?)e.Attribute("url") ?? "", Type: (string?)e.Attribute("type") ?? "", Medium: (string?)e.Attribute("medium") ?? "", W: int.TryParse((string?)e.Attribute("width"), out var w) ? w : 0))
             .Where(e => e.Url.Length > 0 && !e.Type.StartsWith("video") && !e.Type.StartsWith("audio") && e.Medium is "" or "image").ToList();
+        if (x.Elements().FirstOrDefault(e => e.Name.LocalName == "Image")?.Value.Trim() is { Length: > 0 } b) return Url(b.Contains("bing.com/th?") ? b.Replace("http://", "https://") + "&w=480&h=270&c=14" : b, page);
         // mazākais, kas kartītei vēl ir ass; ja tādu nav – lielākais
         var pick = c.Where(e => e.W is 0 or >= 400).OrderBy(e => e.W).Select(e => e.Url).FirstOrDefault() ?? c.OrderByDescending(e => e.W).Select(e => e.Url).FirstOrDefault() ?? "";
         if (pick.Length == 0)
@@ -203,13 +215,13 @@ static class StartFeeds
         wxBusy = true;
         try
         {
-            using var d = JsonDocument.Parse(await GetAsync($"https://api.open-meteo.com/v1/forecast?latitude={F(lat)}&longitude={F(lon)}&current=temperature_2m,weather_code&daily=sunrise,sunset&forecast_days=1&timezone=auto", 200_000));
+            using var d = JsonDocument.Parse(await GetAsync($"https://api.open-meteo.com/v1/forecast?latitude={F(lat)}&longitude={F(lon)}&current=temperature_2m,weather_code,wind_speed_10m&wind_speed_unit=ms&daily=sunrise,sunset&forecast_days=1&timezone=auto", 200_000));
             var c = d.RootElement.GetProperty("current"); var day = d.RootElement.GetProperty("daily");
             double? H(string k) => DateTime.TryParse(day.GetProperty(k)[0].GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var t) && t.Year > 2000 ? t.TimeOfDay.TotalHours : null;
             var (rise, set) = (H("sunrise"), H("sunset"));
             // aiz polārā loka saule var nelēkt vai nerietēt – tad debesis seko pulkstenim
             if (rise >= set) (rise, set) = (null, null);
-            wx = new JsonObject { ["t"] = c.GetProperty("temperature_2m").GetDouble(), ["c"] = c.GetProperty("weather_code").GetInt32(), ["rise"] = rise, ["set"] = set, ["at"] = Now };
+            wx = new JsonObject { ["t"] = c.GetProperty("temperature_2m").GetDouble(), ["c"] = c.GetProperty("weather_code").GetInt32(), ["w"] = c.TryGetProperty("wind_speed_10m", out var ws) && ws.ValueKind == JsonValueKind.Number ? ws.GetDouble() : null, ["rise"] = rise, ["set"] = set, ["at"] = Now };
             wxPlace = place;
             StartPage.Push(new JsonObject { ["wx"] = wx.DeepClone() });
         }

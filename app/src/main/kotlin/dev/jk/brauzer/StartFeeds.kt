@@ -48,7 +48,8 @@ object StartFeeds {
             val c = URL(u).openConnection() as HttpURLConnection
             try {
                 c.instanceFollowRedirects = false; c.connectTimeout = 8000; c.readTimeout = 12000
-                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10; K) Brauzer")
+                // telefona identitātei Bing RSS vietā atdod HTML lapu
+                c.setRequestProperty("User-Agent", if (u.startsWith("https://www.bing.com/news/search?")) "Brauzer" else "Mozilla/5.0 (Linux; Android 10; K) Brauzer")
                 val code = c.responseCode
                 if (code in 300..399) { u = URL(URL(u), c.getHeaderField("Location") ?: error("bez adreses")).toString(); return@repeat }
                 if (code != 200) error("HTTP $code")
@@ -84,7 +85,7 @@ object StartFeeds {
         busy = id
         main.execute {
             try {
-                val l = feeds(c)[lang]?.let { collect(it, topics, images) } ?: emptyList()
+                val l = feeds(c)[lang]?.let { collect(it, lang, topics, images) } ?: emptyList()
                 if (busy != id) return@execute // tikmēr izvēlētas citas tēmas
                 val old = lastNews(c); val at = System.currentTimeMillis() - if (l.isEmpty()) 1_500_000 else 0
                 // nav interneta – paliek iepriekšējie raksti
@@ -98,16 +99,24 @@ object StartFeeds {
         }
     }
 
-    private fun collect(f: Lang, topics: List<String>, images: Boolean): List<Item> {
+    private val markets = mapOf("lv" to "lv-LV", "en" to "en-US", "ru" to "ru-RU", "uk" to "uk-UA", "de" to "de-DE", "et" to "et-EE", "lt" to "lt-LT", "nb" to "nb-NO", "pl" to "pl-PL", "sv" to "sv-SE")
+    /** Papildu tēmas un lietotāja vārdi (q:vārds) – Bing ziņu RSS */
+    private fun search(word: String, lang: String): String {
+        val m = markets[lang] ?: "en-US"
+        return "https://www.bing.com/news/search?format=rss&q=${Uri.encode(word.take(40))}&setlang=${m.take(2)}&cc=${m.takeLast(2)}&mkt=$m"
+    }
+
+    private fun collect(f: Lang, lang: String, topics: List<String>, images: Boolean): List<Item> {
+        val max = topics.size.coerceIn(8, 16)
         // viena plūsma var būt vairākās tēmās – ielādē vienreiz
-        val urls = topics.flatMap { t -> f.topics[t].orEmpty().map { Triple(t, it.first, it.second) } }.distinctBy { it.third }
+        val urls = topics.take(40).flatMap { t -> if (t.startsWith("q:")) listOf(Triple(t, "", search(t.drop(2), lang))) else f.topics[t].orEmpty().map { Triple(t, it.first, it.second) } }.distinctBy { it.third }
         val got = net.invokeAll(urls.map { (t, src, u) -> Callable { t to runCatching { parse(get(u, 4_000_000), src, u) }.getOrDefault(emptyList()) } }).map { it.get() }
         // no katras tēmas pēc kārtas svaigākais raksts, bez atkārtojumiem; avoti tēmā mijas
         val queues = got.groupBy({ it.first }, { it.second }).values.map { ls -> ArrayDeque((0 until 8).flatMap { i -> ls.mapNotNull { it.getOrNull(i) } }) }
         val res = ArrayList<Item>(); val seen = HashSet<String>()
-        while (res.size < 8 && queues.any { it.isNotEmpty() }) for (q in queues) while (true) {
+        while (res.size < max && queues.any { it.isNotEmpty() }) for (q in queues) while (true) {
             val it = q.removeFirstOrNull() ?: break
-            if (seen.add(it.url.substringBefore('?')) and seen.add(it.title.lowercase())) { if (res.size < 8) res += it; break }
+            if (seen.add(it.url.substringBefore('?')) and seen.add(it.title.lowercase())) { if (res.size < max) res += it; break }
         }
         val full = if (!images) res else net.invokeAll(res.map { x -> Callable {
             if (x.image.isNotEmpty()) x else runCatching { x.copy(image = ogImage(String(get(x.url, 120_000, cut = true)), x.url)) }.getOrDefault(x)
@@ -122,12 +131,12 @@ object StartFeeds {
 
     private fun parse(data: ByteArray, source: String, feed: String): List<Item> {
         val x = Xml.newPullParser().apply { setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true); setInput(ByteArrayInputStream(data), null) }
-        val now = System.currentTimeMillis(); val out = ArrayList<Item>()
+        val now = System.currentTimeMillis(); val out = ArrayList<Item>(); val days = if (source.isEmpty()) 400L else 45L // meklētajiem vārdiem der arī vecāki raksti
         while (out.size < 60) {
             val e = runCatching { x.next() }.getOrDefault(XmlPullParser.END_DOCUMENT) // bojāts gals – paliek jau nolasītie
             if (e == XmlPullParser.END_DOCUMENT) break
             if (e != XmlPullParser.START_TAG || (x.name != "item" && x.name != "entry")) continue
-            val depth = x.depth; var title = ""; var link = ""; val dates = HashMap<String, String>(); var htmlImg = ""; val media = ArrayList<Media>()
+            val depth = x.depth; var title = ""; var link = ""; var src = source; val dates = HashMap<String, String>(); var htmlImg = ""; val media = ArrayList<Media>()
             val ok = runCatching {
                 while (true) {
                     val ev = x.next()
@@ -138,6 +147,8 @@ object StartFeeds {
                     if (n == "enclosure" || mediaNs && (n == "content" || n == "thumbnail")) media += Media(at("url"), at("type"), at("medium"), at("width").toIntOrNull() ?: 0)
                     else if (direct && n == "link" && !mediaNs) { val rel = at("rel"); val href = at("href"); if ((rel.isEmpty() || rel == "alternate") && link.isEmpty()) link = href.ifEmpty { text(x) } }
                     else if (direct && n == "title" && !mediaNs) title = clean(text(x))
+                    else if (direct && n == "Source") { if (src.isEmpty()) src = clean(text(x)) }
+                    else if (direct && n == "Image") htmlImg = text(x).trim().let { if ("bing.com/th?" in it) it.replace("http://", "https://") + "&w=480&h=270&c=14" else it }
                     else if (direct && n in setOf("pubDate", "published", "updated", "date")) dates[n] = text(x)
                     else if (direct && htmlImg.isEmpty() && n in setOf("description", "encoded", "content", "summary", "image")) {
                         val v = text(x)
@@ -148,13 +159,13 @@ object StartFeeds {
                 }
             }.isSuccess
             if (!ok) break
-            val u = abs(link, feed); if (title.isEmpty() || u.isEmpty()) continue
+            val u = direct(abs(link, feed)); if (title.isEmpty() || u.isEmpty()) continue
             val d = date(dates["pubDate"] ?: dates["published"] ?: dates["updated"] ?: dates["date"] ?: "").coerceAtMost(now)
-            if (d in 1 until now - 45 * 86_400_000L) continue
+            if (d in 1 until now - days * 86_400_000L) continue
             // mazākais attēls, kas kartītei vēl ir ass; ja tādu nav – lielākais
             val m = media.filter { it.url.isNotEmpty() && !it.type.startsWith("video") && !it.type.startsWith("audio") && it.medium in setOf("", "image") }
             val img = m.filter { it.w == 0 || it.w >= 400 }.minByOrNull { it.w }?.url ?: m.maxByOrNull { it.w }?.url ?: htmlImg
-            out += Item(if (title.length > 220) title.take(217) + "…" else title, u, source, image(img.replace("/ace/standard/240/", "/ace/standard/480/"), u), d)
+            out += Item(if (title.length > 220) title.take(217) + "…" else title, u, src, image(img.replace("/ace/standard/240/", "/ace/standard/480/"), u), d)
         }
         return out.sortedByDescending { it.date }
     }
@@ -167,6 +178,8 @@ object StartFeeds {
     }
 
     private fun abs(s: String, base: String): String = if (s.isBlank()) "" else runCatching { URL(URL(base), s.trim().replace("&amp;", "&")).toString() }.getOrDefault("").takeIf { it.startsWith("http") } ?: ""
+    /** Bing saite ved caur skaitītāju – ņem īsto raksta adresi */
+    private fun direct(u: String) = if ("bing.com/news/apiclick" in u) runCatching { Uri.parse(u).getQueryParameter("url") }.getOrNull()?.takeIf { it.startsWith("http") } ?: u else u
     private fun image(s: String, page: String) = abs(s, page).takeIf { !it.substringBefore('?').endsWith(".svg") } ?: ""
 
     private val zones = mapOf("EST" to "-0500", "EDT" to "-0400", "PST" to "-0800", "PDT" to "-0700", "CET" to "+0100", "CEST" to "+0200", "EET" to "+0200", "EEST" to "+0300", "MSK" to "+0300", "GMT" to "+0000", "UTC" to "+0000", "UT" to "+0000", "Z" to "+0000")
@@ -202,13 +215,13 @@ object StartFeeds {
         wxBusy = true
         main.execute {
             runCatching {
-                val d = JSONObject(String(get("https://api.open-meteo.com/v1/forecast?latitude=${r2(lat)}&longitude=${r2(lon)}&current=temperature_2m,weather_code&daily=sunrise,sunset&forecast_days=1&timezone=auto", 200_000)))
+                val d = JSONObject(String(get("https://api.open-meteo.com/v1/forecast?latitude=${r2(lat)}&longitude=${r2(lon)}&current=temperature_2m,weather_code,wind_speed_10m&wind_speed_unit=ms&daily=sunrise,sunset&forecast_days=1&timezone=auto", 200_000)))
                 val cur = d.getJSONObject("current"); val day = d.getJSONObject("daily")
                 fun h(k: String): Double? = runCatching { java.time.LocalDateTime.parse(day.getJSONArray(k).getString(0)) }.getOrNull()?.takeIf { it.year > 2000 }?.let { it.hour + it.minute / 60.0 }
                 var rise = h("sunrise"); var set = h("sunset")
                 // aiz polārā loka saule var nelēkt vai nerietēt – tad debesis seko pulkstenim
                 if (rise == null || set == null || rise >= set) { rise = null; set = null }
-                val w = JSONObject().put("t", cur.getDouble("temperature_2m")).put("c", cur.getInt("weather_code")).put("rise", rise ?: JSONObject.NULL).put("set", set ?: JSONObject.NULL).put("at", System.currentTimeMillis())
+                val w = JSONObject().put("t", cur.getDouble("temperature_2m")).put("c", cur.getInt("weather_code")).put("w", cur.optDouble("wind_speed_10m", 0.0)).put("rise", rise ?: JSONObject.NULL).put("set", set ?: JSONObject.NULL).put("at", System.currentTimeMillis())
                 wxPlace = place; lastWeather = w
                 StartPage.push(JSONObject().put("wx", w))
             }
