@@ -1005,5 +1005,7 @@
   "Failu labošana datorā": "Redigera filer på datorn",
   "Kustību sensori": "Rörelsesensorer",
   "Datora fonti": "Datorns teckensnitt",
-  "Logu izvietošana ekrānos": "Placera fönster på skärmar"
+  "Logu izvietošana ekrānos": "Placera fönster på skärmar",
+  "Vidējais klikšķis atver fonā": "Mittenklick öppnar i bakgrunden",
+  "Saite, uz kuras uzklikšķina ar ripulīti vai turot Ctrl, atveras fonā, un tu paliec tajā pašā lapā. Ar Shift – uzreiz pārslēdzas.": "En länk du klickar på med hjulet eller med Ctrl öppnas i bakgrunden och du stannar på sidan. Med Shift växlar den direkt."
 }

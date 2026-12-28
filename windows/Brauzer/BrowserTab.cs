@@ -49,6 +49,10 @@ public class BrowserTab : INotifyPropertyChanged
     public (string Site, string User, DateTime At) PwUser = ("", "", default);
     /// <summary>Paroles, par kurām atbildēts «Nē» – šajā cilnē vairs nejautā</summary>
     public readonly HashSet<string> PwNo = new();
+    /// <summary>Līdz šim brīdim jaunu cilni no šīs lapas ver fonā (vidējais klikšķis uz saites)</summary>
+    public DateTime BgClickUntil;
+    /// <summary>Cilne, no kuras šī atvērta fonā</summary>
+    public BrowserTab? OpenedFrom;
     /// <summary>Šī cilne atvērta video lejupielādes servisā: "servisa id|vietne" – adreses joslā rāda 👍/👎</summary>
     public string? SvcRate { get; set; }
     /// <summary>Neraksta vēsturē, parolēs u.c. (inkognito vai slepenā režīma cilne)</summary>

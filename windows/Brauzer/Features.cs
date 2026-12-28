@@ -61,6 +61,8 @@ public partial class MainWindow
         await Add(MediaScript, "media");
         if ((castBtnScript ??= ReadScript("castbtn.js")) is { } cb) await Add("window.__bzCastLabel=" + JsonSerializer.Serialize(L.T("Straumēt uz TV")) + ";" + cb, "media");
         await cw.AddScriptToExecuteOnDocumentCreatedAsync(ExtStore.Script);
+        // vidējais klikšķis / Ctrl + klikšķis (bez Shift) uz saites → cilne fonā
+        await cw.AddScriptToExecuteOnDocumentCreatedAsync("(function(){function f(e){if(e.isTrusted&&!e.shiftKey&&(e.button===1||e.button===0&&e.ctrlKey))try{window.chrome.webview.postMessage('{\"t\":\"bgclick\"}')}catch(x){}}addEventListener('mouseup',f,true);addEventListener('auxclick',f,true)})();");
         await cw.AddScriptToExecuteOnDocumentCreatedAsync(ChromeStore.Script(L.T("Pievienot Brauzer")));
         // veikala «Krāsu pipete»: paplašinājuma skripts (izolētā pasaulē) prasa Brauzer pipeti caur window.postMessage
         await cw.AddScriptToExecuteOnDocumentCreatedAsync("if(window.top===window)addEventListener('message',function(e){if(e.source===window&&e.data&&e.data.bzEyeDrop===1)try{window.chrome.webview.postMessage(JSON.stringify({t:'eyedrop'}))}catch(x){}});");
@@ -123,6 +125,7 @@ public partial class MainWindow
             if (kind is "pick" or "pickx") { OnPickMessage(t, r, kind); return; }
             if (kind == "unhide") { OnUnhideMessage(t, r); return; }
             if (kind == "dev") { DevOnMessage(t, r); return; }
+            if (kind == "bgclick") { t.BgClickUntil = DateTime.UtcNow.AddSeconds(1); return; }
             if (kind == "eyedrop") { OnEyeDropMessage(t); return; }
             if (kind == "cws" && e.Source.StartsWith("https://" + ChromeStore.Host + "/") && r.TryGetProperty("id", out var cid) && cid.GetString() is { } cids && t.Web.CoreWebView2 is { } ccw)
             { Dispatcher.BeginInvoke(() => _ = ChromeStore.InstallAsync(this, ccw, cids)); return; }

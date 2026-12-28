@@ -1005,5 +1005,7 @@
   "Failu labošana datorā": "Dateien auf dem Computer bearbeiten",
   "Kustību sensori": "Bewegungssensoren",
   "Datora fonti": "Schriftarten des Computers",
-  "Logu izvietošana ekrānos": "Fenster auf Bildschirmen anordnen"
+  "Logu izvietošana ekrānos": "Fenster auf Bildschirmen anordnen",
+  "Vidējais klikšķis atver fonā": "Mittelklick öffnet im Hintergrund",
+  "Saite, uz kuras uzklikšķina ar ripulīti vai turot Ctrl, atveras fonā, un tu paliec tajā pašā lapā. Ar Shift – uzreiz pārslēdzas.": "Ein mit dem Mausrad oder mit Strg angeklickter Link öffnet im Hintergrund, und du bleibst auf der Seite. Mit Umschalt wird sofort gewechselt."
 }

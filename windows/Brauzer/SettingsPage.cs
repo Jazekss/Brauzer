@@ -203,6 +203,8 @@ public partial class SettingsPage : Grid, IDisposable
             UI.Combo(new[] { L.T("Krāsainas ikonas"), L.T("Pelēkas ikonas") }, S.BookmarksMono ? 1 : 0, i => { S.BookmarksMono = i == 1; MainWindow.SettingsChanged(); }, 200));
         Add(a, L.T("Grāmatzīmes atvērt jaunā cilnē"), L.T("Klikšķis uz grāmatzīmes atver to jaunā cilnē, nevis pašreizējā. Ripulīša klikšķis vienmēr atver jaunā cilnē fonā."),
             UI.Switch(S.BookmarksNewTab, v => { S.BookmarksNewTab = v; S.Save(); }));
+        Add(a, L.T("Vidējais klikšķis atver fonā"), L.T("Saite, uz kuras uzklikšķina ar ripulīti vai turot Ctrl, atveras fonā, un tu paliec tajā pašā lapā. Ar Shift – uzreiz pārslēdzas."),
+            UI.Switch(S.MiddleBackground, v => { S.MiddleBackground = v; S.Save(); }));
         Add(a, L.T("Grāmatzīmju joslā tikai ikonas"), L.T("Kompakti: nosaukums redzams, uzbraucot ar peli. Mapēm nosaukums paliek."), UI.Switch(S.BookmarksIconsOnly, v => { S.BookmarksIconsOnly = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Pelēkas grāmatzīmju ikonas"), L.T("Mierīgāks izskats – lapu ikonas bez krāsām"), UI.Switch(S.BookmarksMono, v => { S.BookmarksMono = v; MainWindow.SettingsChanged(); }));
         Add(a, L.T("Rādīt CPU un RAM"), L.T("Blakus paplašinājumu pogai rāda, cik procentu procesora un atmiņas izmanto Brauzer; smagās cilnes iekrāsojas sārtas"), UI.Switch(S.ShowPerf, v => { S.ShowPerf = v; MainWindow.SettingsChanged(); }));

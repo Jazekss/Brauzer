@@ -1005,5 +1005,7 @@
   "Failu labošana datorā": "Redigere filer på datamaskinen",
   "Kustību sensori": "Bevegelsessensorer",
   "Datora fonti": "Skrifter på datamaskinen",
-  "Logu izvietošana ekrānos": "Plassere vinduer på skjermer"
+  "Logu izvietošana ekrānos": "Plassere vinduer på skjermer",
+  "Vidējais klikšķis atver fonā": "Midtklikk åpner i bakgrunnen",
+  "Saite, uz kuras uzklikšķina ar ripulīti vai turot Ctrl, atveras fonā, un tu paliec tajā pašā lapā. Ar Shift – uzreiz pārslēdzas.": "En lenke du klikker med hjulet eller med Ctrl, åpnes i bakgrunnen, og du blir på siden. Med Shift byttes det med en gang."
 }

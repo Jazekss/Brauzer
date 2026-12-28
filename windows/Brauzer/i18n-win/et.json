@@ -1005,5 +1005,7 @@
   "Failu labošana datorā": "Arvutis failide muutmine",
   "Kustību sensori": "Liikumisandurid",
   "Datora fonti": "Arvuti fondid",
-  "Logu izvietošana ekrānos": "Akende paigutamine ekraanidele"
+  "Logu izvietošana ekrānos": "Akende paigutamine ekraanidele",
+  "Vidējais klikšķis atver fonā": "Keskklõps avab taustal",
+  "Saite, uz kuras uzklikšķina ar ripulīti vai turot Ctrl, atveras fonā, un tu paliec tajā pašā lapā. Ar Shift – uzreiz pārslēdzas.": "Rattaga või Ctrl-klahviga klõpsatud link avaneb taustal ja sina jääd samale lehele. Shiftiga lülitub kohe."
 }

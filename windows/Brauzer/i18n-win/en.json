@@ -1005,5 +1005,7 @@
   "Failu labošana datorā": "Editing files on the computer",
   "Kustību sensori": "Motion sensors",
   "Datora fonti": "Computer fonts",
-  "Logu izvietošana ekrānos": "Placing windows on screens"
+  "Logu izvietošana ekrānos": "Placing windows on screens",
+  "Vidējais klikšķis atver fonā": "Middle-click opens in background",
+  "Saite, uz kuras uzklikšķina ar ripulīti vai turot Ctrl, atveras fonā, un tu paliec tajā pašā lapā. Ar Shift – uzreiz pārslēdzas.": "A link clicked with the wheel or while holding Ctrl opens in the background and you stay on the same page. With Shift it switches at once."
 }

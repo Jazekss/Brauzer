@@ -1005,5 +1005,7 @@
   "Failu labošana datorā": "Редагування файлів на комп'ютері",
   "Kustību sensori": "Датчики руху",
   "Datora fonti": "Шрифти комп'ютера",
-  "Logu izvietošana ekrānos": "Розміщення вікон на екранах"
+  "Logu izvietošana ekrānos": "Розміщення вікон на екранах",
+  "Vidējais klikšķis atver fonā": "Середній клік відкриває у фоні",
+  "Saite, uz kuras uzklikšķina ar ripulīti vai turot Ctrl, atveras fonā, un tu paliec tajā pašā lapā. Ar Shift – uzreiz pārslēdzas.": "Посилання, натиснуте коліщатком або з Ctrl, відкривається у фоні, а ти лишаєшся на тій самій сторінці. З Shift – одразу перемикається."
 }

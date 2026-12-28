@@ -1005,5 +1005,7 @@
   "Failu labošana datorā": "Failų redagavimas kompiuteryje",
   "Kustību sensori": "Judesio jutikliai",
   "Datora fonti": "Kompiuterio šriftai",
-  "Logu izvietošana ekrānos": "Langų išdėstymas ekranuose"
+  "Logu izvietošana ekrānos": "Langų išdėstymas ekranuose",
+  "Vidējais klikšķis atver fonā": "Vidurinis spustelėjimas atveria fone",
+  "Saite, uz kuras uzklikšķina ar ripulīti vai turot Ctrl, atveras fonā, un tu paliec tajā pašā lapā. Ar Shift – uzreiz pārslēdzas.": "Nuoroda, spustelėta ratuku arba laikant Ctrl, atsiveria fone, o tu lieki tame pačiame puslapyje. Su Shift – iškart perjungia."
 }

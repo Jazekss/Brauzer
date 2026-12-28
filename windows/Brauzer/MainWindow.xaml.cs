@@ -223,10 +223,28 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;
-            var i = Tabs.IndexOf(t) + 1;
-            // jaunā cilne paliek tās pašas grupas sastāvā
-            OpenTab(e.Uri, t.Incognito, activate: true, index: i, group: t.Group);
+            var uri = e.Uri;
+            // vidējais klikšķis vai Ctrl + klikšķis – fonā; ziņa no lapas var pienākt mirkli vēlāk par pašu pieprasījumu
+            var maybe = S.MiddleBackground && e.IsUserInitiated;
+            void Open()
+            {
+                if (!Tabs.Contains(t)) return;
+                var bg = maybe && DateTime.UtcNow < t.BgClickUntil;
+                t.BgClickUntil = default;
+                var i = Tabs.IndexOf(t) + 1;
+                // vairākas fonā atvērtas saites stājas klikšķu secībā
+                if (bg) while (i < Tabs.Count && Tabs[i].OpenedFrom == t) i++;
+                // jaunā cilne paliek tās pašas grupas sastāvā
+                var n = OpenTab(uri, t.Incognito, activate: !bg, index: i, group: t.Group);
+                if (bg) { n.OpenedFrom = t; _ = InitTabAsync(n); } // lapa ielādējas uzreiz, lai būtu gatava, kad to atver
+            }
+            if (!maybe || DateTime.UtcNow < t.BgClickUntil) { Open(); return; }
+            var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(40) };
+            wait.Tick += (_, _) => { wait.Stop(); Open(); };
+            wait.Start();
         };
+        // iegultās lapas (iframe) ziņas pienāk atsevišķi
+        cw.FrameCreated += (_, e) => e.Frame.WebMessageReceived += (_, m) => { try { if (m.TryGetWebMessageAsString() == "{\"t\":\"bgclick\"}") t.BgClickUntil = DateTime.UtcNow.AddSeconds(1); } catch { } };
         cw.ContainsFullScreenElementChanged += (_, _) => SetFullScreen(cw.ContainsFullScreenElement);
         cw.WindowCloseRequested += (_, _) => CloseTab(t);
         Downloads.Hook(this, cw);

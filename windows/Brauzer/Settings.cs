@@ -61,6 +61,8 @@ public class Settings
     public bool BookmarksMono { get; set; }
     /// <summary>Grāmatzīmes kreisais klikšķis atver jaunā cilnē (nevis aktīvajā)</summary>
     public bool BookmarksNewTab { get; set; }
+    /// <summary>Vidējais klikšķis (Ctrl + klikšķis) uz saites atver cilni fonā</summary>
+    public bool MiddleBackground { get; set; } = true;
     public List<string> MutedSites { get; set; } = new();
     /// <summary>Vietnes, kurās sīkdatņu un uznirstošos logus NEaizver automātiski (piem., lai apstiprinātu Google)</summary>
     public List<string> ConsentAllow { get; set; } = new();

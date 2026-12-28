@@ -1005,5 +1005,7 @@
   "Failu labošana datorā": "Edycja plików na komputerze",
   "Kustību sensori": "Czujniki ruchu",
   "Datora fonti": "Czcionki komputera",
-  "Logu izvietošana ekrānos": "Rozmieszczanie okien na ekranach"
+  "Logu izvietošana ekrānos": "Rozmieszczanie okien na ekranach",
+  "Vidējais klikšķis atver fonā": "Środkowy klik otwiera w tle",
+  "Saite, uz kuras uzklikšķina ar ripulīti vai turot Ctrl, atveras fonā, un tu paliec tajā pašā lapā. Ar Shift – uzreiz pārslēdzas.": "Link kliknięty kółkiem lub z Ctrl otwiera się w tle, a ty zostajesz na tej samej stronie. Z Shift przełącza od razu."
 }
