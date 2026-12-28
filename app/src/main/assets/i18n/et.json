@@ -669,5 +669,18 @@
   "Ārā līst": "Õues sajab vihma",
   "Ārā snieg": "Õues sajab lund",
   "Ātrs pieraksts": "Kiire märge",
-  "Ēdiens": "Toit"
+  "Ēdiens": "Toit",
+  "Lai taimeris atskanētu laikā arī ar izslēgtu ekrānu, atļauj Brauzer iestatīt modinātājus.": "Et taimer heliseks õigel ajal ka väljalülitatud ekraaniga, luba Brauzeril äratusi seada.",
+  "Paslēpt": "Peida",
+  "Nederīga adrese": "Vigane aadress",
+  "Taimeris: laiks ir beidzies": "Taimer: aeg on läbi",
+  "Jaunās cilnes lapa": "Uue vahelehe leht",
+  "Saites": "Lingid",
+  "Pārvietot pa kreisi": "Liiguta vasakule",
+  "Pārvietot pa labi": "Liiguta paremale",
+  "Importēt no {0}": "Impordi brauserist {0}",
+  "Turi, lai dzēstu": "Kustutamiseks hoia all",
+  "Adrese": "Aadress",
+  "{0} min": "{0} min",
+  "Gatavs": "Valmis"
 }

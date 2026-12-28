@@ -669,5 +669,18 @@
   "Ārā līst": "На улице дождь",
   "Ārā snieg": "На улице снег",
   "Ātrs pieraksts": "Быстрая запись",
-  "Ēdiens": "Еда"
+  "Ēdiens": "Еда",
+  "Lai taimeris atskanētu laikā arī ar izslēgtu ekrānu, atļauj Brauzer iestatīt modinātājus.": "Чтобы таймер сработал вовремя и при выключенном экране, разрешите Brauzer ставить будильники.",
+  "Paslēpt": "Скрыть",
+  "Nederīga adrese": "Неверный адрес",
+  "Taimeris: laiks ir beidzies": "Таймер: время вышло",
+  "Jaunās cilnes lapa": "Страница новой вкладки",
+  "Saites": "Ссылки",
+  "Pārvietot pa kreisi": "Переместить влево",
+  "Pārvietot pa labi": "Переместить вправо",
+  "Importēt no {0}": "Импорт из {0}",
+  "Turi, lai dzēstu": "Удерживайте, чтобы удалить",
+  "Adrese": "Адрес",
+  "{0} min": "{0} мин",
+  "Gatavs": "Готово"
 }

@@ -669,5 +669,18 @@
   "Ārā līst": "Надворі дощ",
   "Ārā snieg": "Надворі сніг",
   "Ātrs pieraksts": "Швидкий запис",
-  "Ēdiens": "Їжа"
+  "Ēdiens": "Їжа",
+  "Lai taimeris atskanētu laikā arī ar izslēgtu ekrānu, atļauj Brauzer iestatīt modinātājus.": "Щоб таймер спрацював вчасно й з вимкненим екраном, дозвольте Brauzer ставити будильники.",
+  "Paslēpt": "Сховати",
+  "Nederīga adrese": "Неправильна адреса",
+  "Taimeris: laiks ir beidzies": "Таймер: час вийшов",
+  "Jaunās cilnes lapa": "Сторінка нової вкладки",
+  "Saites": "Посилання",
+  "Pārvietot pa kreisi": "Перемістити ліворуч",
+  "Pārvietot pa labi": "Перемістити праворуч",
+  "Importēt no {0}": "Імпорт з {0}",
+  "Turi, lai dzēstu": "Утримуйте, щоб видалити",
+  "Adrese": "Адреса",
+  "{0} min": "{0} хв",
+  "Gatavs": "Готово"
 }

@@ -351,6 +351,12 @@ class Store(ctx: Context, private val mode: Mode) :
         return out
     }
 
+    class Visited(val url: String, val title: String, val visits: Int)
+    /** Visvairāk apmeklētās lapas (jaunajai cilnei) */
+    fun mostVisited(limit: Int): List<Visited> = readableDatabase.rawQuery(
+        "SELECT url, title, COUNT(*) n, MAX(ts) FROM history WHERE url LIKE 'http%' GROUP BY url ORDER BY n DESC, MAX(ts) DESC LIMIT $limit", null)
+        .use { c -> ArrayList<Visited>().also { while (c.moveToNext()) it += Visited(c.getString(0), c.getString(1) ?: "", c.getInt(2)) } }
+
     fun suggest(query: String, limit: Int = 6): List<HistoryItem> {
         val out = ArrayList<HistoryItem>()
         val q = "%${query.trim()}%"

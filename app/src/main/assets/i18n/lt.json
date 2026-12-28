@@ -669,5 +669,18 @@
   "Ārā līst": "Lauke lyja",
   "Ārā snieg": "Lauke sninga",
   "Ātrs pieraksts": "Greitas užrašas",
-  "Ēdiens": "Maistas"
+  "Ēdiens": "Maistas",
+  "Lai taimeris atskanētu laikā arī ar izslēgtu ekrānu, atļauj Brauzer iestatīt modinātājus.": "Kad laikmatis suskambėtų laiku ir išjungus ekraną, leiskite „Brauzer“ nustatyti žadintuvus.",
+  "Paslēpt": "Slėpti",
+  "Nederīga adrese": "Netinkamas adresas",
+  "Taimeris: laiks ir beidzies": "Laikmatis: laikas baigėsi",
+  "Jaunās cilnes lapa": "Naujos kortelės puslapis",
+  "Saites": "Nuorodos",
+  "Pārvietot pa kreisi": "Perkelti kairėn",
+  "Pārvietot pa labi": "Perkelti dešinėn",
+  "Importēt no {0}": "Importuoti iš {0}",
+  "Turi, lai dzēstu": "Laikykite, kad ištrintumėte",
+  "Adrese": "Adresas",
+  "{0} min": "{0} min",
+  "Gatavs": "Baigta"
 }

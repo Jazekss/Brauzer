@@ -43,6 +43,8 @@ class Tab(
     /** Bloķētājs šai vietnei izslēgts */
     @Volatile var siteOff: Boolean = false
     var overlays: Int = 0
+    /** Jaunās cilnes lapas atslēga: ziņas pieņem tikai no lapas, ko ierakstījis pats Brauzer ("" – cita lapa) */
+    var startKey = ""
     /** Bloķētie domēni šajā lapā (panelim) – pieprasījumi nāk no fona pavediena */
     val blockedHosts = java.util.concurrent.ConcurrentHashMap<String, Int>()
     /** Sīkdatņu logs šajā lapā: "" | "rejected" | "accepted" */

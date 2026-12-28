@@ -148,6 +148,7 @@ class BrowserActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        StartPage.activity = java.lang.ref.WeakReference(this)
         Updater.cleanup(this)
 
         val def = WebSettings.getDefaultUserAgent(this)
@@ -197,6 +198,7 @@ class BrowserActivity : Activity() {
 
     private fun handleIntent(i: Intent?): Boolean {
         i ?: return false
+        if (i.getBooleanExtra("bz_player", false)) { i.removeExtra("bz_player"); Music.show(this); return cur != null }
         i.getStringExtra("bz_watch")?.let { id ->
             // No paziņojuma: atver lapu tikai tad, ja sargs ir no pašreizējā režīma
             val m = Mode.entries.firstOrNull { it.key == i.getStringExtra("bz_mode") }
@@ -275,6 +277,7 @@ class BrowserActivity : Activity() {
 
     override fun onDestroy() {
         net.stop()
+        Music.stop()
         tabs.values.flatten().forEach { it.web?.destroy(); it.web = null }
         super.onDestroy()
     }
@@ -287,9 +290,16 @@ class BrowserActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() { handleBack() }
 
-    fun handleBack() {
+    fun handleBack(askPage: Boolean = true) {
         val t = cur
+        // jaunajā cilnē «atpakaļ» vispirms aizver tās izvēlni vai kārtošanu
+        val w = t?.web
+        if (askPage && w != null && t.startKey.isNotEmpty() && isInternal(w.url ?: "") && !Music.shown && customView == null && popup?.isShowing != true && panel == null && !address.hasFocus()) {
+            w.evaluateJavascript("!!(window.__bzBack&&__bzBack())") { if (it != "true") handleBack(false) }
+            return
+        }
         when {
+            Music.shown -> Music.hide()
             customView != null -> customCallback?.onCustomViewHidden()
             pickerTab != null -> stopPicker()
             popup?.isShowing == true -> popup?.dismiss()
@@ -625,7 +635,7 @@ class BrowserActivity : Activity() {
 
     /** Pārslēdz parasto <-> slepeno režīmu. Abu režīmu cilnes paliek atvērtas. */
     fun switchMode() {
-        popup?.dismiss()
+        popup?.dismiss(); Music.hide()
         lockPasswords(); permDialog?.dismiss()
         promptBox.visibility = View.GONE; promptBox.removeAllViews()
         saveTabs(mode)
@@ -650,7 +660,8 @@ class BrowserActivity : Activity() {
         insertTab(t, c, sameGroup)
         showTab(t)
         scheduleSave(mode)
-        if (focus) focusAddress()
+        // jaunās cilnes lapa redzama uzreiz; tastatūra atveras, pieskaroties adresei
+        if (focus && (url != null || t.incognito || mode == Mode.SECRET || !StartPage.on(this, t))) focusAddress()
         return t
     }
 
@@ -676,7 +687,7 @@ class BrowserActivity : Activity() {
             t.web = w
             val st = t.state
             if (st != null && w.restoreState(st) != null) { t.state = null }
-            else w.loadUrl(t.url.ifEmpty { NEWTAB }.let { if (it == NEWTAB) newtabUrl(t) else it })
+            else w.loadUrl(t.url.ifEmpty { NEWTAB }.let { if (it.startsWith(NEWTAB)) newtabUrl(t) else it })
         }
         if (w.parent !== webHolder) { (w.parent as? ViewGroup)?.removeView(w); webHolder.addView(w, FrameLayout.LayoutParams(-1, -1)) }
         w.onResume()
@@ -685,7 +696,7 @@ class BrowserActivity : Activity() {
         updateMediaButton()
     }
 
-    private fun newtabUrl(t: Tab) = NEWTAB + when { t.incognito -> "#incog"; t.base == Mode.SECRET -> "#secret"; else -> "" }
+    private fun newtabUrl(t: Tab) = NEWTAB + when { t.incognito -> "#incog"; t.base == Mode.SECRET -> "#secret"; StartPage.on(this, t) -> "#s"; else -> "" }
 
     /** Atstāj dzīvus tikai MAX_LIVE WebView; pārējos iemidzina (saglabā vēsturi, atbrīvo RAM). */
     private fun trimLive() {
@@ -849,6 +860,8 @@ class BrowserActivity : Activity() {
             WebViewCompat.addWebMessageListener(w, "BzCast", setOf("*")) { _, msg, _, isMain, _ ->
                 if (isMain) onCastMessage(t, msg.data ?: "")
             }
+            // jaunās cilnes lapa (pieņem tikai ar tās atslēgu)
+            WebViewCompat.addWebMessageListener(w, "BzNew", setOf("*")) { _, msg, _, isMain, _ -> if (isMain) StartPage.onMessage(this, t, msg.data ?: "") }
             if (docStart) {
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.CORE, setOf("*"))
                 WebViewCompat.addDocumentStartJavaScript(w, Scripts.PASSWORDS, setOf("*"))
@@ -954,6 +967,7 @@ class BrowserActivity : Activity() {
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             if (t === cur) Usage.tick(this@BrowserActivity)
             flushSite(t)
+            t.startKey = ""
             t.url = url; t.blocked = 0; t.pwAskedFor = null; t.overlays = 0
             t.blockedHosts.clear(); t.consent = ""; t.statBlocked = 0; t.statPopups = 0; t.statConsent = ""
             t.media.clear(); t.mediaChildren.clear(); t.mediaDirs.clear()
@@ -971,6 +985,7 @@ class BrowserActivity : Activity() {
 
         override fun onPageFinished(view: WebView, url: String) {
             t.url = url
+            if (url.startsWith(NEWTAB)) StartPage.inject(this@BrowserActivity, t, view)
             flushSite(t)
             view.setBackgroundColor(Palette.of(t.base, t.incognito, t.incognito || isDark()).bg)
             view.title?.let { if (it.isNotBlank() && !isInternal(url)) t.title = it }
@@ -1005,7 +1020,7 @@ class BrowserActivity : Activity() {
                 t.blocked++; Stats.blocked.incrementAndGet()
                 req.url.host?.removePrefix("www.")?.let { d -> t.blockedHosts.merge(d, 1, Int::plus) }
                 if (t === cur && (t.blocked == 1 || t.blocked % 5 == 0)) runOnUiThread { if (t === cur) updateSiteBadge(t) }
-            } else sniffMedia(t, req)
+            } else if (t.startKey.isEmpty()) sniffMedia(t, req)
             return r
         }
 

@@ -101,6 +101,9 @@ fun BrowserActivity.openMenu() {
         (getChildAt(0) as ImageView).layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply { rightMargin = dp(16); leftMargin = dp(3) }
         setOnClickListener { popup?.dismiss(); openTabs() }
     })
+    if (mode != Mode.SECRET && Music.active) box.addView(menuItem(R.drawable.ic_headphones, tr("Mūzika"), badge = if (Music.on) "●" else null).apply {
+        setOnClickListener { popup?.dismiss(); Music.show(this@openMenu) }
+    })
     if (mode != Mode.SECRET && Sync.on(this) && Sync.received(this).isNotEmpty())
         box.addView(menuItem(R.drawable.ic_download, tr("Atsūtītās saites"), badge = Sync.unseen(this).takeIf { it > 0 }?.let { "● $it" }).apply {
             if (childCount > 2) (getChildAt(childCount - 1) as android.widget.TextView).setTextColor(p.accent)
@@ -215,6 +218,11 @@ fun BrowserActivity.openSettings() {
     box.addView(section(tr("Meklētājs")))
     box.addView(segmented(listOf("Google", "DuckDuckGo", "Bing"), prefs.engine) { prefs.engine = it })
 
+    if (mode != Mode.SECRET) {
+        box.addView(section(tr("Jauna cilne")))
+        box.addView(switchRow(tr("Jaunās cilnes lapa"), prefs.startOn) { prefs.startOn = it; cur?.let { t -> if (isInternal(t.url)) t.web?.reload() } })
+    }
+
     box.addView(section(tr("Bloķētājs")))
     box.addView(switchRow(tr("Reklāmu un izsekotāju bloķētājs"), prefs.adBlock) { prefs.adBlock = it; cur?.web?.reload() })
     box.addView(switchRow(tr("Aizvērt uznirstošos logus automātiski"), prefs.killOverlays) { prefs.killOverlays = it })
@@ -279,7 +287,7 @@ fun BrowserActivity.openSettings() {
 
     box.addView(section(tr("Dati")))
     box.addView(buttonRow(tr("Notīrīt vēsturi")) {
-        confirm(tr("Notīrīt visu pārlūkošanas vēsturi?")) { store(mode).clearHistory(); toast(tr("Vēsture notīrīta")) }
+        confirm(tr("Notīrīt visu pārlūkošanas vēsturi?")) { store(mode).clearHistory(); StartPage.refreshLinks(applicationContext, store(Mode.NORMAL)); toast(tr("Vēsture notīrīta")) }
     })
     box.addView(buttonRow(tr("Notīrīt sīkdatnes un kešu")) {
         confirm(tr("Izdzēst sīkdatnes, vietņu datus un kešu? Tiksi izrakstīts no vietnēm.")) {

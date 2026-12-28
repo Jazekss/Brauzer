@@ -669,5 +669,18 @@
   "Ārā līst": "It’s raining outside",
   "Ārā snieg": "It’s snowing outside",
   "Ātrs pieraksts": "Quick note",
-  "Ēdiens": "Food"
+  "Ēdiens": "Food",
+  "Lai taimeris atskanētu laikā arī ar izslēgtu ekrānu, atļauj Brauzer iestatīt modinātājus.": "To ring on time even with the screen off, allow Brauzer to set alarms.",
+  "Paslēpt": "Hide",
+  "Nederīga adrese": "Invalid address",
+  "Taimeris: laiks ir beidzies": "Timer: time is up",
+  "Jaunās cilnes lapa": "New tab page",
+  "Saites": "Links",
+  "Pārvietot pa kreisi": "Move left",
+  "Pārvietot pa labi": "Move right",
+  "Importēt no {0}": "Import from {0}",
+  "Turi, lai dzēstu": "Hold to delete",
+  "Adrese": "Address",
+  "{0} min": "{0} min",
+  "Gatavs": "Done"
 }

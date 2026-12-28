@@ -27,6 +27,15 @@ class Prefs(ctx: Context) {
     /** "" = pēc sistēmas valodas */
     var lang: String get() = sp.getString("lang", "") ?: ""; set(v) = sp.edit().putString("lang", v).commit().let { }
 
+    // ---- Jaunā cilne ----
+    var startOn: Boolean get() = b("start_on", true); set(v) = setB("start_on", v)
+    var startLinksOn: Boolean get() = b("start_links_on", true); set(v) = setB("start_links_on", v)
+    /** Piespraustās saites: JSON [{u,n}] */
+    var startLinks: String get() = sp.getString("start_links", "[]") ?: "[]"; set(v) = sp.edit().putString("start_links", v).apply()
+    /** Vietnes, ko lietotājs noņēmis no biežāk lietotajām */
+    var startHidden: Set<String> get() = sp.getStringSet("start_hidden", null)?.toSet() ?: emptySet(); set(v) = sp.edit().putStringSet("start_hidden", v).apply()
+    var timerAsked: Boolean get() = b("timer_asked", false); set(v) = setB("timer_asked", v)
+
     // ---- Lasīšana ----
     var readerZoom: Int get() = sp.getInt("reader_zoom", 100); set(v) = sp.edit().putInt("reader_zoom", v).apply()
     var ttsRate: Float get() = sp.getFloat("tts_rate", 1f); set(v) = sp.edit().putFloat("tts_rate", v).apply()

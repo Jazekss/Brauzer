@@ -669,5 +669,18 @@
   "Ārā līst": "Draußen regnet es",
   "Ārā snieg": "Draußen schneit es",
   "Ātrs pieraksts": "Schnelle Notiz",
-  "Ēdiens": "Essen"
+  "Ēdiens": "Essen",
+  "Lai taimeris atskanētu laikā arī ar izslēgtu ekrānu, atļauj Brauzer iestatīt modinātājus.": "Damit der Timer auch bei ausgeschaltetem Bildschirm pünktlich klingelt, erlaube Brauzer, Wecker zu stellen.",
+  "Paslēpt": "Ausblenden",
+  "Nederīga adrese": "Ungültige Adresse",
+  "Taimeris: laiks ir beidzies": "Timer: Die Zeit ist um",
+  "Jaunās cilnes lapa": "Seite für neuen Tab",
+  "Saites": "Links",
+  "Pārvietot pa kreisi": "Nach links",
+  "Pārvietot pa labi": "Nach rechts",
+  "Importēt no {0}": "Aus {0} importieren",
+  "Turi, lai dzēstu": "Zum Löschen gedrückt halten",
+  "Adrese": "Adresse",
+  "{0} min": "{0} Min",
+  "Gatavs": "Fertig"
 }

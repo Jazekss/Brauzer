@@ -377,6 +377,8 @@ const gr=e.target.closest('.grip');if(gr){const b=gr.closest('section.b');b.clas
 const un=()=>{clearTimeout(ht);$('.ln.hold')?.classList.remove('hold')};['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,un));document.addEventListener('scroll',un,true);
 document.addEventListener('contextmenu',e=>{const l=e.target.closest('.ln[data-l]');if(l&&!edit){e.preventDefault();un();return lmenu(+l.dataset.l,e.clientX,e.clientY)}if(!e.target.closest('input,textarea,a[data-o]'))e.preventDefault()});
 // ---- no Brauzer
+// Android «atpakaļ»: aizver izvēlni vai pabeidz kārtošanu; false – nav ko aizvērt
+window.__bzBack=()=>{if($('#ov').innerHTML){close();return true}if(edit||pick||wed||ced){edit=pick=ced=false;wed=null;draw();return true}return false};
 window.__bz=m=>{if(m.links){L=m.links;if(m.linksOn!=null)S.on.links=+m.linksOn}if(m.theme)theme(m.theme);if('news'in m)news=m.news;if('wx'in m)wx=m.wx;if('mu'in m)mu=m.mu;if(m.s&&!wed&&!ced&&!pick){const o=S.on.links;S={...DEF(),...m.s};S.on.links=o}
 if(m.mname){const x=S.lists.find(a=>a.id==m.mname.id);if(x&&m.mname.n){x.n=m.mname.n;save()}}
 if(m.srcs&&$('#srcs'))$('#srcs').innerHTML=m.srcs.map(n=>`<button type="button" class="op" data-a="imp" data-n="${E(n)}">${I('link')}<span>${E(T('Importēt no {0}',n))}</span></button>`).join('');

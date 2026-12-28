@@ -669,5 +669,18 @@
   "Ārā līst": "Det regner ute",
   "Ārā snieg": "Det snør ute",
   "Ātrs pieraksts": "Raskt notat",
-  "Ēdiens": "Mat"
+  "Ēdiens": "Mat",
+  "Lai taimeris atskanētu laikā arī ar izslēgtu ekrānu, atļauj Brauzer iestatīt modinātājus.": "For at tidtakeren skal ringe i tide også med skjermen av, må Brauzer få lov til å stille alarmer.",
+  "Paslēpt": "Skjul",
+  "Nederīga adrese": "Ugyldig adresse",
+  "Taimeris: laiks ir beidzies": "Tidtaker: tiden er ute",
+  "Jaunās cilnes lapa": "Ny fane-side",
+  "Saites": "Lenker",
+  "Pārvietot pa kreisi": "Flytt til venstre",
+  "Pārvietot pa labi": "Flytt til høyre",
+  "Importēt no {0}": "Importer fra {0}",
+  "Turi, lai dzēstu": "Hold inne for å slette",
+  "Adrese": "Adresse",
+  "{0} min": "{0} min",
+  "Gatavs": "Ferdig"
 }

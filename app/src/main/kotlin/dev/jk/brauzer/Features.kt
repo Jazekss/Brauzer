@@ -73,6 +73,8 @@ fun BrowserActivity.onCoreMessage(t: Tab, d: String, origin: Uri, isMain: Boolea
 
 fun BrowserActivity.onWebLongPress(t: Tab, w: WebView): Boolean {
     val r = w.hitTestResult
+    // jaunajā cilnē saitēm ir sava izvēlne (pārsaukt, piespraust…)
+    if (t.startKey.isNotEmpty() && isInternal(w.url ?: "")) return r.type != WebView.HitTestResult.EDIT_TEXT_TYPE
     val fx = touchX / w.width.coerceAtLeast(1)
     val fy = touchY / w.height.coerceAtLeast(1)
     when (r.type) {
