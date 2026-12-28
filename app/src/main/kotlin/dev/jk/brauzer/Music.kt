@@ -209,6 +209,7 @@ class MusicService : Service() {
                     override fun onPlay() = Music.set(true)
                     override fun onPause() = Music.set(false)
                     override fun onStop() = Music.stop()
+                    override fun onCustomAction(action: String, extras: android.os.Bundle?) { if (action == "stop") Music.stop() }
                 })
                 m.isActive = true; session = m
             }
