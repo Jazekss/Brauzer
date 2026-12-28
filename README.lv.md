@@ -2,7 +2,7 @@
 
 # Brauzer
 
-Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izskatās. Android lietotne ir veidota uz sistēmas WebView (Kotlin), un APK ir mazāks par 1 MB; Windows lietotne izmanto WebView2 (C#/WPF) un ir pieejama kā instalētājs vai viens pārnēsājams `.exe`. Bez konta un telemetrijas – sinhronizācija starp telefonu un datoru (pēc izvēles) ir šifrēta no ierīces līdz ierīcei.
+Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izskatās. Android lietotne ir veidota uz sistēmas WebView (Kotlin), un APK ir tikai 2 MB; Windows lietotne izmanto WebView2 (C#/WPF) un ir pieejama kā instalētājs vai viens pārnēsājams `.exe`. Bez konta un telemetrijas – sinhronizācija starp telefonu un datoru (pēc izvēles) ir šifrēta no ierīces līdz ierīcei.
 
 **[Paplašinājumu veikals](https://jkdizains.lv/apps/brauzer/extensions/)** · **[Lejupielādēt](https://github.com/Jazekss/Brauzer/releases/latest)** · **[Mājaslapa](https://jkdizains.lv/apps/brauzer/)**
 
@@ -12,6 +12,13 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 </p>
 
 ## Jaunumi
+
+**Android 0.9.23 · Windows 0.2.37**
+- **Jaunās cilnes lapa**: sveiciens, pulkstenis, debesis pēc diennakts laika un laikapstākļiem, biežāk lietotās saites (līdz 8), uzdevumi, random rats, piezīme, atskaite un taimeris.
+- **Ziņas par tavām interesēm**: izvēlies tēmas vai ieraksti savus vārdus ar komatu; raksti ar attēliem tevis izvēlētajā valodā. Papildu tēmas un savus vārdus meklē Bing ziņās, bez sīkdatnēm.
+- **Mūzika**: Spotify vai SoundCloud saraksts skan fonā (Android – ar pogām paziņojumā).
+- **Paroles un vietņu atļaujas**: lietotāju un paroli labo vienā logā; atrašanās vieta, kamera, mikrofons u.c. – atļaut, tikai šoreiz vai bloķēt.
+- Windows: blokus var bīdīt un mainīt to platumu; vidējais klikšķis atver saiti cilnē fonā.
 
 **Windows 0.2.24**
 - **Ekrāna izmēri** (Ctrl+Shift+M): atvērtā lapa kā telefonā (3 platumi), planšetē, mazā klēpjdatorā un lielā monitorā – vai dators + planšete + telefons blakus. Katrs skats ir īsts pārlūka skats ar mobilo identifikāciju un skārienu; ritināšanu un saites var sinhronizēt.

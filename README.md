@@ -2,7 +2,7 @@
 
 # Brauzer
 
-A private browser for **Android and Windows** that does a little more than it shows. The Android app is built on the system WebView (Kotlin) and its APK is under 1 MB; the Windows app uses WebView2 (C#/WPF) and comes as an installer or a single portable `.exe`. No account, no telemetry – the optional sync between your phone and PC is end-to-end encrypted.
+A private browser for **Android and Windows** that does a little more than it shows. The Android app is built on the system WebView (Kotlin) and its APK is only 2 MB; the Windows app uses WebView2 (C#/WPF) and comes as an installer or a single portable `.exe`. No account, no telemetry – the optional sync between your phone and PC is end-to-end encrypted.
 
 **[Extension store](https://jkdizains.lv/apps/brauzer/extensions/)** · **[Download](https://github.com/Jazekss/Brauzer/releases/latest)** · **[Website](https://jkdizains.lv/apps/brauzer/)**
 
@@ -10,6 +10,7 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 <p align="center">
   <img src="docs/screenshots/1_main.png" width="49%" alt="Brauzer on Windows">
+  <img src="docs/screenshots/6_newtab.png" width="49%" alt="New tab page on PC and phone">
   <img src="docs/screenshots/2_video.png" width="49%" alt="Video download">
   <img src="docs/screenshots/3_ext.png" width="49%" alt="Built-in blocker and extensions">
   <img src="docs/screenshots/4_bm.png" width="49%" alt="Bookmark folders with icons">
@@ -17,6 +18,16 @@ A private browser for **Android and Windows** that does a little more than it sh
 </p>
 
 ## What's new
+
+**Android 0.9.23 · Windows 0.2.37**
+- **New tab page**: greeting, clock and a sky that follows the time of day and the weather (big weather icon with temperature and wind for the place you type in), your most used links (hold or right-click to pin, rename or remove; up to 8), tasks with tick-off, a **random wheel** that decides for you, notes, countdown and timer. Turn blocks on or off in the page's own settings, or switch the whole page off.
+- **News about what you like**: pick topics or type your own words separated by commas; articles come with pictures in the language you choose. Basic topics come straight from news sites, extra topics and your own words are searched in Bing News – without cookies.
+- **Music**: add a Spotify or SoundCloud playlist and it keeps playing in the background (Spotify plays previews until you sign in).
+- **Passwords**: user name and password are edited in one window, a missing user name can be added when saving, warnings about stray spaces, and another account's password is no longer filled in.
+- **Site permissions**: location, camera, microphone and others – allow, only this time or block; the icon in the address bar opens a panel with the site's permissions, passwords and data.
+- Windows: drag the new-tab blocks next to each other or into their own row – the others resize to fill the space, and the width can be changed by dragging.
+- Windows: middle-click or Ctrl + click opens a link in a background tab and loads it right away (can be switched off).
+- Android: music has controls in the notification and on the lock screen; the timer rings with the screen off (newer Android versions ask once for the alarm permission). The keyboard no longer pops up on every new tab – tap the address bar.
 
 **Android 0.9.22 · Windows 0.2.36**
 - Windows – **«Cut-out» theme redesigned**: the active tab is now set into the top edge of the window – the desktop shows through above it – with square corners, a soft shadow and a full-width accent line. In a maximised window the edge stays whole. Choose it in Settings → Appearance.
@@ -182,6 +193,7 @@ A private browser for **Android and Windows** that does a little more than it sh
 - Light, dark or system theme.
 - Pull to refresh, and swipe left or right for back and forward.
 - Incognito tabs.
+- New tab page with weather, links, tasks, random wheel, music, timer and news about your interests.
 
 **Privacy and blocking**
 - Built-in ad and tracker blocker with filter lists.
