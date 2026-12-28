@@ -219,6 +219,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.FaviconChanged += async (_, _) => await t.LoadFaviconAsync();
         cw.HistoryChanged += (_, _) => { if (t == cur) UpdateNav(); };
         cw.IsDocumentPlayingAudioChanged += (_, _) => t.Audible = cw.IsDocumentPlayingAudio;
+        cw.PermissionRequested += (_, e) => OnPermission(t, e);
         cw.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;

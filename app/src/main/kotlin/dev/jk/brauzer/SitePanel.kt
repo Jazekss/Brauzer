@@ -123,13 +123,14 @@ fun BrowserActivity.openSitePanel(t: Tab) {
         if (!st.consentOff(host)) { st.setConsentOff(host, true); refreshExtensions(reload = false) }
         t.web?.reload()
     })
+    siteManageRows(box, host, t)
     box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(6), 0, dp(2)) })
     box.addView(linkBtn(tr("Visas vietnes…")) { popup?.dismiss(); openSites() })
     showUpPopup(ScrollView(this).apply { addView(box) }, dp(330).coerceAtMost(resources.displayMetrics.widthPixels - dp(16)))
 }
 
 /** Izdzēš vietnes sīkdatnes (arī pieteikšanos), lai tā jautā no jauna */
-private fun BrowserActivity.clearSiteCookies(t: Tab, host: String) {
+internal fun BrowserActivity.clearSiteCookies(t: Tab, host: String) {
     val cm = t.cookies ?: android.webkit.CookieManager.getInstance()
     val base = host.removePrefix("www.")
     for (u in listOf("https://$host/", "https://$base/", "https://www.$base/")) {
@@ -165,7 +166,8 @@ fun BrowserActivity.openSites() {
     fun fill() {
         list.removeAllViews()
         list.addView(label(tr("Bloķētās reklāmas, sīkdatņu un uznirstošie logi katrā vietnē. Izslēdz, ja vietne bez tā strādā labāk."), p.dim, 13f, lines = 4).apply { setPadding(0, 0, 0, dp(8)) })
-        val rows = st.sites()
+        // arī vietnes, kurām ir tikai atļaujas
+        val rows = st.sites().let { l -> l + st.sitesWithPerms().filter { h -> l.none { it.host == h } }.map { h -> Store.SiteRow(h, 0, "", 0, false, false) } }
         if (rows.isEmpty()) list.addView(label(tr("Vēl nav informācijas"), p.dim, 14f).apply { setPadding(0, dp(12), 0, 0) })
         rows.take(300).forEach { s ->
             val parts = mutableListOf<String>()
@@ -175,7 +177,7 @@ fun BrowserActivity.openSites() {
             if (s.popups > 0) parts += tr("logi aizvērti {0}", s.popups)
             // Kompakta rinda: vietne + statistika | «Reklāmas» «Logi» ✕
             val r = row().apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, dp(8)) }
-            val info = column()
+            val info = column().apply { background = ripple(0, withAlpha(p.accent, 0x22), dp(8).toFloat()); setOnClickListener { openSiteManage(s.host) } }
             info.addView(label(s.host, p.text, 15f, bold = true))
             info.addView(label(if (parts.isEmpty()) "—" else parts.joinToString(" · "), p.dim, 12.5f, lines = 2))
             r.addView(info, lp(0, -2, 1f))
@@ -183,7 +185,7 @@ fun BrowserActivity.openSites() {
             r.addView(chip(tr("Logi"), !s.consentOff) { on -> st.setConsentOff(s.host, !on); cur?.let { if (it.pageHost?.removePrefix("www.") == s.host) it.consentOff = !on }; refreshExtensions(reload = false) })
             r.addView(iconView(R.drawable.ic_close, p.dim, 36, 8).apply {
                 contentDescription = tr("Dzēst informāciju un izņēmumus")
-                setOnClickListener { st.deleteSite(s.host); refreshExtensions(reload = false); fill() }
+                setOnClickListener { st.deleteSite(s.host); st.clearSitePerms(s.host); refreshExtensions(reload = false); fill() }
             })
             list.addView(r)
             list.addView(hline(this, p.divider))
@@ -191,7 +193,7 @@ fun BrowserActivity.openSites() {
         if (rows.isNotEmpty()) list.addView(linkBtn(tr("Dzēst visu informāciju")) {
             android.app.AlertDialog.Builder(this, dialogTheme())
                 .setMessage(tr("Dzēst visu informāciju") + "?")
-                .setPositiveButton(tr("Dzēst")) { _, _ -> st.clearSites(); refreshExtensions(reload = false); cur?.siteOff = false; fill() }
+                .setPositiveButton(tr("Dzēst")) { _, _ -> st.clearSites(); st.clearSitePerms(null); refreshExtensions(reload = false); cur?.siteOff = false; fill() }
                 .setNegativeButton(tr("Atcelt"), null).show()
         }.apply { setPadding(dp(4), dp(16), dp(4), dp(10)) })
     }

@@ -61,6 +61,11 @@ public partial class SettingsPage
             Grid.SetColumn(site, 1); g.Children.Add(site);
             var user = UI.Text(c.User.Length > 0 ? c.User : L.T("(bez lietotājvārda)"), 13, c.User.Length > 0 ? "Text" : "Dim");
             user.VerticalAlignment = VerticalAlignment.Center; user.TextTrimming = TextTrimming.CharacterEllipsis; user.Margin = new Thickness(8, 0, 8, 0);
+            if (MainWindow.OddChars(c.Pass) || MainWindow.OddChars(c.User))
+            {
+                user.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+                user.Text = "⚠ " + user.Text; user.ToolTip = L.T("Ir lieka atstarpe vai neredzama zīme – atver «Labot»");
+            }
             Grid.SetColumn(user, 2); g.Children.Add(user);
             var shown = pwShown.Contains(key);
             var pass = UI.Text(shown ? c.Pass : new string('•', 10), 13, "Text");
@@ -83,14 +88,7 @@ public partial class SettingsPage
                 }, L.T("Kopēt paroli"), 13),
                 UI.IconButton("", async () =>
                 {
-                    if (!await Ok(L.T("Apstiprini, ka tas esi tu, lai labotu paroli"))) return;
-                    var nu = win.Prompt(L.T("Lietotājvārds"), c.User);
-                    if (nu == null) return;
-                    var np = win.Prompt(L.T("Parole vietnei {0}", c.Host), c.Pass);
-                    if (np == null || np.Length == 0) return;
-                    if (nu != c.User) Store.DeletePassword(c.Host, c.User, secret);
-                    Store.SavePassword(c.Host, nu, np, secret);
-                    win.Toast(L.T("Parole saglabāta")); Load();
+                    if (await win.EditCredentialAsync(c)) Load();
                 }, L.T("Labot"), 13),
                 UI.HoldIconButton("", () =>
                 {
@@ -110,14 +108,8 @@ public partial class SettingsPage
         return Page(Header(L.T("Paroles"), L.T("Paroles ir šifrētas. Lai tās redzētu, kopētu vai labotu, Windows jautās tavu seju, pirkstu, PIN vai paroli."),
                 UI.Button(L.T("Pievienot…"), async () =>
                 {
-                    var h = win.Prompt(L.T("Vietne"), "", L.T("piem. example.com"));
-                    if (string.IsNullOrWhiteSpace(h)) return;
-                    h = h.Trim().Replace("https://", "").Replace("http://", "").Split('/')[0];
-                    var u = win.Prompt(L.T("Lietotājvārds"), "");
-                    if (u == null) return;
-                    var p = win.Prompt(L.T("Parole vietnei {0}", h), "");
-                    if (string.IsNullOrEmpty(p)) return;
-                    Store.SavePassword(h, u, p, secret); Load();
+                    if (win.CredentialPrompt(L.T("Jauna parole"), null, "", "") is not { } r) return;
+                    Store.ReplacePassword(r.Host, r.User, r.User, r.Pass, secret); Load();
                     await Task.CompletedTask;
                 }, glyph: ""),
                 UI.Button(L.T("Importēt CSV…"), () => win.ImportPasswordsCsv(Refresh), glyph: "")),

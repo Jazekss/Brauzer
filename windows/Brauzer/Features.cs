@@ -343,18 +343,34 @@ public partial class MainWindow
         {
             case "save":
                 if (!S.SavePasswords || t.Incognito) return;
-                var user = (o.TryGetProperty("u", out var u) ? u.GetString() ?? "" : "");
-                var pass = (o.TryGetProperty("p", out var p) ? p.GetString() ?? "" : "");
+                var user = Str(o, "u"); var pass = Str(o, "p");
                 if (user.Length > 200) user = user[..200];
                 if (pass.Length == 0 || pass.Length > 500) return;
                 if (pass.Equals(host, StringComparison.OrdinalIgnoreCase) || source.Contains(pass, StringComparison.OrdinalIgnoreCase) && pass.Contains('.')) return; // adrese, nevis parole
-                if (Store.PasswordsFor(host, sec).Concat(Store.RelatedPasswords(host, sec)).Any(c => c.User == user && c.Pass == pass)) return;
-                ShowSavePrompt(host, user, pass, sec);
+                var known = Store.PasswordsFor(host, sec).Concat(Store.RelatedPasswords(host, sec)).ToList();
+                if (user.Length > 0) { if (known.Any(c => c.User == user && c.Pass == pass)) return; }
+                else
+                {
+                    // lapa to pašu paroli ziņo bez lietotāja (lodziņš jau aizvērts) – jau saglabāta; citādi piedāvā zināmo lietotāju
+                    if (known.Any(c => c.Pass == pass)) return;
+                    var names = known.Select(c => c.User).Where(x => x.Length > 0).Distinct().ToList();
+                    user = t.PwUser.Site == Store.Site(host) && DateTime.UtcNow - t.PwUser.At < TimeSpan.FromMinutes(5) ? t.PwUser.User : names.Count == 1 ? names[0] : "";
+                }
+                if (t.PwNo.Contains(host + "\n" + pass)) return;
+                ShowSavePrompt(t, host, user, pass, sec, user.Length > 0 && known.Any(c => c.Host == host && c.User == user));
+                break;
+            case "user":
+                t.PwUser = (Store.Site(host), Str(o, "u"), DateTime.UtcNow);
                 break;
             case "need":
                 // precīza adrese ar vienu kontu – aizpilda uzreiz, kā līdz šim; izvēlni rāda tikai pie lauka (focus)
-                var creds = Store.PasswordsFor(host, sec);
-                if (creds.Count == 1) FillPassword(t, creds[0]);
+                var creds = Store.LoginsFor(host, sec).Exact;
+                if (creds.Count == 1) FillPassword(t, creds[0], false);
+                break;
+            case "other":
+                // laukā jau ir cits lietotājs: ja tas ir saglabāts – viņa parole, citādi neaiztiek
+                var (ex, rel) = Store.LoginsFor(host, sec);
+                if (ex.Concat(rel).FirstOrDefault(c => c.User.Equals(Str(o, "u"), StringComparison.OrdinalIgnoreCase)) is { } same) FillPassword(t, same, true);
                 break;
             case "focus":
                 ShowLoginMenu(t, host, sec, new Rect(Num(o, "x"), Num(o, "y"), Num(o, "w"), Num(o, "h")));
@@ -362,6 +378,7 @@ public partial class MainWindow
         }
     }
 
+    static string Str(JsonElement o, string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
     static double Num(JsonElement o, string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
 
     ContextMenu? loginMenu;
@@ -370,10 +387,8 @@ public partial class MainWindow
     void ShowLoginMenu(BrowserTab t, string host, bool sec, Rect field)
     {
         if (loginMenu?.IsOpen == true || t != Current) return;
-        var creds = Store.PasswordsFor(host, sec);
-        // tās pašas vietnes citas adreses (piem. saglabāts telefonā m.… vai importēts ar www.) – ar adresi
-        var related = Store.RelatedPasswords(host, sec).Where(r => !creds.Any(c => c.User == r.User && c.Pass == r.Pass))
-            .GroupBy(r => r.User + "\n" + r.Pass).Select(g => g.First()).ToList();
+        // related – tās pašas vietnes citas adreses (piem. saglabāts telefonā m.… vai importēts ar www.) – ar adresi
+        var (creds, related) = Store.LoginsFor(host, sec);
         if (creds.Count + related.Count == 0) return;
         var z = t.Web.ZoomFactor;
         var m = new ContextMenu { PlacementTarget = t.Web, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
@@ -382,13 +397,13 @@ public partial class MainWindow
         foreach (var c in creds)
         {
             var mi = new MenuItem { Header = c.User.Length > 0 ? c.User : L.T("(bez lietotājvārda)"), Tag = "" };
-            mi.Click += (_, _) => FillPassword(t, c);
+            mi.Click += (_, _) => FillPassword(t, c, true);
             m.Items.Add(mi);
         }
         foreach (var c in related)
         {
             var mi = new MenuItem { Header = (c.User.Length > 0 ? c.User : L.T("(bez lietotājvārda)")) + "  ·  " + c.Host, Tag = "" };
-            mi.Click += (_, _) => FillPassword(t, c);
+            mi.Click += (_, _) => FillPassword(t, c, true);
             m.Items.Add(mi);
         }
         // sāk rakstīt pats – izvēlne pazūd, fokuss atpakaļ laukā
@@ -402,27 +417,32 @@ public partial class MainWindow
         m.IsOpen = true;
     }
 
-    void FillPassword(BrowserTab t, Credential c) =>
-        _ = t.Web.CoreWebView2?.ExecuteScriptAsync("window.__bzFill&&window.__bzFill(" + JsonSerializer.Serialize(c.User) + "," + JsonSerializer.Serialize(c.Pass) + ")");
+    /// <summary>force – kontu izvēlējies lietotājs: pārraksta arī jau ielikto; citādi neaiztiek, ja laukā cits lietotājs</summary>
+    void FillPassword(BrowserTab t, Credential c, bool force) =>
+        _ = t.Web.CoreWebView2?.ExecuteScriptAsync("window.__bzFill&&window.__bzFill(" + JsonSerializer.Serialize(c.User) + "," + JsonSerializer.Serialize(c.Pass) + (force ? ",true)" : ",false)"));
 
     System.Windows.Threading.DispatcherTimer? promptTimer;
+    /// <summary>Josla aizvērta vai aizstāta bez atbildes (vietnes atļaujas jautājums jāpabeidz)</summary>
+    Action? barClosed;
+    void EndBar() { var a = barClosed; barClosed = null; a?.Invoke(); }
 
     /// <summary>Josla virs lapas ar ikonu, tekstu un pogām (paroles saglabāšana, slodzes brīdinājums u.c.)</summary>
     internal void ShowBar(string glyph, string title, string sub, params (string Text, bool Primary, Action Click)[] buttons)
     {
+        EndBar();
         var row = new DockPanel { Margin = new Thickness(14, 6, 10, 6), LastChildFill = true };
         var ic = new TextBlock { Text = glyph, FontFamily = (FontFamily)FindResource("Icons"), FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
         ic.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
         row.Children.Add(ic);
         void Hide() { PromptBar.Visibility = Visibility.Collapsed; PromptBar.Child = null; promptTimer?.Stop(); }
         var close = new Button { Style = (Style)FindResource("IconBtn"), Content = "\uE8BB", FontSize = 10, ToolTip = L.T("Aizvērt"), Margin = new Thickness(6, 0, 0, 0) };
-        close.Click += (_, _) => Hide();
+        close.Click += (_, _) => { Hide(); EndBar(); };
         DockPanel.SetDock(close, Dock.Right);
         row.Children.Add(close);
         foreach (var (text, primary, click) in buttons.Reverse())
         {
             var b = PromptButton(text, primary);
-            b.Click += (_, _) => { Hide(); click(); };
+            b.Click += (_, _) => { Hide(); barClosed = null; click(); };
             DockPanel.SetDock(b, Dock.Right);
             row.Children.Add(b);
         }
@@ -439,10 +459,21 @@ public partial class MainWindow
         promptTimer.Start();
     }
 
-    void ShowSavePrompt(string host, string user, string pass, bool sec) =>
-        ShowBar("\uE8D7", L.T("Saglabāt paroli vietnei {0}?", host), (user.Length > 0 ? user : L.T("(bez lietotājvārda)")) + " · " + new string('•', Math.Clamp(pass.Length, 1, 12)),
-            (L.T("Nē"), false, () => { }),
-            (L.T("Saglabāt"), true, () => { Store.SavePassword(host, user, pass, sec); Toast(L.T("Parole saglabāta")); if (panelKind == "passwords") RefreshPanel(); }));
+    void ShowSavePrompt(BrowserTab t, string host, string user, string pass, bool sec, bool update)
+    {
+        void Edit()
+        {
+            if (CredentialPrompt(L.T("Saglabāt paroli vietnei {0}?", host), host, user, pass) is not { } r) return;
+            Store.ReplacePassword(host, r.User, r.User, r.Pass, sec); Saved();
+        }
+        void Saved() { Toast(L.T("Parole saglabāta")); if (panelKind == "passwords") RefreshPanel(); }
+        var none = user.Length == 0;
+        ShowBar("\uE8D7", update ? L.T("Atjaunināt paroli vietnei {0}?", host) : L.T("Saglabāt paroli vietnei {0}?", host),
+            (none ? L.T("Lietotājs lapā nav atrasts – pievieno to") : user) + " · " + new string('•', Math.Clamp(pass.Length, 1, 12)),
+            (L.T("Nē"), false, () => t.PwNo.Add(host + "\n" + pass)),
+            (none ? L.T("Pievienot lietotāju") : L.T("Labot"), none, Edit),
+            (L.T("Saglabāt"), !none, () => { Store.ReplacePassword(host, user, user, pass, sec); Saved(); }));
+    }
 
     Button PromptButton(string text, bool primary)
     {
@@ -622,12 +653,12 @@ public partial class MainWindow
         var m = new ContextMenu();
         void Add(string text, string icon, Action a) { var mi = new MenuItem { Header = text, Tag = icon }; mi.Click += (_, _) => a(); m.Items.Add(mi); }
         if (c.User.Length > 0) Add(L.T("Kopēt lietotājvārdu"), "", () => Clipboard.SetText(c.User));
-        Add(L.T("Kopēt paroli"), "", () => { Clipboard.SetText(c.Pass); Toast(L.T("Parole nokopēta")); });
-        Add(L.T("Rādīt vai labot paroli"), "\uE70F", () =>
+        Add(L.T("Kopēt paroli"), "\uE8C8", async () =>
         {
-            var n = Prompt(L.T("Parole vietnei {0}", c.Host) + (c.User.Length > 0 ? " (" + c.User + ")" : ""), c.Pass);
-            if (n != null && n.Length > 0 && n != c.Pass) { Store.SavePassword(c.Host, c.User, n, c.Secret); Toast(L.T("Parole saglabāta")); RefreshPanel(); }
+            if (!await Verify.UserAsync(this, L.T("Apstiprini, ka tas esi tu, lai kopētu paroli"))) return;
+            try { Clipboard.SetText(c.Pass); Toast(L.T("Parole nokopēta")); } catch { }
         });
+        Add(L.T("Rādīt vai labot paroli"), "\uE70F", async () => await EditCredentialAsync(c));
         Add(L.T("Atvērt vietni"), "", () => OpenTab("https://" + c.Host));
         m.Items.Add(new Separator());
         Add(L.T("Dzēst"), "", () =>

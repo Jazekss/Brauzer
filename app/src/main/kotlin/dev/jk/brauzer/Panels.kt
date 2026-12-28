@@ -728,49 +728,6 @@ fun BrowserActivity.openExtensions() {
     openPanel("ext", tr("Paplašinājumi"), null, ScrollView(this).apply { addView(box) })
 }
 
-// ---------------- Paroles ----------------
-
-fun BrowserActivity.openPasswords() {
-    val st = store(mode)
-    val body = column()
-    val lv = ListView(this).apply { divider = null; selector = transparent() }
-    val empty = emptyText(tr("Saglabātu paroļu nav.\nTās tiek piedāvātas saglabāt, kad piesakies vietnē."))
-    lateinit var adapter: LambdaAdapter<Credential>
-    fun refresh() {
-        adapter.items = st.allPasswords(); adapter.notifyDataSetChanged()
-        empty.visibility = if (adapter.items.isEmpty()) View.VISIBLE else View.GONE
-    }
-    adapter = LambdaAdapter(emptyList()) { c ->
-        listRow(R.drawable.ic_key, c.host, c.user.ifEmpty { tr("(bez lietotājvārda)") }, {
-            AlertDialog.Builder(this, dialogTheme())
-                .setTitle(c.host)
-                .setMessage(tr("Lietotājs: {0}\nParole: {1}", c.user, c.pass))
-                .setPositiveButton(tr("Kopēt paroli")) { _, _ ->
-                    val cm = getSystemService(ClipboardManager::class.java)
-                    val clip = ClipData.newPlainText("parole", c.pass)
-                    clip.description.extras = android.os.PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
-                    cm.setPrimaryClip(clip)
-                }
-                .setNeutralButton(tr("Labot")) { _, _ ->
-                    val et = EditText(this).apply { setText(c.pass); setSingleLine(); setSelection(text.length) }
-                    AlertDialog.Builder(this, dialogTheme()).setTitle(tr("Parole vietnei {0}", c.host)).setView(et)
-                        .setPositiveButton(tr("Saglabāt")) { _, _ ->
-                            val n = et.text.toString()
-                            if (n.isNotEmpty() && n != c.pass) { st.savePassword(c.host, c.user, n); refresh(); toast(tr("Parole saglabāta")) }
-                        }
-                        .setNegativeButton(tr("Atcelt"), null).show()
-                }
-                .setNegativeButton(tr("Aizvērt"), null)
-                .show()
-        }, { confirm(tr("Dzēst paroli vietnei {0}?", c.host)) { st.deletePassword(c.host, c.user); refresh() } })
-    }
-    lv.adapter = adapter
-    body.addView(empty)
-    body.addView(lv, lp(h = 0, weight = 1f))
-    refresh()
-    openPanel("passwords", tr("Paroles"), null, body)
-}
-
 // ======================================================================
 //  Sinhronizācija
 // ======================================================================
@@ -791,7 +748,7 @@ fun BrowserActivity.joinSync(code: String) {
 
 fun BrowserActivity.pasteSyncCode() {
     val clip = runCatching { getSystemService(android.content.ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString() }.getOrNull().orEmpty()
-    val input = EditText(this).apply { setText(if (Sync.isPairCode(clip)) clip else ""); hint = "BZSYNC1|…"; setSingleLine() }
+    val input = dialogInput(if (Sync.isPairCode(clip)) clip else "", "BZSYNC1|…")
     AlertDialog.Builder(this, dialogTheme())
         .setTitle(tr("Sinhronizācijas kods"))
         .setView(input)

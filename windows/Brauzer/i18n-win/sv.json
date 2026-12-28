@@ -989,5 +989,21 @@
   "Konvertēt video…": "Konvertera video…",
   "Konvertēt audio…": "Konvertera ljud…",
   "Šai straumei skaņa ir atsevišķi – lejupielādē to ar video pogu": "Strömmen har separat ljud – ladda ner den med videoknappen",
-  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "Den här versionen av Konverterare passar inte denna Brauzer – uppdatera den i tilläggsbutiken"
+  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "Den här versionen av Konverterare passar inte denna Brauzer – uppdatera den i tilläggsbutiken",
+  "Noņemt lieko atstarpi vai neredzamo zīmi": "Ta bort extra mellanslag eller osynligt tecken",
+  "Vietne tādus datus var neatzīt, lai gan tie izskatās pareizi": "Webbplatsen kan neka sådana uppgifter fast de ser rätt ut",
+  "Ir lieka atstarpe vai neredzama zīme – atver «Labot»": "Har ett extra mellanslag eller osynligt tecken – öppna ”Redigera”",
+  "Atļaujas un paroles": "Behörigheter och lösenord",
+  "Bloķēts. To var mainīt, uzklikšķinot uz ikonas adreses joslā.": "Blockerat. Ändra genom att klicka på ikonen i adressfältet.",
+  "Windows neļauj programmām lietot: {0}": "Windows låter inte program använda: {0}",
+  "Atvērt Windows iestatījumus": "Öppna Windows-inställningar",
+  "Klikšķini, lai mainītu": "Klicka för att ändra",
+  "Tevi šajā vietnē atteiks no konta.": "Du loggas ut från webbplatsen.",
+  "Paziņojumi": "Aviseringar",
+  "Starpliktuves lasīšana": "Läsa urklipp",
+  "Vairāku failu lejupielāde": "Ladda ned flera filer",
+  "Failu labošana datorā": "Redigera filer på datorn",
+  "Kustību sensori": "Rörelsesensorer",
+  "Datora fonti": "Datorns teckensnitt",
+  "Logu izvietošana ekrānos": "Placera fönster på skärmar"
 }

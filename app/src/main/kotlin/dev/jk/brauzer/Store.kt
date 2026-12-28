@@ -421,6 +421,30 @@ class Store(ctx: Context, private val mode: Mode) :
         }, SQLiteDatabase.CONFLICT_REPLACE)
     }
 
+    /** Saglabā (arī ar mainītu lietotāju); ieraksts bez lietotāja ar to pašu paroli kļūst lieks */
+    fun replacePassword(host: String, oldUser: String, user: String, pass: String) {
+        if (oldUser != user) deletePassword(host, oldUser)
+        if (user.isNotEmpty() && passwordsFor(host).any { it.user.isEmpty() && it.pass == pass }) deletePassword(host, "")
+        savePassword(host, user, pass)
+    }
+
+    /** Konti pieteikšanās laukiem: šīs adreses un tās pašas vietnes citu adrešu. Bez lietotāja – tikai, ja cita nav. */
+    fun loginsFor(host: String): Pair<List<Credential>, List<Credential>> {
+        var exact = passwordsFor(host)
+        var rel = relatedPasswords(host).filter { r -> exact.none { it.user == r.user && it.pass == r.pass } }.distinctBy { it.user + "\n" + it.pass }
+        if ((exact + rel).any { it.user.isNotEmpty() }) { exact = exact.filter { it.user.isNotEmpty() }; rel = rel.filter { it.user.isNotEmpty() } }
+        return exact to rel
+    }
+
+    // Vietņu atļaujas: null – jautāt
+    fun sitePerm(site: String, kind: String): Boolean? = getMeta("perm:$site:$kind")?.let { it == "1" }
+    fun setSitePerm(site: String, kind: String, v: Boolean?) {
+        if (v == null) writableDatabase.delete("meta", "k=?", arrayOf("perm:$site:$kind")) else setMeta(writableDatabase, "perm:$site:$kind", if (v) "1" else "0")
+    }
+    fun sitesWithPerms(): List<String> = readableDatabase.rawQuery("SELECT k FROM meta WHERE k LIKE 'perm:%'", null).use { c ->
+        buildList { while (c.moveToNext()) add(c.getString(0).removePrefix("perm:").substringBeforeLast(':')) } }.distinct()
+    fun clearSitePerms(site: String?) { if (site == null) writableDatabase.delete("meta", "k LIKE 'perm:%'", null) else SitePerm.entries.forEach { setSitePerm(site, it.key, null) } }
+
     fun passwordsFor(host: String): List<Credential> = queryPw("host=?", arrayOf(host))
     fun allPasswords(): List<Credential> = queryPw(null, null)
 

@@ -133,7 +133,12 @@ public partial class MainWindow
         // adreses joslas ikonu (slēdzene) var aizvilkt uz grāmatzīmju joslu vai citu programmu
         SiteIcon.Cursor = Cursors.Hand;
         SiteIcon.PreviewMouseLeftButtonDown += (_, ev) => { siteDown = ev.GetPosition(this); SiteIcon.CaptureMouse(); };
-        SiteIcon.PreviewMouseLeftButtonUp += (_, _) => SiteIcon.ReleaseMouseCapture();
+        SiteIcon.PreviewMouseLeftButtonUp += (_, _) =>
+        {
+            var click = SiteIcon.IsMouseCaptured && !siteDragging;
+            SiteIcon.ReleaseMouseCapture();
+            if (click && cur is { IsInternal: false } t && t.Host.Length > 0) ShowSitePanel(t.Host, t.Secret, t, SiteIcon);
+        };
         SiteIcon.PreviewMouseMove += (_, ev) =>
         {
             if (ev.LeftButton != MouseButtonState.Pressed || siteDragging || cur == null || IsBlank(cur.Url) || !cur.Url.StartsWith("http")) return;

@@ -989,5 +989,21 @@
   "Konvertēt video…": "Konvertuoti vaizdo įrašą…",
   "Konvertēt audio…": "Konvertuoti garso įrašą…",
   "Šai straumei skaņa ir atsevišķi – lejupielādē to ar video pogu": "Šio srauto garsas atskiras – atsisiųskite jį vaizdo mygtuku",
-  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "Ši Konverterio versija netinka šiam „Brauzer“ – atnaujinkite ją plėtinių parduotuvėje"
+  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "Ši Konverterio versija netinka šiam „Brauzer“ – atnaujinkite ją plėtinių parduotuvėje",
+  "Noņemt lieko atstarpi vai neredzamo zīmi": "Pašalinti nereikalingą tarpą arba nematomą ženklą",
+  "Vietne tādus datus var neatzīt, lai gan tie izskatās pareizi": "Svetainė gali nepriimti tokių duomenų, nors jie atrodo teisingi",
+  "Ir lieka atstarpe vai neredzama zīme – atver «Labot»": "Yra nereikalingas tarpas arba nematomas ženklas – atverk „Redaguoti“",
+  "Atļaujas un paroles": "Leidimai ir slaptažodžiai",
+  "Bloķēts. To var mainīt, uzklikšķinot uz ikonas adreses joslā.": "Užblokuota. Pakeisti gali spustelėjęs piktogramą adreso juostoje.",
+  "Windows neļauj programmām lietot: {0}": "Windows neleidžia programoms naudoti: {0}",
+  "Atvērt Windows iestatījumus": "Atverti „Windows“ nustatymus",
+  "Klikšķini, lai mainītu": "Spustelėk, kad pakeistum",
+  "Tevi šajā vietnē atteiks no konta.": "Būsi atjungtas nuo šios svetainės.",
+  "Paziņojumi": "Pranešimai",
+  "Starpliktuves lasīšana": "Iškarpinės skaitymas",
+  "Vairāku failu lejupielāde": "Kelių failų atsisiuntimas",
+  "Failu labošana datorā": "Failų redagavimas kompiuteryje",
+  "Kustību sensori": "Judesio jutikliai",
+  "Datora fonti": "Kompiuterio šriftai",
+  "Logu izvietošana ekrānos": "Langų išdėstymas ekranuose"
 }

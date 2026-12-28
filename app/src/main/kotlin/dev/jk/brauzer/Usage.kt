@@ -180,7 +180,7 @@ fun BrowserActivity.openDataUsage() {
 }
 
 fun BrowserActivity.askDataLimit(then: () -> Unit) {
-    val input = EditText(this).apply {
+    val input = dialogInput().apply {
         inputType = InputType.TYPE_CLASS_NUMBER
         hint = tr("piem. 5000")
         if (prefs.dataLimitMb > 0) setText(prefs.dataLimitMb.toString())

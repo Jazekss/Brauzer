@@ -989,5 +989,21 @@
   "Konvertēt video…": "Konverter video…",
   "Konvertēt audio…": "Konverter lyd…",
   "Šai straumei skaņa ir atsevišķi – lejupielādē to ar video pogu": "Denne strømmen har separat lyd – last den ned med videoknappen",
-  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "Denne versjonen av Konverterer passer ikke til denne Brauzer – oppdater den i utvidelsesbutikken"
+  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "Denne versjonen av Konverterer passer ikke til denne Brauzer – oppdater den i utvidelsesbutikken",
+  "Noņemt lieko atstarpi vai neredzamo zīmi": "Fjern ekstra mellomrom eller usynlig tegn",
+  "Vietne tādus datus var neatzīt, lai gan tie izskatās pareizi": "Nettstedet kan avvise slike data selv om de ser riktige ut",
+  "Ir lieka atstarpe vai neredzama zīme – atver «Labot»": "Har et ekstra mellomrom eller usynlig tegn – åpne «Rediger»",
+  "Atļaujas un paroles": "Tillatelser og passord",
+  "Bloķēts. To var mainīt, uzklikšķinot uz ikonas adreses joslā.": "Blokkert. Endre ved å klikke på ikonet i adressefeltet.",
+  "Windows neļauj programmām lietot: {0}": "Windows lar ikke programmer bruke: {0}",
+  "Atvērt Windows iestatījumus": "Åpne Windows-innstillinger",
+  "Klikšķini, lai mainītu": "Klikk for å endre",
+  "Tevi šajā vietnē atteiks no konta.": "Du blir logget ut av dette nettstedet.",
+  "Paziņojumi": "Varsler",
+  "Starpliktuves lasīšana": "Lese utklippstavlen",
+  "Vairāku failu lejupielāde": "Laste ned flere filer",
+  "Failu labošana datorā": "Redigere filer på datamaskinen",
+  "Kustību sensori": "Bevegelsessensorer",
+  "Datora fonti": "Skrifter på datamaskinen",
+  "Logu izvietošana ekrānos": "Plassere vinduer på skjermer"
 }

@@ -607,8 +607,8 @@ private fun BrowserActivity.commitOrder(entries: List<Any>, group: TabGroup?) {
 }
 
 private fun BrowserActivity.renameGroup(g: TabGroup, then: () -> Unit) {
-    val input = EditText(this).apply {
-        setText(g.name); setSelectAllOnFocus(true); setSingleLine()
+    val input = dialogInput(g.name).apply {
+        setSelectAllOnFocus(true)
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
     }
     val wrap = FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(input) }

@@ -102,3 +102,9 @@ Princips: nekas neaizņem resursus, ja neizmanto; smagie faili (ffmpeg, Whisper 
 41. ✅ Windows 0.2.34 (2026-12-23): **Konvertētājs** lapas izvēlnē (attēls, video, audio, saite uz failu, HLS straume), lejupielādēs un Faila rīkos; iebūvēts paplašinājums ar slēdzi. Windows kodeki, bez ffmpeg. Vēl: video → GIF, cilnes izskats pēc lietotāja zīmējuma.
 42. ✅ **Konvertētājs = uzstādāms veikala paplašinājums** (kods `store-ext/converter`, ~63 KB; pamatā tikai `ExtModule.cs`). Brauzer ielādē tikai moduli ar zināmu SHA-256. Būve: `store-ext/converter/build.ps1` → `python store-ext/build.py converter` → pārbūvēt Brauzer. Trūkstoša kodeka gadījumā – pogas uz Microsoft Store. Brauzer 0.2.35 izlaists 2026-12-23, veikals augšupielādēts.
 43. ✅ **«Izgriezums» pēc lietotāja parauga** (2026-12-23): aktīvā cilne kantaina, īsts iegriezums loga augšmalā (loga reģions, `TabNotch.cs`), pelēka mala, akcenta līnija visā platumā. Maksimizētā logā iegriezuma nav. Izlaists 0.2.36.
+
+## 2026-12-28 (lietotājs)
+
+44. ✅ Windows + Android **Paroles**: vairs nejautā otrreiz bez lietotāja; trūkstošo lietotāju var pievienot jautājumā; vienā logā labo lietotāju un paroli (Android – pirksts / PIN / figūra, Windows – Hello); brīdina par liekām atstarpēm un neredzamām zīmēm; ieraksti bez lietotāja vairs netiek ielikti, ja vietnei ir īsts konts; ja laukā jau cits lietotājs, svešu paroli neliek.
+45. ✅ Windows + Android **Vietņu atļaujas**: atrašanās vieta, kamera, mikrofons u.c. (Atļaut / Tikai šoreiz / Bloķēt); ikona adreses joslā atver vietnes paneli (atļaujas, paroles, dati). Android WebView neatbalsta vietņu paziņojumus.
+    Nav izlaists. Jāpārbauda uz īsta telefona: pirksts, īsta atrašanās vieta, puh.lv un draugiem.lv.

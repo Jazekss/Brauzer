@@ -43,6 +43,12 @@ public class BrowserTab : INotifyPropertyChanged
     public bool Incognito { get; }
     /// <summary>Slepenā režīma cilne: savs WebView2 profils "Secret", nekas netiek rakstīts parastajā vēsturē</summary>
     public bool Secret { get; init; }
+    /// <summary>Atļaujas «tikai šoreiz»: "vietne veids"</summary>
+    public readonly Dictionary<string, bool?> Perms = new();
+    /// <summary>Pēdējais lapā ievadītais lietotājs (pieteikšanās divos soļos)</summary>
+    public (string Site, string User, DateTime At) PwUser = ("", "", default);
+    /// <summary>Paroles, par kurām atbildēts «Nē» – šajā cilnē vairs nejautā</summary>
+    public readonly HashSet<string> PwNo = new();
     /// <summary>Šī cilne atvērta video lejupielādes servisā: "servisa id|vietne" – adreses joslā rāda 👍/👎</summary>
     public string? SvcRate { get; set; }
     /// <summary>Neraksta vēsturē, parolēs u.c. (inkognito vai slepenā režīma cilne)</summary>

@@ -989,5 +989,21 @@
   "Konvertēt video…": "Video konvertieren…",
   "Konvertēt audio…": "Audio konvertieren…",
   "Šai straumei skaņa ir atsevišķi – lejupielādē to ar video pogu": "Dieser Stream hat getrennten Ton – lade ihn über die Video-Schaltfläche herunter",
-  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "Diese Konverter-Version passt nicht zu diesem Brauzer – aktualisiere sie im Erweiterungs-Store"
+  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "Diese Konverter-Version passt nicht zu diesem Brauzer – aktualisiere sie im Erweiterungs-Store",
+  "Noņemt lieko atstarpi vai neredzamo zīmi": "Überflüssiges Leerzeichen oder unsichtbares Zeichen entfernen",
+  "Vietne tādus datus var neatzīt, lai gan tie izskatās pareizi": "Die Website lehnt solche Daten evtl. ab, obwohl sie richtig aussehen",
+  "Ir lieka atstarpe vai neredzama zīme – atver «Labot»": "Enthält ein überflüssiges Leerzeichen oder unsichtbares Zeichen – öffne „Bearbeiten“",
+  "Atļaujas un paroles": "Berechtigungen und Passwörter",
+  "Bloķēts. To var mainīt, uzklikšķinot uz ikonas adreses joslā.": "Blockiert. Ändern kannst du das über das Symbol in der Adressleiste.",
+  "Windows neļauj programmām lietot: {0}": "Windows erlaubt Programmen nicht: {0}",
+  "Atvērt Windows iestatījumus": "Windows-Einstellungen öffnen",
+  "Klikšķini, lai mainītu": "Zum Ändern klicken",
+  "Tevi šajā vietnē atteiks no konta.": "Du wirst auf dieser Website abgemeldet.",
+  "Paziņojumi": "Benachrichtigungen",
+  "Starpliktuves lasīšana": "Zwischenablage lesen",
+  "Vairāku failu lejupielāde": "Mehrere Dateien herunterladen",
+  "Failu labošana datorā": "Dateien auf dem Computer bearbeiten",
+  "Kustību sensori": "Bewegungssensoren",
+  "Datora fonti": "Schriftarten des Computers",
+  "Logu izvietošana ekrānos": "Fenster auf Bildschirmen anordnen"
 }

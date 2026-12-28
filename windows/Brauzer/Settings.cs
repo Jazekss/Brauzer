@@ -19,6 +19,8 @@ public class Settings
     /// <summary>0 = Google, 1 = DuckDuckGo, 2 = Bing</summary>
     public int Engine { get; set; }
     public bool SavePasswords { get; set; } = true;
+    /// <summary>Vietņu atļaujas: vietne → veids (geo, cam, mic…) → atļauts / bloķēts</summary>
+    public Dictionary<string, Dictionary<string, bool>> SitePerms { get; set; } = new();
     /// <summary>Paplašinājumi: iebūvētie (adblock, cookies, popups, passwords, media) un lietotāja pievienotie</summary>
     public Dictionary<string, ExtPref> Exts { get; set; } = new();
     public bool SetupDone { get; set; }

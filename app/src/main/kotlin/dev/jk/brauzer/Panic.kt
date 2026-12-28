@@ -55,6 +55,7 @@ class Panic(private val a: BrowserActivity) : SensorEventListener {
 fun BrowserActivity.panic() {
     if (mode != Mode.SECRET && cur?.incognito != true) return
     popup?.dismiss()
+    lockPasswords(); permDialog?.dismiss()
     if (pickerTab != null) stopPicker()
     closePanel()
     address.clearFocus()

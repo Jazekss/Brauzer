@@ -32,6 +32,12 @@ class Tab(
     /** Cilne, no kuras šī atvērta (target=_blank) – "atpakaļ" to aizver un atgriežas. */
     var parent: Tab? = null
     var pwAskedFor: String? = null
+    /** Pēdējais lapā ievadītais lietotājs (pieteikšanās divos soļos): vietne, lietotājs, laiks */
+    var pwUser: Triple<String, String, Long>? = null
+    /** Paroles, par kurām atbildēts «Nē» – šajā cilnē vairs nejautā */
+    val pwNo = HashSet<String>()
+    /** Atļaujas «tikai šoreiz» un inkognito: "vietne veids" */
+    val perms = HashMap<String, Boolean>()
     /** Galvenās lapas hosts (bloķētājam: trešās puses noteikšana, $domain=) */
     @Volatile var pageHost: String? = null
     /** Bloķētājs šai vietnei izslēgts */

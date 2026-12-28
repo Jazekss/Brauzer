@@ -185,9 +185,7 @@ private fun BrowserActivity.pickVideoService(t: Tab) {
         .setTitle(tr("Video lejupielādes serviss"))
         .setItems(names.toTypedArray()) { _, i ->
             if (i < VideoGrab.SERVICES.size) { prefs.videoService = VideoGrab.SERVICES[i].id; openVideoService(t); return@setItems }
-            val input = android.widget.EditText(this).apply {
-                setText(if ('{' in prefs.videoService) prefs.videoService else "https://"); setSingleLine(); setTextColor(pal.text)
-            }
+            val input = dialogInput(if ('{' in prefs.videoService) prefs.videoService else "https://")
             AlertDialog.Builder(this, dialogTheme())
                 .setTitle(tr("Video lejupielādes serviss"))
                 .setMessage(tr("Adrese, kur {url} – video lapas adrese, {id} – YouTube video ID"))

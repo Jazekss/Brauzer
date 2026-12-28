@@ -989,5 +989,21 @@
   "Konvertēt video…": "Teisenda video…",
   "Konvertēt audio…": "Teisenda heli…",
   "Šai straumei skaņa ir atsevišķi – lejupielādē to ar video pogu": "Selle voo heli on eraldi – laadi see alla videonupuga",
-  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "See Teisendaja versioon ei sobi selle Brauzeriga – uuenda seda laienduste poes"
+  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "See Teisendaja versioon ei sobi selle Brauzeriga – uuenda seda laienduste poes",
+  "Noņemt lieko atstarpi vai neredzamo zīmi": "Eemalda liigne tühik või nähtamatu märk",
+  "Vietne tādus datus var neatzīt, lai gan tie izskatās pareizi": "Sait ei pruugi selliseid andmeid aktsepteerida, kuigi need näivad õiged",
+  "Ir lieka atstarpe vai neredzama zīme – atver «Labot»": "Sisaldab liigset tühikut või nähtamatut märki – ava „Muuda“",
+  "Atļaujas un paroles": "Load ja paroolid",
+  "Bloķēts. To var mainīt, uzklikšķinot uz ikonas adreses joslā.": "Blokeeritud. Muutmiseks klõpsa aadressiriba ikoonil.",
+  "Windows neļauj programmām lietot: {0}": "Windows ei luba rakendustel kasutada: {0}",
+  "Atvērt Windows iestatījumus": "Ava Windowsi sätted",
+  "Klikšķini, lai mainītu": "Klõpsa muutmiseks",
+  "Tevi šajā vietnē atteiks no konta.": "Sind logitakse sellelt saidilt välja.",
+  "Paziņojumi": "Teavitused",
+  "Starpliktuves lasīšana": "Lõikelaua lugemine",
+  "Vairāku failu lejupielāde": "Mitme faili allalaadimine",
+  "Failu labošana datorā": "Arvutis failide muutmine",
+  "Kustību sensori": "Liikumisandurid",
+  "Datora fonti": "Arvuti fondid",
+  "Logu izvietošana ekrānos": "Akende paigutamine ekraanidele"
 }

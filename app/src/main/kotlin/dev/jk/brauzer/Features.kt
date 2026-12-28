@@ -338,7 +338,7 @@ private fun BrowserActivity.bookmarkOptions(st: Store, b: Bookmark) {
         .setTitle(b.title.ifBlank { b.url })
         .setItems(arrayOf(tr("Pārdēvēt"), tr("Dzēst"))) { _, i ->
             if (i == 0) {
-                val et = EditText(this).apply { setText(b.title); setSelectAllOnFocus(true) }
+                val et = dialogInput(b.title).apply { setSelectAllOnFocus(true) }
                 AlertDialog.Builder(this, dialogTheme()).setTitle(tr("Nosaukums")).setView(et)
                     .setPositiveButton(tr("Saglabāt")) { _, _ -> st.renameBookmark(b.uuid, et.text.toString().trim()); buildBookmarkStrip() }
                     .setNegativeButton(tr("Atcelt"), null).show()

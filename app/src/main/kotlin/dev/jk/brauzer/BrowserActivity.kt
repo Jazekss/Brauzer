@@ -125,6 +125,10 @@ class BrowserActivity : Activity() {
     var popup: PopupWindow? = null
     /** Atvērts pilnekrāna panelis (vēsture, cilnes, ...) – aizveras ar "atpakaļ". */
     var panel: View? = null
+    /** Atvērtais logs ar paroli (ātrā paslēpšana to aizver) un vietnes atļaujas jautājums */
+    var secureDialog: android.app.Dialog? = null
+    var permDialog: android.app.Dialog? = null
+    var permResult: (() -> Unit)? = null
     private var customView: View? = null
     private var customCallback: WebChromeClient.CustomViewCallback? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -204,6 +208,7 @@ class BrowserActivity : Activity() {
             Intent.ACTION_WEB_SEARCH -> i.getStringExtra("query")?.let { resolve(it) }
             else -> null
         } ?: return false
+        popup?.dismiss(); closePanel() // citādi lapa atvērtos zem atvērtā paneļa
         newTab(url, cur?.incognito == true)
         return true
     }
@@ -346,9 +351,14 @@ class BrowserActivity : Activity() {
         bar = row().apply { setPadding(dp(8), dp(6), dp(4), dp(6)) }
         column.addView(bar, lp())
 
-        fieldBox = row().apply { setPadding(dp(10), 0, dp(4), 0) }
-        siteIcon = ImageView(this).apply { setImageResource(R.drawable.ic_search) }
-        fieldBox.addView(siteIcon, LinearLayout.LayoutParams(dp(18), dp(18)))
+        fieldBox = row().apply { setPadding(dp(2), 0, dp(4), 0) }
+        // pieskāriens – vietnes panelis (atļaujas, paroles, dati)
+        siteIcon = ImageView(this).apply {
+            setImageResource(R.drawable.ic_search); setPadding(dp(8), dp(12), dp(4), dp(12))
+            contentDescription = tr("Vietnes informācija")
+            setOnClickListener { cur?.let { if (!isInternal(it.url)) openSitePanel(it) else focusAddress() } }
+        }
+        fieldBox.addView(siteIcon, LinearLayout.LayoutParams(dp(30), dp(42)))
         address = EditText(this).apply {
             background = null
             setSingleLine()
@@ -357,7 +367,7 @@ class BrowserActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
             setSelectAllOnFocus(true)
-            setPadding(dp(8), dp(9), dp(4), dp(9))
+            setPadding(dp(4), dp(9), dp(4), dp(9))
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         }
         fieldBox.addView(address, lp(0, -2, 1f))
@@ -616,6 +626,8 @@ class BrowserActivity : Activity() {
     /** Pārslēdz parasto <-> slepeno režīmu. Abu režīmu cilnes paliek atvērtas. */
     fun switchMode() {
         popup?.dismiss()
+        lockPasswords(); permDialog?.dismiss()
+        promptBox.visibility = View.GONE; promptBox.removeAllViews()
         saveTabs(mode)
         cur?.web?.let { it.onPause(); webHolder.removeView(it) }
         mode = mode.other()
@@ -783,6 +795,14 @@ class BrowserActivity : Activity() {
 
     private fun flushCookies() {
         runCatching { loaded.forEach { m -> cookies(Tab(m, false, "", "", false)).flush() } }
+    }
+
+    /** Vienas vietnes sīkdatnes un glabātuve */
+    fun clearSiteStorage(t: Tab, host: String) {
+        clearSiteCookies(t, host)
+        val ws = if (multiProfile) ProfileStore.getInstance().getOrCreateProfile(profileName(t)).webStorage else android.webkit.WebStorage.getInstance()
+        val base = host.removePrefix("www.")
+        for (h in setOf(host, base, "www.$base")) for (s in listOf("https", "http")) ws.deleteOrigin("$s://$h")
     }
 
     fun clearSiteData(m: Mode) {
@@ -1064,11 +1084,18 @@ class BrowserActivity : Activity() {
             } catch (_: Exception) { fileCallback = null; false }
         }
 
-        override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
+        override fun onPermissionRequest(request: PermissionRequest) = onSitePermission(t, request)
+        override fun onPermissionRequestCanceled(request: PermissionRequest) { permDialog?.dismiss() }
+        override fun onGeolocationPermissionsHidePrompt() { permDialog?.dismiss() }
 
         override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
-            callback.invoke(origin, false, false)
+            onSiteLocation(t, origin, callback)
         }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_PERM) permResult?.let { permResult = null; it() }
     }
 
     @Deprecated("Deprecated in Java")
@@ -1118,71 +1145,82 @@ class BrowserActivity : Activity() {
         if (origin.scheme != "https" && host != "localhost") return
         val o = runCatching { JSONObject(data) }.getOrNull() ?: return
         when (o.optString("t")) {
+            "user" -> t.pwUser = Triple(siteOf(host), o.optString("u").take(200), System.currentTimeMillis())
             "save" -> {
                 if (!prefs.savePasswords || t.incognito) return
-                val user = o.optString("u").take(200)
                 val pass = o.optString("p").take(500)
                 if (pass.isEmpty()) return
                 if (pass.equals(host, true) || (view.url ?: "").contains(pass, true) && '.' in pass) return // adrese, nevis parole
                 val st = store(t.base)
-                if ((st.passwordsFor(host) + st.relatedPasswords(host)).any { it.user == user && it.pass == pass }) return
-                showSavePrompt(t, host, user, pass)
+                val known = st.passwordsFor(host) + st.relatedPasswords(host)
+                val recent = t.pwUser?.takeIf { it.first == siteOf(host) && System.currentTimeMillis() - it.third < 300_000 }?.second
+                val user = saveUser(known, o.optString("u").take(200), pass, recent) ?: return
+                if ("$host\n$pass" in t.pwNo) return
+                showSavePrompt(t, host, user, pass, known.any { it.host == host && it.user == user && user.isNotEmpty() })
             }
             "need" -> {
                 val cur = view.url?.let { Uri.parse(it).host }
                 if (cur != host || t.pwAskedFor == view.url) return
                 t.pwAskedFor = view.url
-                val exact = store(t.base).passwordsFor(host)
+                val (exact, related) = store(t.base).loginsFor(host)
                 // tās pašas vietnes citas adreses (saglabāts datorā ar www. u.tml.) – tikai izvēlnē, ar adresi
-                val related = store(t.base).relatedPasswords(host).filter { r -> exact.none { it.user == r.user && it.pass == r.pass } }
-                    .distinctBy { it.user + "\n" + it.pass }
-                val creds = exact + related
-                when {
-                    exact.size == 1 -> fillPw(view, exact[0])
-                    creds.isNotEmpty() -> {
-                        AlertDialog.Builder(this, dialogTheme())
-                            .setTitle(tr("Pieteikties vietnē {0}", host))
-                            .setItems(creds.map { c -> c.user.ifEmpty { tr("(bez lietotājvārda)") } + if (c.host != host) "  ·  ${c.host}" else "" }.toTypedArray()) { _, i -> fillPw(view, creds[i]) }
-                            .setNegativeButton(tr("Atcelt"), null)
-                            .show()
-                    }
-                }
+                if (exact.size == 1) fillPw(view, exact[0], false) else chooseLogin(view, host, exact + related)
+            }
+            // laukā jau ir cits lietotājs: ja tas ir saglabāts – viņa parole, citādi izvēle
+            "other" -> {
+                if (view.url?.let { Uri.parse(it).host } != host) return
+                val (exact, related) = store(t.base).loginsFor(host)
+                val all = exact + related
+                all.firstOrNull { it.user.equals(o.optString("u"), true) }?.let { fillPw(view, it, true) } ?: chooseLogin(view, host, all)
             }
         }
     }
 
-    private fun fillPw(view: WebView, c: Credential) {
-        view.evaluateJavascript("window.__bzFill&&window.__bzFill(${JSONObject.quote(c.user)},${JSONObject.quote(c.pass)})", null)
+    private fun chooseLogin(view: WebView, host: String, creds: List<Credential>) {
+        if (creds.isEmpty()) return
+        AlertDialog.Builder(this, dialogTheme())
+            .setTitle(tr("Pieteikties vietnē {0}", host))
+            .setItems(creds.map { c -> c.user.ifEmpty { tr("(bez lietotājvārda)") } + if (c.host != host) "  ·  ${c.host}" else "" }.toTypedArray()) { _, i ->
+                // pa to laiku lapa var būt nomainījusies – paroli dod tikai tai vietnei, par kuru jautāts
+                if (view.url?.let { Uri.parse(it).host } == host) fillPw(view, creds[i], true)
+            }
+            .setNegativeButton(tr("Atcelt"), null)
+            .show()
     }
 
-    private fun showSavePrompt(t: Tab, host: String, user: String, pass: String) {
+    private fun fillPw(view: WebView, c: Credential, force: Boolean) {
+        view.evaluateJavascript("window.__bzFill&&window.__bzFill(${JSONObject.quote(c.user)},${JSONObject.quote(c.pass)},$force)", null)
+    }
+
+    private fun showSavePrompt(t: Tab, host: String, user: String, pass: String, update: Boolean) {
         promptBox.removeAllViews()
-        val r = row().apply { setPadding(dp(14), dp(10), dp(8), dp(10)) }
+        val box = column().apply { setPadding(dp(14), dp(10), dp(8), dp(6)) }
+        val r = row()
         r.addView(ImageView(this).apply { setImageResource(R.drawable.ic_key); imageTintList = ColorStateList.valueOf(pal.accent) },
             LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(12) })
         val col = column()
-        col.addView(label(tr("Saglabāt paroli vietnei {0}?", host), pal.text, 14f, bold = true))
+        col.addView(label(if (update) tr("Atjaunināt paroli vietnei {0}?", host) else tr("Saglabāt paroli vietnei {0}?", host), pal.text, 14f, bold = true, lines = 2))
         // Lietotājs un paroles garums (punktos) – lai nevar sajaukt adresi ar paroli
-        col.addView(label(user.ifEmpty { tr("(bez lietotājvārda)") } + " · " + "•".repeat(pass.length.coerceIn(1, 12)), pal.dim, 12f))
+        col.addView(label(user.ifEmpty { tr("Lietotājs lapā nav atrasts – pievieno to") } + " · " + "•".repeat(pass.length.coerceIn(1, 12)), if (user.isEmpty()) pal.accent else pal.dim, 12.5f, lines = 2))
         r.addView(col, lp(0, -2, 1f))
-        val no = label(tr("Nē"), pal.dim, 14f).apply {
-            setPadding(dp(12), dp(8), dp(12), dp(8)); background = ripple(0, withAlpha(pal.text, 0x22), dp(8).toFloat())
-            setOnClickListener { promptBox.visibility = View.GONE }
+        box.addView(r)
+        fun hide() { promptBox.visibility = View.GONE; promptBox.removeAllViews() }
+        val st = store(t.base)
+        fun btn(s: String, main: Boolean, act: () -> Unit) = label(s, if (main) pal.accent else pal.dim, 14f, bold = main).apply {
+            setPadding(dp(12), dp(9), dp(12), dp(9)); background = ripple(0, withAlpha(pal.accent, 0x33), dp(8).toFloat()); setOnClickListener { act() }
         }
-        val yes = label(tr("Saglabāt"), pal.accent, 14f, bold = true).apply {
-            setPadding(dp(12), dp(8), dp(12), dp(8)); background = ripple(0, withAlpha(pal.accent, 0x33), dp(8).toFloat())
-            setOnClickListener {
-                store(t.base).savePassword(host, user, pass)
-                promptBox.visibility = View.GONE
-                toast(tr("Parole saglabāta"))
-            }
-        }
-        r.addView(no); r.addView(yes)
+        val edit = { hide(); credentialDialog(host, host, user, pass, user.isEmpty()) { _, u, n -> st.replacePassword(host, u, u, n) } }
+        val btns = row().apply { gravity = Gravity.END }
+        btns.addView(btn(tr("Nē"), false) { t.pwNo += "$host\n$pass"; hide() })
+        // bez lietotāja galvenā poga ir «Pievienot lietotāju»
+        btns.addView(btn(if (user.isEmpty()) tr("Pievienot lietotāju") else tr("Labot"), user.isEmpty(), edit))
+        btns.addView(btn(tr("Saglabāt"), user.isNotEmpty()) { st.replacePassword(host, user, user, pass); hide(); toast(tr("Parole saglabāta")) })
+        box.addView(btns, lp())
         promptBox.addView(hline(this, pal.divider))
-        promptBox.addView(r)
+        promptBox.addView(box)
         promptBox.visibility = View.VISIBLE
         val stamp = System.nanoTime().also { promptBox.tag = it }
-        promptBox.postDelayed({ if (promptBox.tag == stamp) promptBox.visibility = View.GONE }, 60_000)
+        promptBox.postDelayed({ if (promptBox.tag == stamp) hide() }, 60_000)
     }
 
     // ================= Palīgi =================

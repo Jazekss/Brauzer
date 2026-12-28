@@ -989,5 +989,21 @@
   "Konvertēt video…": "Convert video…",
   "Konvertēt audio…": "Convert audio…",
   "Šai straumei skaņa ir atsevišķi – lejupielādē to ar video pogu": "This stream has separate audio – download it with the video button",
-  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "This Converter version doesn't fit this Brauzer – update it in the extension store"
+  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "This Converter version doesn't fit this Brauzer – update it in the extension store",
+  "Noņemt lieko atstarpi vai neredzamo zīmi": "Remove the extra space or invisible character",
+  "Vietne tādus datus var neatzīt, lai gan tie izskatās pareizi": "The site may reject such data even though it looks right",
+  "Ir lieka atstarpe vai neredzama zīme – atver «Labot»": "Contains an extra space or invisible character – open “Edit”",
+  "Atļaujas un paroles": "Permissions and passwords",
+  "Bloķēts. To var mainīt, uzklikšķinot uz ikonas adreses joslā.": "Blocked. You can change this by clicking the icon in the address bar.",
+  "Windows neļauj programmām lietot: {0}": "Windows doesn't let apps use: {0}",
+  "Atvērt Windows iestatījumus": "Open Windows settings",
+  "Klikšķini, lai mainītu": "Click to change",
+  "Tevi šajā vietnē atteiks no konta.": "You will be signed out of this site.",
+  "Paziņojumi": "Notifications",
+  "Starpliktuves lasīšana": "Reading the clipboard",
+  "Vairāku failu lejupielāde": "Downloading several files",
+  "Failu labošana datorā": "Editing files on the computer",
+  "Kustību sensori": "Motion sensors",
+  "Datora fonti": "Computer fonts",
+  "Logu izvietošana ekrānos": "Placing windows on screens"
 }

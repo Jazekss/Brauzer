@@ -989,5 +989,21 @@
   "Konvertēt video…": "Конвертувати відео…",
   "Konvertēt audio…": "Конвертувати аудіо…",
   "Šai straumei skaņa ir atsevišķi – lejupielādē to ar video pogu": "У цього потоку звук окремо – завантаж його кнопкою відео",
-  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "Ця версія Конвертера не підходить до цього Brauzer – онови її в магазині розширень"
+  "Konvertētāja versija neder šim Brauzer – atjaunini to paplašinājumu veikalā": "Ця версія Конвертера не підходить до цього Brauzer – онови її в магазині розширень",
+  "Noņemt lieko atstarpi vai neredzamo zīmi": "Прибрати зайвий пробіл або невидимий символ",
+  "Vietne tādus datus var neatzīt, lai gan tie izskatās pareizi": "Сайт може не прийняти такі дані, хоча вони виглядають правильно",
+  "Ir lieka atstarpe vai neredzama zīme – atver «Labot»": "Є зайвий пробіл або невидимий символ – відкрий «Змінити»",
+  "Atļaujas un paroles": "Дозволи та паролі",
+  "Bloķēts. To var mainīt, uzklikšķinot uz ikonas adreses joslā.": "Заблоковано. Змінити можна, натиснувши значок в адресному рядку.",
+  "Windows neļauj programmām lietot: {0}": "Windows не дозволяє програмам використовувати: {0}",
+  "Atvērt Windows iestatījumus": "Відкрити параметри Windows",
+  "Klikšķini, lai mainītu": "Натисни, щоб змінити",
+  "Tevi šajā vietnē atteiks no konta.": "Ти вийдеш з облікового запису на цьому сайті.",
+  "Paziņojumi": "Сповіщення",
+  "Starpliktuves lasīšana": "Читання буфера обміну",
+  "Vairāku failu lejupielāde": "Завантаження кількох файлів",
+  "Failu labošana datorā": "Редагування файлів на комп'ютері",
+  "Kustību sensori": "Датчики руху",
+  "Datora fonti": "Шрифти комп'ютера",
+  "Logu izvietošana ekrānos": "Розміщення вікон на екранах"
 }

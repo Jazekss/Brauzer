@@ -285,7 +285,7 @@ public partial class MainWindow
         foot.Children.Add(count);
         var clear = UI.HoldButton(L.T("Dzēst visu informāciju"), () =>
         {
-            SiteStats.Clear(); S.AdAllow.Clear(); S.ConsentAllow.Clear(); S.Save();
+            SiteStats.Clear(); S.SitePerms.Clear(); S.AdAllow.Clear(); S.ConsentAllow.Clear(); S.Save();
             foreach (var mw in App.Windows) { foreach (var x in mw.Tabs) _ = mw.UpdateOffScriptAsync(x); mw.UpdateBlocked(); }
             Fill();
         });
@@ -318,7 +318,7 @@ public partial class MainWindow
         void Fill()
         {
             list.Children.Clear();
-            var hosts = SiteStats.All.Keys.Concat(S.AdAllow).Concat(S.ConsentAllow).Distinct()
+            var hosts = SiteStats.All.Keys.Concat(S.SitePerms.Keys).Concat(S.AdAllow).Concat(S.ConsentAllow).Distinct()
                 .Where(h => filter.Length == 0 || h.Contains(filter))
                 .OrderByDescending(h => S.AdAllow.Contains(h) || S.ConsentAllow.Contains(h))
                 .ThenByDescending(h => SiteStats.All.TryGetValue(h, out var e) ? e.Seen : default)
@@ -344,13 +344,15 @@ public partial class MainWindow
                 tx.Children.Add(name);
                 tx.Children.Add(UI.Text(parts.Count > 0 ? string.Join(" · ", parts) : "—", 12, "Dim"));
                 row.Children.Add(tx);
+                name.Cursor = Cursors.Hand; name.ToolTip = L.T("Atļaujas un paroles");
+                name.MouseLeftButtonUp += (_, _) => ShowSitePanel(hh, false, null, name);
                 var ad = UI.Switch(!S.AdAllow.Contains(h), v => { S.AdAllow.Remove(hh); if (!v) S.AdAllow.Add(hh); Changed(); });
                 ad.ToolTip = L.T("Reklāmu bloķētājs"); ad.VerticalAlignment = VerticalAlignment.Center; ad.HorizontalAlignment = HorizontalAlignment.Center;
                 Grid.SetColumn(ad, 1); row.Children.Add(ad);
                 var ck = UI.Switch(!S.ConsentAllow.Contains(h), v => { S.ConsentAllow.Remove(hh); if (!v) S.ConsentAllow.Add(hh); Changed(); });
                 ck.ToolTip = L.T("Aizvērt sīkdatņu un uznirstošos logus"); ck.VerticalAlignment = VerticalAlignment.Center; ck.HorizontalAlignment = HorizontalAlignment.Center;
                 Grid.SetColumn(ck, 2); row.Children.Add(ck);
-                var del = UI.IconButton("\uE74D", () => { SiteStats.Remove(hh); S.AdAllow.Remove(hh); S.ConsentAllow.Remove(hh); Changed(); Fill(); }, L.T("Dzēst informāciju un izņēmumus"));
+                var del = UI.IconButton("\uE74D", () => { SiteStats.Remove(hh); S.SitePerms.Remove(hh); S.AdAllow.Remove(hh); S.ConsentAllow.Remove(hh); Changed(); Fill(); }, L.T("Dzēst informāciju un izņēmumus"));
                 del.VerticalAlignment = VerticalAlignment.Center;
                 Grid.SetColumn(del, 3); row.Children.Add(del);
                 var b = new Border { Child = row, BorderThickness = new Thickness(0, 0, 0, 1) };

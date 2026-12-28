@@ -508,6 +508,37 @@ public static class Store
     public static void SavePassword(string host, string user, string pass, bool secret = false) =>
         Exec("INSERT OR REPLACE INTO " + PwTable(secret) + "(host, user, enc, ts) VALUES($h, $u, $e, $n)", ("$h", host), ("$u", user), ("$e", Enc(pass)), ("$n", Now()));
 
+    /// <summary>Saglabā (arī ar mainītu lietotāju); ieraksts bez lietotāja ar to pašu paroli kļūst lieks</summary>
+    public static void ReplacePassword(string host, string oldUser, string user, string pass, bool secret = false)
+    {
+        if (oldUser != user) DeletePassword(host, oldUser, secret);
+        if (user.Length > 0 && PasswordsFor(host, secret).Any(c => c.User.Length == 0 && c.Pass == pass)) DeletePassword(host, "", secret);
+        SavePassword(host, user, pass, secret);
+    }
+
+    /// <summary>Konti pieteikšanās laukiem: šīs adreses un tās pašas vietnes citu adrešu. Bez lietotāja – tikai, ja cita nav.</summary>
+    public static (List<Credential> Exact, List<Credential> Related) LoginsFor(string host, bool secret = false)
+    {
+        var exact = PasswordsFor(host, secret);
+        var rel = RelatedPasswords(host, secret).Where(r => !exact.Any(c => c.User == r.User && c.Pass == r.Pass)).GroupBy(r => r.User + "\n" + r.Pass).Select(g => g.First()).ToList();
+        if (exact.Concat(rel).Any(c => c.User.Length > 0)) { exact.RemoveAll(c => c.User.Length == 0); rel.RemoveAll(c => c.User.Length == 0); }
+        return (exact, rel);
+    }
+
+    // Slepenā režīma vietņu atļaujas – šifrētas, vietnes nosaukums tikai kā kontrolsumma
+    public static Dictionary<string, bool>? SecretPerms(string site)
+    {
+        Exec("CREATE TABLE IF NOT EXISTS secret_perms(k TEXT PRIMARY KEY, enc BLOB)");
+        var e = Query("SELECT enc FROM secret_perms WHERE k = $k", r => (byte[])r[0], ("$k", HashKey("perm:" + site))).FirstOrDefault();
+        try { return e == null ? null : JsonSerializer.Deserialize<Dictionary<string, bool>>(Dec(e)); } catch { return null; }
+    }
+    public static void SetSecretPerms(string site, Dictionary<string, bool> d)
+    {
+        Exec("CREATE TABLE IF NOT EXISTS secret_perms(k TEXT PRIMARY KEY, enc BLOB)");
+        if (d.Count == 0) Exec("DELETE FROM secret_perms WHERE k = $k", ("$k", HashKey("perm:" + site)));
+        else Exec("INSERT OR REPLACE INTO secret_perms(k, enc) VALUES($k, $e)", ("$k", HashKey("perm:" + site)), ("$e", Enc(JsonSerializer.Serialize(d))));
+    }
+
     public static List<Credential> PasswordsFor(string host, bool secret = false) => ReadPw(secret, "WHERE host = $h", ("$h", host));
 
     /// <summary>Tās pašas vietnes citu adrešu paroles (m.facebook.com ↔ www.facebook.com, oho.lv ↔ www.oho.lv) –
