@@ -1007,5 +1007,9 @@
   "Datora fonti": "Computer fonts",
   "Logu izvietošana ekrānos": "Placing windows on screens",
   "Vidējais klikšķis atver fonā": "Middle-click opens in background",
-  "Saite, uz kuras uzklikšķina ar ripulīti vai turot Ctrl, atveras fonā, un tu paliec tajā pašā lapā. Ar Shift – uzreiz pārslēdzas.": "A link clicked with the wheel or while holding Ctrl opens in the background and you stay on the same page. With Shift it switches at once."
+  "Saite, uz kuras uzklikšķina ar ripulīti vai turot Ctrl, atveras fonā, un tu paliec tajā pašā lapā. Ar Shift – uzreiz pārslēdzas.": "A link clicked with the wheel or while holding Ctrl opens in the background and you stay on the same page. With Shift it switches at once.",
+  "Taimeris: laiks ir beidzies": "Timer: time is up",
+  "Mūzika skan tālāk. Atskaņotāju atver ar nots pogu augšā.": "Music keeps playing. Open the player with the note button at the top.",
+  "Jaunās cilnes lapa": "New tab page",
+  "Sveiciens, saites, uzdevumi, jaunumi un citi bloki. Ko rādīt, izvēlas pašā cilnē apakšējā stūrī. Izslēgts – tukša cilne.": "Greeting, links, tasks, news and other blocks. Choose what to show in the bottom corner of the tab itself. Off – an empty tab."
 }

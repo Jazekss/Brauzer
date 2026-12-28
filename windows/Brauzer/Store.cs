@@ -236,16 +236,22 @@ public static class Store
             ("$u", url), ("$t", title ?? ""), ("$h", u.Host), ("$n", last), ("$d", dev), ("$dn", devName));
     }
 
+    /// <summary>Visvairāk apmeklētās lapas (jaunajai cilnei)</summary>
+    public static List<(string Url, string Title, int Visits, long Last)> MostVisited(int limit) =>
+        Query("SELECT url, title, visits, last FROM history WHERE url LIKE 'http%' ORDER BY visits DESC, last DESC LIMIT $n", r => (r.GetString(0), r.IsDBNull(1) ? "" : r.GetString(1), r.GetInt32(2), r.GetInt64(3)), ("$n", limit));
+
     public static void DeleteHistory(string url, bool secret = false)
     {
         if (secret) { lock (Lock) SecretHist.Remove(url); Exec("DELETE FROM secret_history WHERE k = $k", ("$k", HashKey(url))); return; }
         Exec("DELETE FROM history WHERE url = $u", ("$u", url));
+        StartPage.ForgetTop();
     }
 
     public static void ClearHistory(bool secret = false)
     {
         if (secret) { lock (Lock) SecretHist.Clear(); Exec("DELETE FROM secret_history"); return; }
         Exec("DELETE FROM history");
+        MainWindow.RefreshStarts();
     }
 
     /// <summary>Ieteikumi adreses joslā: grāmatzīmes, tad bieži apmeklētās lapas.

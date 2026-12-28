@@ -9,7 +9,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>Brauzer</AssemblyName>
     <RootNamespace>Brauzer</RootNamespace>
-    <Version>0.2.36</Version>
+    <Version>0.2.37</Version>
     <Product>Brauzer</Product>
     <Company>JKapps</Company>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
@@ -35,6 +35,7 @@
     <Content Include="ext\URLguard_chrome.zip" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\config\youtube.json" Link="ext\youtube.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\i18n\*.json" Link="i18n\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\app\src\main\assets\start\*.*" Link="start\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\extensions\cookies\content.js" Link="scripts\cookies.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\scripts\passwords.js" Link="scripts\passwords.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\app\src\main\assets\scripts\pweye.js" Link="scripts\pweye.js" CopyToOutputDirectory="PreserveNewest" />

@@ -66,14 +66,13 @@ public class BrowserTab : INotifyPropertyChanged
         PendingUrl = url;
         this.title = title;
         View.Children.Add(Web);
-        View.Children.Add(StartLayer);
         Frame.Child = View;
         LastActive = DateTime.Now;
     }
 
-    /// <summary>Lapa + virs tās jaunās cilnes ātrās saites (kamēr tās redzamas, WebView2 ir paslēpts – HWND vienmēr būtu virspusē)</summary>
     public Grid View { get; } = new();
-    public Border StartLayer { get; } = new() { Visibility = Visibility.Collapsed };
+    /// <summary>Jaunās cilnes lapas atslēga: ziņas pieņem tikai no lapas, ko ierakstījis pats Brauzer ("" – cita lapa)</summary>
+    public string StartKey = "", StartSig = "";
 
     // ---------- Iekšējā lapa (brauzer://...) ----------
     FrameworkElement? page;

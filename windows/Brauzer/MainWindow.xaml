@@ -331,6 +331,7 @@
                     </Button>
                     <!-- Piespraustie paplašinājumi -->
                     <StackPanel x:Name="PinnedExtsBar" Orientation="Horizontal"/>
+                    <Button x:Name="PlayerBtn" Style="{StaticResource NavBtn}" Content="&#xE8D6;" Click="Player_Click" Visibility="Collapsed"/>
                     <Button x:Name="ExtensionsBtn" Style="{StaticResource NavBtn}" Content="&#xEA86;" Click="Extensions_Click"/>
                     <Grid>
                         <Button x:Name="DownloadsBtn" Style="{StaticResource NavBtn}" Content="&#xE896;" Click="Downloads_Click"/>

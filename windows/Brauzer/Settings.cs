@@ -36,7 +36,11 @@ public class Settings
     public bool ShowPerf { get; set; }
     /// <summary>Piespraustie paplašinājumi (ikonas blakus paplašinājumu pogai)</summary>
     public List<string> PinnedExts { get; set; } = new();
-    /// <summary>Jaunās cilnes ātrās saites (flīzes)</summary>
+    /// <summary>Jaunās cilnes lapa (izslēgta – tukša cilne)</summary>
+    public bool StartOn { get; set; } = true;
+    /// <summary>Vietnes, ko lietotājs noņēmis no biežāk lietotajām</summary>
+    public List<string> StartHidden { get; set; } = new();
+    /// <summary>Jaunās cilnes piespraustās saites</summary>
     public List<QuickLink> QuickLinks { get; set; } = new();
     public bool QuickLinksOn { get; set; } = true;
     /// <summary>Imports no citiem pārlūkiem (sinhronizēšanai)</summary>

@@ -1,6 +1,6 @@
 // Brauzer Smart Dark: gaišām lapām ieslēdz tumšo režīmu (vietnes ar savu tumšo dizainu jau ir tumšas – tās neaiztiek)
 (function () {
-  if (window.top !== window) return;
+  if (window.top !== window || !/^(https?|file):$/.test(location.protocol)) return; // Brauzer paša lapām savas krāsas
   function lum(c) {
     var m = c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
     if (!m || (m[4] !== undefined && +m[4] < 0.1)) return -1;

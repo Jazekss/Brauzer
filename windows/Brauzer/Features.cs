@@ -125,6 +125,7 @@ public partial class MainWindow
             if (kind is "pick" or "pickx") { OnPickMessage(t, r, kind); return; }
             if (kind == "unhide") { OnUnhideMessage(t, r); return; }
             if (kind == "dev") { DevOnMessage(t, r); return; }
+            if (kind == "start") { OnStartMessage(t, r); return; }
             if (kind == "bgclick") { t.BgClickUntil = DateTime.UtcNow.AddSeconds(1); return; }
             if (kind == "eyedrop") { OnEyeDropMessage(t); return; }
             if (kind == "cws" && e.Source.StartsWith("https://" + ChromeStore.Host + "/") && r.TryGetProperty("id", out var cid) && cid.GetString() is { } cids && t.Web.CoreWebView2 is { } ccw)

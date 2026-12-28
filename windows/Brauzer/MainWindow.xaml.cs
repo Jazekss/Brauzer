@@ -186,7 +186,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (!e.IsNewDocument) RecordVisit(t); // lapas iekšēja pāreja (history.pushState)
             if (e.IsNewDocument) { t.Media.Clear(); t.MediaChildren.Clear(); t.MediaDirs.Clear(); }
             ApplySiteMute(t);
-            UpdateStart(t);
             if (t == cur) { UpdateAddress(); UpdateMedia(); }
         };
         cw.NavigationStarting += (_, e) =>
@@ -206,7 +205,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.NavigationCompleted += (_, e) =>
         {
             t.Loading = false;
-            UpdateStart(t); // arī ja navigācija kļuva par lejupielādi (SourceChanged nepienāk)
+            if (cw.Source == "about:blank" && (e.IsSuccess || t.StartKey.Length == 0)) _ = InjectStartAsync(t); // jaunās cilnes lapa; arī ja navigācija kļuva par lejupielādi
             if (t == cur) UpdateBlocked();   // startā adrese vēl nebija zināma
             if (e.IsSuccess) RecordVisit(t);
             if (e.IsSuccess && pendingHideEdit.Remove(t)) _ = RunHideEditorAsync(t);
@@ -265,6 +264,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All);
         cw.WebResourceRequested += (_, e) =>
         {
+            // jaunās cilnes rakstu attēli – bez vietņu sīkdatnēm
+            if (t.StartKey.Length > 0) { if (e.ResourceContext == CoreWebView2WebResourceContext.Image) try { e.Request.Headers.RemoveHeader("Cookie"); } catch { } return; }
             if (S.ExtOn("media", t.Incognito) && e.ResourceContext is CoreWebView2WebResourceContext.Media or CoreWebView2WebResourceContext.XmlHttpRequest or CoreWebView2WebResourceContext.Fetch or CoreWebView2WebResourceContext.Other
                 && VideoGrab.Sniff(t, e.Request.Uri) && t == cur) UpdateMedia();
             if (!S.ExtOn("adblock", t.Incognito) || e.ResourceContext == CoreWebView2WebResourceContext.Document) return;
@@ -385,7 +386,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (framed) t.Frame.SetResourceReference(Border.BorderBrushProperty, active ? "Accent" : "Divider");
         t.Frame.Visibility = Visibility.Visible;
         t.Web.Visibility = Visibility.Visible;
-        UpdateStart(t);
     }
 
     public void CloseTab(BrowserTab t)
@@ -849,6 +849,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SaveSecretOnClose();
         StopMonitors();
         App.Windows.Remove(this);
+        if (App.Windows.Count == 0) { StartPage.Flush(); MusicPlayer.Stop(); }
         foreach (var t in Tabs) (t.Page as IDisposable)?.Dispose();
     }
 
