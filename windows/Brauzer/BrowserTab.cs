@@ -51,6 +51,10 @@ public class BrowserTab : INotifyPropertyChanged
     public readonly HashSet<string> PwNo = new();
     /// <summary>Līdz šim brīdim jaunu cilni no šīs lapas ver fonā (vidējais klikšķis uz saites)</summary>
     public DateTime BgClickUntil;
+    /// <summary>Pieteikšanās lodziņš: šī lapa ir atsevišķā logā, nevis ciļņu joslā</summary>
+    public Window? Popup;
+    /// <summary>Lapu atvēra cita lapa un pati to aizpilda (window.open) – Brauzer tajā neko neraksta un nenavigē</summary>
+    public bool Linked;
     /// <summary>Cilne, no kuras šī atvērta fonā</summary>
     public BrowserTab? OpenedFrom;
     /// <summary>Šī cilne atvērta video lejupielādes servisā: "servisa id|vietne" – adreses joslā rāda 👍/👎</summary>

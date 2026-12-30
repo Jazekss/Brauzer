@@ -216,6 +216,13 @@ fun BrowserActivity.openPasswords(query: String = "") {
     }, body)
 }
 
+/** «Parole» ir pašas vietnes adrese (gribu.lv vietnē www.gribu.lv) – to laukā ielikusi sistēmas aizpilde */
+fun isAddress(host: String, pass: String): Boolean {
+    fun n(s: String) = s.trim().lowercase().substringAfter("://").trimEnd('/').removePrefix("www.")
+    val p = n(pass); val h = n(host)
+    return '.' in p && (p == h || p == siteOf(h))
+}
+
 /** Saraksta rinda: vietne, lietotājs un brīdinājums, ja kaut kas nav kārtībā */
 fun BrowserActivity.credentialRow(c: Credential, showHost: Boolean = true, onClick: () -> Unit): View {
     val p = pal
@@ -226,7 +233,8 @@ fun BrowserActivity.credentialRow(c: Credential, showHost: Boolean = true, onCli
     if (showHost) col.addView(label(c.host, p.text, 14.5f))
     val odd = oddChars(c.pass) || oddChars(c.user)
     col.addView(label(c.user.ifEmpty { tr("Nav lietotāja – pieskaries, lai pievienotu") }, if (c.user.isEmpty()) p.accent else if (showHost) p.dim else p.text, if (showHost) 12.5f else 14.5f))
-    if (odd) col.addView(label(tr("Ir lieka atstarpe vai neredzama zīme"), p.accent, 12f))
+    if (isAddress(c.host, c.pass)) col.addView(label(tr("Te ir vietnes adrese, nevis parole – izdzēs šo ierakstu"), p.accent, 12f, lines = 2))
+    else if (odd) col.addView(label(tr("Ir lieka atstarpe vai neredzama zīme"), p.accent, 12f))
     r.addView(col, lp(0, -2, 1f))
     r.addView(label(tr("Labot"), p.accent, 13f, bold = true))
     return r

@@ -2,11 +2,11 @@
 (function () {
   if (window.top !== window) return;
   var T = BZX.T({
-    en: { on: 'Font inspector: hover over text, click to copy CSS, Esc to stop', copied: 'CSS copied', font: 'Font', rendered: 'Shown with', size: 'Size', weight: 'Weight', lh: 'Line height', color: 'Color' },
-    lv: { on: 'Fontu noteicējs: uzbrauc uz teksta, klikšķis nokopē CSS, Esc – beigt', copied: 'CSS nokopēts', font: 'Fonts', rendered: 'Rāda ar', size: 'Izmērs', weight: 'Biezums', lh: 'Rindas augstums', color: 'Krāsa' },
-    ru: { on: 'Определитель шрифтов: наведите на текст, щелчок копирует CSS, Esc – выход', copied: 'CSS скопирован', font: 'Шрифт', rendered: 'Показан', size: 'Размер', weight: 'Насыщенность', lh: 'Высота строки', color: 'Цвет' },
-    uk: { on: 'Визначник шрифтів: наведіть на текст, клацання копіює CSS, Esc – вихід', copied: 'CSS скопійовано', font: 'Шрифт', rendered: 'Показано', size: 'Розмір', weight: 'Товщина', lh: 'Висота рядка', color: 'Колір' },
-    de: { on: 'Schrift-Inspektor: über Text fahren, Klick kopiert CSS, Esc beendet', copied: 'CSS kopiert', font: 'Schrift', rendered: 'Angezeigt mit', size: 'Größe', weight: 'Stärke', lh: 'Zeilenhöhe', color: 'Farbe' }
+    en: { tap: 'Font inspector: tap text to see the font and copy CSS; run it again to stop', on: 'Font inspector: hover over text, click to copy CSS, Esc to stop', copied: 'CSS copied', font: 'Font', rendered: 'Shown with', size: 'Size', weight: 'Weight', lh: 'Line height', color: 'Color' },
+    lv: { tap: 'Fontu noteicējs: pieskaries tekstam – redzēsi fontu un nokopēs CSS; beigt – palaid vēlreiz', on: 'Fontu noteicējs: uzbrauc uz teksta, klikšķis nokopē CSS, Esc – beigt', copied: 'CSS nokopēts', font: 'Fonts', rendered: 'Rāda ar', size: 'Izmērs', weight: 'Biezums', lh: 'Rindas augstums', color: 'Krāsa' },
+    ru: { tap: 'Определитель шрифтов: коснитесь текста – покажет шрифт и скопирует CSS; выход – запустите ещё раз', on: 'Определитель шрифтов: наведите на текст, щелчок копирует CSS, Esc – выход', copied: 'CSS скопирован', font: 'Шрифт', rendered: 'Показан', size: 'Размер', weight: 'Насыщенность', lh: 'Высота строки', color: 'Цвет' },
+    uk: { tap: 'Визначник шрифтів: торкніться тексту – покаже шрифт і скопіює CSS; вихід – запустіть ще раз', on: 'Визначник шрифтів: наведіть на текст, клацання копіює CSS, Esc – вихід', copied: 'CSS скопійовано', font: 'Шрифт', rendered: 'Показано', size: 'Розмір', weight: 'Товщина', lh: 'Висота рядка', color: 'Колір' },
+    de: { tap: 'Schrift-Inspektor: Text antippen zeigt die Schrift und kopiert CSS; zum Beenden erneut starten', on: 'Schrift-Inspektor: über Text fahren, Klick kopiert CSS, Esc beendet', copied: 'CSS kopiert', font: 'Schrift', rendered: 'Angezeigt mit', size: 'Größe', weight: 'Stärke', lh: 'Zeilenhöhe', color: 'Farbe' }
   });
   var on = false, tip = null, last = null;
   function firstAvailable(list) {
@@ -35,7 +35,7 @@
       var b = BZX.el('span', '', r[1]); b.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px'; d.appendChild(b); tip.appendChild(d);
     });
     var x = e.clientX + 16, y = e.clientY + 16;
-    if (x + 320 > innerWidth) x = e.clientX - 330; if (y + 150 > innerHeight) y = e.clientY - 160;
+    if (x + 320 > innerWidth) x = Math.max(8, Math.min(innerWidth - 318, e.clientX - 330)); if (y + 150 > innerHeight) y = e.clientY - 160;
     tip.style.left = x + 'px'; tip.style.top = y + 'px';
   }
   function click(e) { e.preventDefault(); e.stopPropagation(); BZX.copy(css(info(e.target))); BZX.toast(T('copied')); }
@@ -45,7 +45,7 @@
     tip = BZX.el('div', 'p'); tip.style.cssText = 'position:fixed;width:310px;padding:10px 12px;pointer-events:none;font-size:12.5px;right:auto;max-height:none';
     BZX.root().appendChild(tip);
     document.addEventListener('mousemove', move, true); document.addEventListener('click', click, true); document.addEventListener('keydown', key, true);
-    BZX.toast(T('on'), 3000);
+    BZX.toast(T(matchMedia('(pointer:coarse)').matches ? 'tap' : 'on'), 3500);
   }
   function stop() {
     on = false; if (tip) tip.remove(); tip = null;

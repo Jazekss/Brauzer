@@ -341,7 +341,7 @@ public static class Importer
         var n = 0;
         foreach (var q in links)
             if (!App.S.QuickLinks.Any(x => x.Url.TrimEnd('/').Equals(q.Url.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))) { App.S.QuickLinks.Add(q); n++; }
-        if (n > 0) App.S.Save();
+        if (n > 0) StartPage.PinsChanged(false);
         return n;
     }
 

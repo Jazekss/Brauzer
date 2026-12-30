@@ -290,8 +290,8 @@ public partial class SettingsPage : Grid, IDisposable
             (S.FiltersUpdated == default ? L.T("vēl nav") : S.FiltersUpdated.ToLocalTime().ToString("g")),
             UI.HStack(10, UI.Button(L.T("Atjaunināt sarakstus"), async () => { await AdBlock.UpdateAsync(S, force: true); Refresh(); }),
                 UI.Switch(S.ExtOn("adblock", false), v => Extensions.Set("adblock", false, v))));
-        Add(pr, L.T("Sīkdatņu logu noraidītājs"), L.T("Sīkdatņu paziņojumos izvēlas «Noraidīt visu»"), UI.Switch(S.ExtOn("cookies", false), v => Extensions.Set("cookies", false, v)));
-        Add(pr, L.T("Ja noraidīt nevar – piekrist"), L.T("Logs pazūd arī tad, ja tajā ir tikai «Piekrītu» (kā Brave). Vecuma apstiprinājumus neaiztiek."),
+        Add(pr, L.T("Sīkdatņu logu apstiprinātājs"), L.T("Sīkdatņu paziņojumos izvēlas «Apstiprināt visu»"), UI.Switch(S.ExtOn("cookies", false), v => Extensions.Set("cookies", false, v)));
+        Add(pr, L.T("Apstiprināt, nevis noraidīt"), L.T("Daudzas lapas bez piekrišanas nestrādā pareizi. Izslēgts – pārlūks paziņojumus tikai noraida."),
             UI.Switch(S.ConsentAccept, v => { S.ConsentAccept = v; S.Save(); foreach (var w in App.Windows) foreach (var x in w.Tabs) _ = w.UpdateOffScriptAsync(x); }));
         Add(pr, L.T("Vietnes"), L.T("Bloķētās reklāmas, sīkdatņu un uznirstošie logi katrā vietnē; izņēmumi, kur bloķētāju vai logu aizvēršanu izslēgt. Ātri: ikonas adreses joslā."),
             UI.Button(L.T("Atvērt ({0})", SiteStats.All.Keys.Concat(S.AdAllow).Concat(S.ConsentAllow).Distinct().Count()), () => { win.ShowSitesWindow(); Refresh(); }));

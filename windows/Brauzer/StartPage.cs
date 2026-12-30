@@ -47,17 +47,19 @@ public partial class MainWindow
                 d["plain"] = true;
                 d["logo"] = startLogo ??= "data:image/png;base64," + Convert.ToBase64String(Png(RenderLogo(176)));
                 if (FindResource("Bg") is SolidColorBrush b) d["bg"] = $"#{b.Color.R:X2}{b.Color.G:X2}{b.Color.B:X2}";
+                // slepenajā režīmā – savas saites (tikai pašam pievienotās)
+                if (!t.Incognito) { var sl = await Task.Run(() => StartPage.Links(true)); if (t.StartKey != key) return; d["links"] = sl; }
             }
             else
             {
-                var links = await Task.Run(StartPage.Links);
+                var links = await Task.Run(() => StartPage.Links(false));
                 if (t.StartKey != key) return;
                 StartPage.Fill(d);
                 d["links"] = links;
             }
             var html = startHtml.Replace("/*%%DATA%%*/{}", d.ToJsonString());
             await cw.ExecuteScriptAsync("document.open();document.write(" + JsonSerializer.Serialize(html) + ");document.close()");
-            if (!t.Private) StartPage.FetchIcons();
+            if (!t.Incognito) StartPage.FetchIcons(t.Secret);
         }
         catch (Exception ex) { App.Log(ex); }
     }
@@ -77,8 +79,10 @@ public partial class MainWindow
         try
         {
             StartPage.ForgetTop();
-            var o = new JsonObject { ["linksOn"] = App.S.QuickLinksOn, ["links"] = await Task.Run(StartPage.Links) };
+            var o = new JsonObject { ["linksOn"] = App.S.QuickLinksOn, ["links"] = await Task.Run(() => StartPage.Links(false)) };
             StartPage.Push(o);
+            if (App.Windows.Any(w => w.Tabs.Any(t => t.Secret && t.StartKey.Length > 0)))
+                StartPage.Push(new JsonObject { ["links"] = await Task.Run(() => StartPage.Links(true)) }, secret: true);
         }
         catch (Exception ex) { App.Log(ex); }
     }
@@ -88,8 +92,11 @@ public partial class MainWindow
     {
         string P(string k) => r.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
         bool Is(string k) => r.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.True;
-        if (t.StartKey.Length == 0 || P("k") != t.StartKey || !IsBlank(t.Url) || t.Private) return;
+        if (t.StartKey.Length == 0 || P("k") != t.StartKey || !IsBlank(t.Url) || t.Incognito) return;
         var u = P("u");
+        var sec = t.Secret;
+        if (sec && P("a") is not ("open" or "ladd" or "ledit" or "lpin" or "ldel" or "lmove")) return;
+        var pins = StartPage.Pins(sec);
         switch (P("a"))
         {
             case "save": if (r.TryGetProperty("s", out var s) && s.ValueKind == JsonValueKind.Object) StartPage.Save(s.GetRawText(), t); break;
@@ -97,24 +104,24 @@ public partial class MainWindow
             case "ladd":
             case "ledit":
                 if (StartPage.WebUrl(u) is not { } nu) { Dispatcher.BeginInvoke(() => Toast(L.T("Nederīga adrese"))); break; }
-                var q = S.QuickLinks.FirstOrDefault(x => x.Url == P("old")) ?? S.QuickLinks.FirstOrDefault(x => x.Url == nu);
-                if (q == null) S.QuickLinks.Add(q = new QuickLink());
+                var q = pins.FirstOrDefault(x => x.Url == P("old")) ?? pins.FirstOrDefault(x => x.Url == nu);
+                if (q == null) pins.Add(q = new QuickLink());
                 q.Url = nu; q.Title = P("n");
-                S.StartHidden.Remove(StartPage.Site(nu));
-                S.Save(); RefreshStarts(); break;
+                if (!sec) S.StartHidden.Remove(StartPage.Site(nu));
+                StartPage.PinsChanged(sec); break;
             case "lpin":
-                S.QuickLinks.RemoveAll(x => x.Url == u);
-                if (Is("on") && StartPage.WebUrl(u) != null) S.QuickLinks.Add(new QuickLink { Url = u, Title = P("n") });
-                S.Save(); RefreshStarts(); break;
+                pins.RemoveAll(x => x.Url == u);
+                if (Is("on") && StartPage.WebUrl(u) != null) pins.Add(new QuickLink { Url = u, Title = P("n") });
+                StartPage.PinsChanged(sec); break;
             case "ldel":
-                S.QuickLinks.RemoveAll(x => x.Url == u);
-                if (StartPage.Site(u) is { Length: > 0 } site && !S.StartHidden.Contains(site)) S.StartHidden.Add(site);
-                S.Save(); RefreshStarts(); break;
+                pins.RemoveAll(x => x.Url == u);
+                if (!sec && StartPage.Site(u) is { Length: > 0 } site && !S.StartHidden.Contains(site)) S.StartHidden.Add(site);
+                StartPage.PinsChanged(sec); break;
             case "lmove":
-                var i = S.QuickLinks.FindIndex(x => x.Url == u); var j = i + (r.TryGetProperty("by", out var by) && by.GetInt32() < 0 ? -1 : 1);
-                if (i < 0 || j < 0 || j >= S.QuickLinks.Count) break;
-                (S.QuickLinks[i], S.QuickLinks[j]) = (S.QuickLinks[j], S.QuickLinks[i]);
-                S.Save(); RefreshStarts(); break;
+                var i = pins.FindIndex(x => x.Url == u); var j = i + (r.TryGetProperty("by", out var by) && by.GetInt32() < 0 ? -1 : 1);
+                if (i < 0 || j < 0 || j >= pins.Count) break;
+                (pins[i], pins[j]) = (pins[j], pins[i]);
+                StartPage.PinsChanged(sec); break;
             case "linkson": S.QuickLinksOn = Is("on"); S.Save(); RefreshStarts(); break;
             case "srcs": _ = Task.Run(() => QuickLinkSources().Select(x => x.Name).Take(4).ToArray()).ContinueWith(x => { if (x.IsCompletedSuccessfully) StartPage.PushTo(t, new JsonObject { ["srcs"] = new JsonArray(x.Result.Select(n => (JsonNode)n!).ToArray()) }); }, TaskScheduler.FromCurrentSynchronizationContext()); break;
             case "imp": var n = P("n"); Dispatcher.BeginInvoke(() => { if (QuickLinkSources().FirstOrDefault(x => x.Name == n) is { } src) ImportQuickLinks(src); }); break;
@@ -216,15 +223,15 @@ static class StartPage
         catch (Exception ex) { App.Log(ex); }
     }
 
-    internal static void Push(JsonObject o, BrowserTab? except = null)
+    internal static void Push(JsonObject o, BrowserTab? except = null, bool secret = false)
     {
         var js = "window.__bz&&__bz(" + o.ToJsonString() + ")";
-        foreach (var w in App.Windows) foreach (var t in w.Tabs) if (t != except) Send(t, js);
+        foreach (var w in App.Windows) foreach (var t in w.Tabs) if (t != except && t.Secret == secret) Send(t, js);
     }
     internal static void PushTo(BrowserTab t, JsonObject o) => Send(t, "window.__bz&&__bz(" + o.ToJsonString() + ")");
     static async void Send(BrowserTab t, string js)
     {
-        if (t.StartKey.Length == 0 || t.Private || t.Sleeping || t.Web.CoreWebView2 is not { } cw || !MainWindow.IsBlank(cw.Source)) return;
+        if (t.StartKey.Length == 0 || t.Incognito || t.Sleeping || t.Web.CoreWebView2 is not { } cw || !MainWindow.IsBlank(cw.Source)) return;
         try { await cw.ExecuteScriptAsync(js); } catch { }
     }
 
@@ -286,18 +293,61 @@ static class StartPage
         return char.ToUpperInvariant(w[0]) + w[1..];
     }
 
-    internal static JsonArray Links()
+    /// <summary>Pašam pievienotās saites: parastajā režīmā iestatījumos, slepenajā – šifrētas datubāzē</summary>
+    internal static List<QuickLink> Pins(bool secret) => secret ? Store.SecretLinks() : App.S.QuickLinks;
+
+    static void Number(List<QuickLink> l) { for (var i = 0; i < l.Count; i++) l[i].Pos = i; }
+
+    /// <summary>Saites mainītas: saglabā, atjauno atvērtās jaunās cilnes un nosūta uz telefonu</summary>
+    internal static void PinsChanged(bool secret, bool fromSync = false)
+    {
+        Number(Pins(secret));
+        if (secret) Store.SaveSecretLinks(); else App.S.Save();
+        MainWindow.RefreshStarts();
+        FetchIcons(secret);
+        if (!fromSync) Sync.TouchSoon();
+    }
+
+    // ---------- Sinhronizācija ar telefonu ----------
+    internal static Dictionary<string, JsonObject> SnapLinks(bool secret)
+    {
+        Number(Pins(secret));
+        var d = new Dictionary<string, JsonObject>();
+        foreach (var q in Pins(secret)) d.TryAdd(q.Url, new JsonObject { ["url"] = q.Url, ["title"] = q.Title, ["pos"] = q.Pos });
+        return d;
+    }
+
+    internal static void ApplyLink(bool secret, string url, JsonObject? v)
+    {
+        var l = Pins(secret);
+        if (v == null) { l.RemoveAll(x => x.Url == url); return; }
+        if (WebUrl(url) == null) return;
+        var q = l.FirstOrDefault(x => x.Url == url);
+        if (q == null) l.Add(q = new QuickLink { Url = url });
+        q.Title = (string?)v["title"] ?? ""; q.Pos = (int?)v["pos"] ?? l.Count;
+    }
+
+    /// <summary>Pēc saņemto izmaiņu ielikšanas: kārtība pēc «pos»; vienādu – pēc adreses, lai abās ierīcēs iznāk vienādi</summary>
+    internal static void LinksApplied(bool secret)
+    {
+        var l = Pins(secret);
+        var s = l.OrderBy(x => x.Pos).ThenBy(x => x.Url, StringComparer.Ordinal).ToList();
+        l.Clear(); l.AddRange(s);
+        PinsChanged(secret, fromSync: true);
+    }
+
+    internal static JsonArray Links(bool secret)
     {
         var s = App.S;
-        var pins = s.QuickLinks.ToArray();
+        var pins = Pins(secret).ToArray();
         var hidden = s.StartHidden.ToArray();
         var have = pins.Select(q => Site(q.Url)).ToHashSet();
         var all = pins.Select(q => (q.Url, Title: q.Title.Length > 0 ? q.Title : Name(Site(q.Url), null), Pin: true))
-            .Concat(Top().Where(x => !have.Contains(Site(x.Url)) && !hidden.Contains(Site(x.Url))).Take(Math.Max(0, 11 - pins.Length)).Select(x => (x.Url, x.Title, Pin: false)));
+            .Concat((secret ? new() : Top()).Where(x => !have.Contains(Site(x.Url)) && !hidden.Contains(Site(x.Url))).Take(Math.Max(0, 11 - pins.Length)).Select(x => (x.Url, x.Title, Pin: false)));
         var a = new JsonArray();
         foreach (var (url, title, pin) in all)
         {
-            var png = BmFavicons.Cached(url);
+            var png = BmFavicons.Cached(url, secret);
             a.Add(new JsonObject { ["u"] = url, ["n"] = title, ["p"] = pin ? 1 : 0, ["ic"] = png == null ? null : "data:image/png;base64," + Convert.ToBase64String(png) });
         }
         return a;
@@ -305,15 +355,15 @@ static class StartPage
 
     static bool fetching;
     /// <summary>Trūkstošās ikonas – no pašām vietnēm; pēc tam atjauno lapu</summary>
-    internal static async void FetchIcons()
+    internal static async void FetchIcons(bool secret = false)
     {
         if (fetching) return;
         fetching = true;
         try
         {
-            var miss = (await Task.Run(Links)).Where(x => x!["ic"] == null).Select(x => (string)x!["u"]!).ToList();
+            var miss = (await Task.Run(() => Links(secret))).Where(x => x!["ic"] == null).Select(x => (string)x!["u"]!).ToList();
             if (miss.Count == 0) return;
-            var got = await Task.WhenAll(miss.Select(BmFavicons.IconAsync));
+            var got = await Task.WhenAll(miss.Select(u => BmFavicons.IconAsync(u, secret)));
             if (got.Any(x => x != null)) MainWindow.RefreshStarts();
         }
         catch (Exception ex) { App.Log(ex); }

@@ -254,6 +254,8 @@ public class QuickLink
 {
     public string Url { get; set; } = "";
     public string Title { get; set; } = "";
+    /// <summary>Kārta sarakstā (sinhronizācijai ar telefonu)</summary>
+    public int Pos { get; set; }
 }
 
 public class SavedTab

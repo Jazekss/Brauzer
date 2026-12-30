@@ -30,7 +30,7 @@ public partial class MainWindow
         var t = tb.Text.Trim();
         if (q == null) S.QuickLinks.Add(new QuickLink { Url = uri.ToString(), Title = t });
         else { q.Url = uri.ToString(); q.Title = t; }
-        S.Save(); RefreshStarts();
+        StartPage.PinsChanged(false);
     }
 
     internal void ImportQuickLinks(Importer.Source src, bool quiet = false)

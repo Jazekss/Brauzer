@@ -68,8 +68,8 @@ fun BrowserActivity.openMenu() {
         setOnClickListener {
             popup?.dismiss()
             if (isInternal(t.url)) return@setOnClickListener
-            if (marked) { st.removeBookmark(t.url); toast(tr("Noņemts no grāmatzīmēm")) }
-            else { st.addBookmark(t.url, t.title.ifBlank { Uri.parse(t.url).host ?: t.url }); toast(tr("Pievienots grāmatzīmēm")) }
+            if (marked) { st.removeBookmark(t.url); toast(tr("Noņemts no grāmatzīmēm")); bookmarksChanged() }
+            else bookmarkPage(t)
         }
     }
     listOf(back, fwd, reload, star, desk, share).forEach { nav.addView(it, lp(0, dp(44), 1f)) }
@@ -90,6 +90,7 @@ fun BrowserActivity.openMenu() {
     if (mode != Mode.SECRET) box.addView(menuItem(R.drawable.ic_incognito, tr("Jauna inkognito cilne")).apply {
         setOnClickListener { popup?.dismiss(); newTab(null, true) }
     })
+    box.addView(menuItem(R.drawable.ic_star, tr("Grāmatzīmes")).apply { setOnClickListener { popup?.dismiss(); openBookmarks() } })
     box.addView(menuItem(R.drawable.ic_history, tr("Vēsture")).apply { setOnClickListener { popup?.dismiss(); openHistory() } })
     val found = visibleMedia(t).size
     box.addView(menuItem(R.drawable.ic_extension, tr("Paplašinājumi"), badge = if (found > 0) "● $found" else null).apply {
@@ -222,6 +223,9 @@ fun BrowserActivity.openSettings() {
         box.addView(section(tr("Jauna cilne")))
         box.addView(switchRow(tr("Jaunās cilnes lapa"), prefs.startOn) { prefs.startOn = it; cur?.let { t -> if (isInternal(t.url)) t.web?.reload() } })
     }
+
+    box.addView(section(tr("Grāmatzīmes")))
+    box.addView(switchRow(tr("Grāmatzīmju josla augšā"), prefs.bookmarkBar) { prefs.bookmarkBar = it; buildBookmarkBar() })
 
     box.addView(section(tr("Bloķētājs")))
     box.addView(switchRow(tr("Reklāmu un izsekotāju bloķētājs"), prefs.adBlock) { prefs.adBlock = it; cur?.web?.reload() })
@@ -713,12 +717,28 @@ fun BrowserActivity.openExtensions() {
             box.addView(label(if (n > 0) tr("Šajā lapā atrasti {0} faili – spied lejupielādes pogu virs adreses joslas.", n) else tr("Šajā lapā lejupielādējams saturs nav atrasts."),
                 if (n > 0) p.accent else p.dim, 12.5f, lines = 2).apply { setPadding(dp(40), 0, 0, dp(4)) })
         }
+        if (e.action.isNotEmpty() && Extensions.isEnabled(this, e.id)) box.addView(label(tr("Palaist šajā lapā"), p.accent, 14f, bold = true).apply {
+            setPadding(dp(40), dp(8), dp(16), dp(8)); background = ripple(0, withAlpha(p.accent, 0x22), dp(8).toFloat()); setOnClickListener { runExtAction(e) }
+        })
         if (!e.builtin) box.addView(label(tr("Noņemt"), 0xFFE53935.toInt(), 13.5f).apply {
             setPadding(dp(40), dp(4), 0, dp(8))
             setOnClickListener { confirm(tr("Noņemt paplašinājumu \"{0}\"?", e.name)) { Extensions.remove(applicationContext, e.id); refreshExtensions(); openExtensions() } }
         })
     }
     box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(12) })
+    val store = row().apply {
+        setPadding(0, dp(14), 0, dp(14))
+        background = ripple(0, withAlpha(p.accent, 0x22), dp(10).toFloat())
+        isClickable = true
+        setOnClickListener { closePanel(); newTab(ExtStore.URL, false, focus = false) }
+    }
+    store.addView(ImageView(this).apply { setImageResource(R.drawable.ic_extension); imageTintList = ColorStateList.valueOf(p.accent) },
+        LinearLayout.LayoutParams(dp(26), dp(26)).apply { rightMargin = dp(14) })
+    val storeCol = column()
+    storeCol.addView(label(tr("Paplašinājumu veikals"), p.accent, 15f, bold = true))
+    storeCol.addView(label(tr("Rīki, ko pievienot ar vienu pieskārienu"), p.dim, 12.5f))
+    store.addView(storeCol, lp(0, -2, 1f))
+    box.addView(store)
     val add = row().apply {
         setPadding(0, dp(14), 0, dp(14))
         background = ripple(0, withAlpha(p.accent, 0x22), dp(10).toFloat())
@@ -732,7 +752,6 @@ fun BrowserActivity.openExtensions() {
     addCol.addView(label(tr(".zip fails ar manifest.json"), p.dim, 12.5f))
     add.addView(addCol, lp(0, -2, 1f))
     box.addView(add)
-    box.addView(label(tr("Paplašinājumu veikals (telefonam un Windows) – drīzumā."), p.dim, 12.5f, lines = 2).apply { setPadding(dp(40), 0, 0, 0) })
     openPanel("ext", tr("Paplašinājumi"), null, ScrollView(this).apply { addView(box) })
 }
 

@@ -31,9 +31,9 @@
     var bF = BZX.el('button', 'k a', F('format')), bM = BZX.el('button', 'k', F('minify')), bC = BZX.el('button', 'k', F('clear'));
     var info = BZX.el('span', 'm'); info.style.flex = '1';
     [mode, ind, bF, bM, bC, info].forEach(function (x) { bar.appendChild(x); });
-    var panes = BZX.el('div'); panes.style.cssText = 'display:flex;gap:8px;flex:1;min-height:0';
+    var panes = BZX.el('div'); panes.style.cssText = 'display:flex;gap:8px;flex:1;min-height:0' + (innerWidth < 640 ? ';flex-direction:column' : '');
     var inp = BZX.el('textarea'); inp.placeholder = F('input'); inp.spellcheck = false;
-    var right = BZX.el('div'); right.style.cssText = 'flex:1;position:relative;display:flex;min-width:0';
+    var right = BZX.el('div'); right.style.cssText = 'flex:1;position:relative;display:flex;min-width:0;min-height:0';
     var out = BZX.el('textarea'); out.readOnly = true; out.spellcheck = false; out.placeholder = F('out');
     [inp, out].forEach(function (t) { t.style.cssText = 'flex:1;resize:none;min-width:0;height:100%;white-space:pre;overflow:auto;tab-size:4'; });
     var cp = BZX.el('button', 'ib', '⧉'); cp.title = F('copy'); cp.style.cssText += ';position:absolute;top:6px;right:18px';

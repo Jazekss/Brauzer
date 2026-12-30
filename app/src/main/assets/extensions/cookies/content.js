@@ -1,10 +1,11 @@
-// Sīkdatņu paziņojumu noraidīšana; ja noraidīt nevar – piekrīt (kā Brave), lai logs pazūd (window.__bzCkAccept===false to izslēdz).
+// Sīkdatņu un privātuma paziņojumi: apstiprina (daudzas lapas bez piekrišanas nestrādā). window.__bzCkAccept===false – tikai noraida.
 // Vecuma pārbaudes (18+) logus neaiztiek nekad – ne noraida, ne apstiprina.
 // (ne "atbilstoši vecumam" / "age-appropriate" – tā Google raksta sīkdatņu logā)
 var AGE = /18\s*\+|\b18\s*(gad|year|лет)|pilngad|vecuma (pārbaud|apstiprin|ierobežo)|(apstiprin|norād)\w* (savu )?vecumu|age verification|verify your age|confirm your age|are you over|adults? only|подтвердите (свой )?возраст|совершеннолет/i;
 var COOKIE = /cookie|sīkdat|sikdat|sīkfail|sikfail|privātum|privacy|gdpr|consent|piekrišan|куки|cookies|файлы/i;
 var REJECT = /^(noraidīt( visu| visas| visus)?( sīkfailus| sīkdatnes)?|nepiekrītu|noraidīt nebūtiskās|tikai (nepieciešamās|obligātās|būtiskās)( sīkdatnes)?|atteikties no visām|reject( all)?( cookies)?|decline( all)?|deny( all)?|refuse( all)?|only (necessary|essential)( cookies)?|use necessary cookies only|necessary only|continue without accepting|decline optional( cookies)?|refuse non-essential( cookies)?|reject non-essential( cookies)?|reject optional( cookies)?|only allow essential cookies|allow essential cookies only|use essential cookies only|noraidīt (neobligātās|papildu)( sīkdatnes| sīkfailus)?|atļaut tikai (nepieciešamās|obligātās|būtiskās)( sīkdatnes)?|отклонить( все| необязательные( файлы cookie)?)?|только необходимые|alle ablehnen|ablehnen|odrzuć wszystkie|odrzuć|atmesti visus|atmesti|keeldu|keeldu kõigist)$/i;
-var ACCEPT = /^(accept( all)?( cookies)?|accept (and|&) (close|continue)|allow( all)?( cookies)?|agree( (and|&) (close|continue))?|i agree|i accept|got it|ok(ay)?|understood|piekrītu|piekrist( visiem| visām| visam)?|pieņemt( visu| visas| visus)?|pieņemu|apstiprināt( visu| visas)?|atļaut( visu| visas| visus)?|labi|sapratu|принять( все)?( файлы cookie)?|согласен|согласиться|хорошо|понятно|alle akzeptieren|akzeptieren|zustimmen|akceptuję|zaakceptuj wszystkie|sutinku|priimti visus|nõustun|luba kõik)$/i;
+var ACCEPT_ALL = /\b(all|visu|visas|visus|visiem|visām|visam|alle|wszystkie|visus|kõik|все|всі|alla)\b/i;
+var ACCEPT = /^((yes,? )?i (agree|accept|consent)|consent|(accept|allow) all (and|&) (close|continue)|accept (all )?(and|&) proceed|agree to all|(piekrītu|piekrist) (visām|visiem|visam)( sīkdatnēm| sīkfailiem)?|(piekrītu|piekrist|apstiprināt|pieņemt|atļaut) (un|&) (turpināt|aizvērt)|(pieņemt|apstiprināt|atļaut|akceptēt)( visas| visus)? (sīkdatnes|sīkfailus)|akceptēt( visu| visas| visus)?|apstiprinu|sapratu,? (piekrītu|paldies)|принять и (продолжить|закрыть)|прийняти( все| всі)?|погоджуюсь|приймаю|zgadzam się|alle zulassen|godta( alle)?|godkänn( alla)?|acceptera( alla)?|accept( all)?( cookies)?|accept (and|&) (close|continue)|allow( all)?( cookies)?|agree( (and|&) (close|continue))?|i agree|i accept|got it|ok(ay)?|understood|piekrītu|piekrist( visiem| visām| visam)?|pieņemt( visu| visas| visus)?|pieņemu|apstiprināt( visu| visas)?|atļaut( visu| visas| visus)?|labi|sapratu|принять( все)?( файлы cookie)?|согласен|согласиться|хорошо|понятно|alle akzeptieren|akzeptieren|zustimmen|akceptuję|zaakceptuj wszystkie|sutinku|priimti visus|nõustun|luba kõik)$/i;
 var KNOWN_OK = ['#onetrust-accept-btn-handler', '#CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll', '#didomi-notice-agree-button',
   '.qc-cmp2-summary-buttons button[mode="primary"]', '.cky-btn-accept', '.cmplz-accept', '.osano-cm-accept-all', '.iubenda-cs-accept-btn',
   '.cc-allow', '.fc-cta-consent', '[data-testid="uc-accept-all-button"]'];
@@ -45,7 +46,7 @@ function ok(btn) {
 function label(b) {
   var t = (b.innerText || b.value || '').replace(/\s+/g, ' ').trim();
   if (!t) { var h = b.getRootNode && b.getRootNode().host; if (h) t = (h.innerText || h.textContent || '').replace(/\s+/g, ' ').trim(); }
-  return t;
+  return t.replace(/^[\s✓✔×›»>→]+|[\s.!✓✔›»>→]+$/g, '');
 }
 var tries = 0, sent = false;
 function click(btn, accepted) {
@@ -95,22 +96,23 @@ function tryReject(root) {
   }
 }
 
-// Nav ko noraidīt: piekrīt – bet tikai sīkdatņu logā, kas jau ~2,5 s redzams (noraidīšanas poga var parādīties vēlāk)
+// Piekrišanas poga – tikai sīkdatņu / privātuma logā
 function findAccept(root) {
   for (var i = 0; i < KNOWN_OK.length; i++) {
     var k = root.querySelector(KNOWN_OK[i]);
     if (k && visible(k) && ok(k)) return k;
   }
-  var cands = root.querySelectorAll('button, a[role="button"], [role="button"], input[type="button"], input[type="submit"]');
+  var cands = root.querySelectorAll('button, a, [role="button"], input[type="button"], input[type="submit"]'), any = null;
   for (var j = 0; j < cands.length; j++) {
     var b = cands[j], txt = label(b);
     if (!txt || txt.length > 45 || !ACCEPT.test(txt) || !visible(b)) continue;
     var c = ctxText(b);
     if (!COOKIE.test(c) || c.length < 40) continue;
     if (!ok(b)) continue;
-    return b;
+    if (ACCEPT_ALL.test(txt)) return b; // «Piekrītu visam» pirms «Labi»
+    if (!any) any = b;
   }
-  return null;
+  return any;
 }
 
 // Visas atvērtās ēnu DOM saknes (piem. <ikea-cookie-consent>, Usercentrics)
@@ -122,16 +124,15 @@ function roots(r, out) {
 }
 
 function run() {
-  if (done || Date.now() - t0 > 25000) return;
+  if (done || Date.now() - t0 > 45000) return;
   try {
     var rs = roots(document, []);
-    for (var i = 0; i < rs.length && !done; i++) tryReject(rs[i]);
-    if (done || !ACCEPT_OK) return;
+    if (!ACCEPT_OK) { for (var i = 0; i < rs.length && !done; i++) tryReject(rs[i]); return; }
     for (var j = 0; j < rs.length; j++) {
       var a = findAccept(rs[j]);
       if (!a) continue;
-      if (!seenOk) { seenOk = Date.now(); setTimeout(run, 2700); return; }
-      if (Date.now() - seenOk >= 2500) return click(a, true);
+      if (!seenOk) { seenOk = Date.now(); setTimeout(run, 650); return; }
+      if (Date.now() - seenOk >= 600) return click(a, true);
       return;
     }
   } catch (e) {}
@@ -139,5 +140,5 @@ function run() {
 run();
 var obs = new MutationObserver(function () { if (done) { obs.disconnect(); return; } clearTimeout(window.__bzck); window.__bzck = setTimeout(run, 400); });
 obs.observe(document.documentElement, { childList: true, subtree: true });
-[800, 2000, 4500, 8000, 12000].forEach(function (ms) { setTimeout(run, ms); });
-setTimeout(function () { obs.disconnect(); }, 25000);
+[800, 2000, 4500, 8000, 12000, 20000, 30000].forEach(function (ms) { setTimeout(run, ms); });
+setTimeout(function () { obs.disconnect(); }, 45000);

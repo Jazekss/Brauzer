@@ -71,7 +71,9 @@ object Music {
         val w = web ?: create(a.applicationContext).also { web = it }
         StartTimer.askNotifications(a)
         MusicService.start(a.applicationContext)
-        w.loadUrl(if (service == "spotify") p.replace("spotify.com/", "spotify.com/embed/")
+        dark = a.isDark()
+        w.setBackgroundColor(if (dark) 0xFF18181C.toInt() else -1)
+        w.loadUrl(if (service == "spotify") p.replace("spotify.com/", "spotify.com/embed/") + (if (dark) "?theme=0" else "")
             else "https://w.soundcloud.com/player/?url=" + Uri.encode(p) + "&auto_play=true&visual=false&show_teaser=false")
         show(a)
         changed()
@@ -80,6 +82,9 @@ object Music {
     /** Vai kaut kas skan: atskaņotāju <audio> elementi nav lapas kokā, tāpēc seko pašai play() izsaukšanai */
     private const val WATCH = "(function(){var P=HTMLMediaElement.prototype,p=P.play,s=new Set(),l=null;window.__bzOn=function(){return [...s].some(function(e){return !e.paused&&!e.ended})};function r(){var o=__bzOn();if(o!==l){l=o;BzMusic.postMessage(o?'1':'0')}}" +
         "P.play=function(){if(!s.has(this)){s.add(this);var e=this;['playing','pause','ended','emptied'].forEach(function(n){e.addEventListener(n,function(){setTimeout(r,250)})})}return p.apply(this,arguments)}})()"
+    private var dark = false
+    /** SoundCloud atskaņotājam sava tumšā izskata nav: apgriež krāsas, vāku attēlus atstājot īstus */
+    private const val DARK = "(function(){if(location.hostname!=='w.soundcloud.com'||document.getElementById('bzd'))return;var s=document.createElement('style');s.id='bzd';s.textContent=\"html{filter:invert(.9) hue-rotate(180deg)!important;background:#fff!important}img,video,[style*='background-image']{filter:invert(1) hue-rotate(180deg)!important}\";(document.head||document.documentElement).appendChild(s)})()"
     private const val BTN = "document.querySelector('[data-testid=play-pause-button],.playButton')"
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -104,7 +109,8 @@ object Music {
                 if (r.url.scheme == "https" && r.hasGesture()) StartPage.activity?.get()?.let { hide(); it.newTab(r.url.toString(), false, focus = false) }
                 return true
             }
-            override fun onPageFinished(view: WebView, url: String) = autoStart(view, id, 0)
+            override fun onPageCommitVisible(view: WebView, url: String) { if (dark) view.evaluateJavascript(DARK, null) }
+            override fun onPageFinished(view: WebView, url: String) { if (dark) view.evaluateJavascript(DARK, null); autoStart(view, id, 0) }
             override fun onRenderProcessGone(view: WebView, d: android.webkit.RenderProcessGoneDetail): Boolean { stop(); return true }
         }
         w.webChromeClient = object : WebChromeClient() {

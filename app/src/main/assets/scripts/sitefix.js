@@ -11,7 +11,8 @@ var phone=/Android|Mobile/i.test(navigator.userAgent)&&Math.min(screen.width,scr
 // --- Visām vietnēm ---
 // Lapa neaizver pati sevi, kad logs zaudē fokusu (piem., oho.lv attēla logs ar onblur="self.close()" – Brauzer to atver cilnē)
 (function(){var lb=0;addEventListener('blur',function(){lb=Date.now()},true);
-  try{var oc=window.close;window.close=function(){if(!document.hasFocus()||Date.now()-lb<2000)return;return oc.apply(window,arguments)}}catch(e){}})();
+  try{var oc=window.close;window.close=function(){if(!window.opener&&!document.hasFocus()||Date.now()-lb<2000)return; // lodziņš ar atvērēju (pieteikšanās) drīkst aizvērties
+    return oc.apply(window,arguments)}}catch(e){}})();
 // Telefonā tuvināšana strādā vienmēr (arī ja lapa to aizliedz ar user-scalable=no / maximum-scale)
 function unlockZoom(){var m=document.querySelector('meta[name="viewport" i]');if(!m)return;var c=m.getAttribute('content')||'';
   var n=c.replace(/(^|,)\s*(user-scalable\s*=\s*(no|0)|maximum-scale\s*=\s*[\d.]+)\s*/gi,'$1').replace(/,{2,}/g,',').replace(/^,|,$/g,'');if(n!==c)m.setAttribute('content',n)}

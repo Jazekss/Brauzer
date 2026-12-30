@@ -65,6 +65,8 @@ if(t==='BODY'||t==='HTML')break;}}catch(e){}return null;})(" + x.ToString(System
         }
         void Sep() { if (items.Count > 0 && items[^1].Kind != CoreWebView2ContextMenuItemKind.Separator) items.Add(env.CreateContextMenuItem("", null, CoreWebView2ContextMenuItemKind.Separator)); }
 
+        if (pwAtMenu) items.Insert(0, Cmd(L.T("Kopēt paroli"), () => _ = CopyPasswordFieldAsync(cw))); // paroles laukā «Copy» pārlūka dzinējs neļauj
+
         var tg = e.ContextMenuTarget;
         var page = tg.PageUri ?? t.Url;
         var title = t.Title;

@@ -177,12 +177,15 @@ object Filters {
         return base(a) == base(b)
     }
 
+    /** Piekrišanas (sīkdatņu, privātuma) platformas: ja tās bloķē, logu nevar apstiprināt un lapa iestrēgst */
+    private val consent = hashSetOf("cookiebot.com", "consensu.org", "quantcast.com", "onetrust.com", "cookielaw.org", "didomi.io", "privacy-center.org", "usercentrics.eu", "cookiefirst.com", "cookieyes.com", "iubenda.com", "consentmanager.net", "trustarc.com", "privacy-mgmt.com", "fundingchoicesmessages.google.com", "osano.com")
+
     /** Vai bloķēt pieprasījumu uz [host]/[path], ja lapa ir [pageHost]. */
     fun shouldBlock(host: String, path: String, pageHost: String?): Boolean {
         val e = engine
         var h = host.lowercase(Locale.ROOT)
         while (true) {
-            if (h in e.allow) return false
+            if (h in e.allow || h in consent) return false
             e.hosts[h]?.let { flag -> if (flag == 0 || !sameSite(host, pageHost)) return true }
             e.hostDomains[h]?.let { if (matchesDomain(pageHost, it)) return true }
             e.paths[h]?.let { ps -> if (ps.any { path.startsWith(it) }) return true }

@@ -19,6 +19,16 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Android 0.9.24 · Windows 0.2.38**
+- **Sign-in windows work**: «Continue with Google / Facebook» and similar windows open in their own small window with the site's address on top and close when you are done – no more empty tab (Windows).
+- **Cookie and privacy notices are now accepted** instead of rejected, because some sites break without it. Age checks are never touched. On Windows you can switch back to rejecting in the settings.
+- **Passwords**: our «show password» eye is hidden when the page has its own; changed passwords and sign-in forms without a regular button are saved correctly; a site's address is never saved or filled in as a password, and old entries like that are marked so you can delete them.
+- **Sync**: deleted bookmarks and passwords no longer come back from another device. New-tab links now sync between phone and PC, and «Add» is always first.
+- The music player on the new tab page follows the dark theme.
+- Android – **Bookmarks like on the PC**: folders and order come over from the PC, with search, site icons and moving between folders. «Add ★» is the first button above the address bar, followed only by bookmarks you added yourself. A ★ button in the tab view and an entry in the menu open the list; a bookmarks bar at the top can be turned on in the settings.
+- Android – the [extension store](https://jkdizains.lv/apps/brauzer/extensions/) opens on the phone: JSON & code formatter, font inspector, page storage and form filler.
+- Windows – right-clicking a user name or password keeps the selection, and password fields have «Copy password» (kept out of the Win+V history).
+
 **Android 0.9.23 · Windows 0.2.37**
 - **New tab page**: greeting, clock and a sky that follows the time of day and the weather (big weather icon with temperature and wind for the place you type in), your most used links (hold or right-click to pin, rename or remove; up to 8), tasks with tick-off, a **random wheel** that decides for you, notes, countdown and timer. Turn blocks on or off in the page's own settings, or switch the whole page off.
 - **News about what you like**: pick topics or type your own words separated by commas; articles come with pictures in the language you choose. Basic topics come straight from news sites, extra topics and your own words are searched in Bing News – without cookies.
@@ -199,7 +209,7 @@ A private browser for **Android and Windows** that does a little more than it sh
 - Built-in ad and tracker blocker with filter lists.
 - Hide any element by tapping it.
 - Pop-up and overlay closer.
-- Automatic cookie banner rejection.
+- Cookie and privacy notices are accepted automatically (on Windows you can choose to reject them).
 
 **Reading**
 - Reader mode with adjustable text size.

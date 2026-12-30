@@ -13,6 +13,15 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 
 ## Jaunumi
 
+**Android 0.9.24 · Windows 0.2.38**
+- **Pieteikšanās lodziņi** (Google, Facebook u.c.) atveras atsevišķā mazā logā ar vietnes adresi un paši aizveras (Windows).
+- **Sīkdatņu un privātuma logus tagad apstiprina**, nevis noraida, jo bez tā dažas lapas nestrādā. Windows iestatījumos var pārslēgt atpakaļ.
+- **Paroles**: ja lapai ir sava «rādīt paroli» poga, mūsējo nerāda; vietnes adresi vairs nesaglabā kā paroli; mainītās paroles saglabā pareizi.
+- **Sinhronizācija**: izdzēstas grāmatzīmes un paroles vairs neatgriežas; jaunās cilnes saites ir kopīgas telefonam un datoram.
+- Android – **grāmatzīmes kā datorā**: mapes, meklēšana un ikonas, «Pievienot ★» virs adreses joslas, ★ poga cilņu skatā un ieslēdzama josla augšā.
+- Android – paplašinājumu veikals telefonā.
+- Windows – labais klikšķis nenoņem iezīmējumu; paroles laukā ir «Kopēt paroli».
+
 **Android 0.9.23 · Windows 0.2.37**
 - **Jaunās cilnes lapa**: sveiciens, pulkstenis, debesis pēc diennakts laika un laikapstākļiem, biežāk lietotās saites (līdz 8), uzdevumi, random rats, piezīme, atskaite un taimeris.
 - **Ziņas par tavām interesēm**: izvēlies tēmas vai ieraksti savus vārdus ar komatu; raksti ar attēliem tevis izvēlētajā valodā. Papildu tēmas un savus vārdus meklē Bing ziņās, bez sīkdatnēm.
@@ -119,7 +128,7 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 - Iebūvēts reklāmu un izsekotāju bloķētājs ar filtru sarakstiem.
 - Jebkuru elementu var paslēpt, pieskaroties tam.
 - Uznirstošo logu aizvērējs.
-- Automātiska sīkdatņu logu noraidīšana.
+- Sīkdatņu un privātuma logus apstiprina automātiski (Windows versijā var izvēlēties noraidīt).
 
 **Lasīšana**
 - Lasīšanas režīms ar regulējamu teksta izmēru.

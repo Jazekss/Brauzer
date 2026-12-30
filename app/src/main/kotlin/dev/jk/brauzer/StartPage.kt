@@ -52,7 +52,7 @@ object StartPage {
     }
 
     // ---------- Saites ----------
-    data class Link(val url: String, val name: String)
+    data class Link(val url: String, val name: String, val pos: Int = 0)
 
     private val host = Regex("^([^@/]*@)?([\\p{L}\\p{N}._-]+|\\[[0-9a-fA-F:.]+])(:\\d{1,5})?$")
     fun webUrl(s0: String): String? {
@@ -66,13 +66,38 @@ object StartPage {
 
     fun site(url: String): String = Uri.parse(url).encodedAuthority?.substringAfter('@')?.lowercase()?.removePrefix("www.") ?: ""
 
-    private fun pins(p: Prefs): MutableList<Link> = runCatching {
-        val a = JSONArray(p.startLinks)
-        (0 until a.length()).map { a.getJSONObject(it).let { o -> Link(o.getString("u"), o.optString("n")) } }.toMutableList()
+    // Pašam pievienotās saites: parastajā režīmā iestatījumos, slepenajā – šifrētas tā datubāzē
+    private fun sec(st: Store) = st.mode == Mode.SECRET
+    @Synchronized private fun pins(c: Context, st: Store): MutableList<Link> = runCatching {
+        val a = JSONArray(if (sec(st)) st.links() ?: "[]" else Prefs(c).startLinks)
+        (0 until a.length()).map { a.getJSONObject(it).let { o -> Link(o.getString("u"), o.optString("n"), o.optInt("pos", it)) } }.toMutableList()
     }.getOrDefault(mutableListOf())
 
-    private fun setPins(p: Prefs, l: List<Link>) {
-        p.startLinks = JSONArray(l.map { JSONObject().put("u", it.url).put("n", it.name) }).toString()
+    @Synchronized private fun setPins(c: Context, st: Store, l: List<Link>, number: Boolean = true) {
+        val s = JSONArray(l.mapIndexed { i, x -> JSONObject().put("u", x.url).put("n", x.name).put("pos", if (number) i else x.pos) }).toString()
+        if (sec(st)) st.setLinks(s) else Prefs(c).startLinks = s
+    }
+
+    fun hasPins(c: Context, st: Store) = pins(c, st).isNotEmpty()
+
+    // ---------- Sinhronizācija ar datoru ----------
+    fun snapLinks(c: Context, st: Store): Map<String, JSONObject> = pins(c, st).mapIndexed { i, l -> l.url to JSONObject().put("url", l.url).put("title", l.name).put("pos", i) }.toMap()
+
+    @Synchronized fun applyLink(c: Context, st: Store, url: String, v: JSONObject?) {
+        val l = pins(c, st); val i = l.indexOfFirst { it.url == url }
+        if (v == null) { if (i >= 0) l.removeAt(i) }
+        else {
+            if (webUrl(url) == null) return
+            val n = Link(url, v.optString("title"), v.optInt("pos", l.size))
+            if (i >= 0) l[i] = n else l += n
+        }
+        setPins(c, st, l, number = false)
+    }
+
+    /** Pēc saņemto izmaiņu ielikšanas: kārtība pēc «pos»; vienādu – pēc adreses, lai abās ierīcēs iznāk vienādi */
+    fun linksApplied(c: Context, st: Store) {
+        synchronized(this) { setPins(c, st, pins(c, st).sortedWith(compareBy({ it.pos }, { it.url }))) }
+        refreshLinks(c, st); StartIcons.fetch(c, st)
     }
 
     private val skip = Regex("^(accounts|login|auth|sso|consent|id|signin)\\.")
@@ -101,13 +126,13 @@ object StartPage {
         }
 
     private fun links(c: Context, st: Store): JSONArray {
-        val p = Prefs(c); val pins = pins(p); val have = pins.map { site(it.url) }.toSet(); val hidden = p.startHidden
+        val p = Prefs(c); val pins = pins(c, st); val have = pins.map { site(it.url) }.toSet(); val hidden = p.startHidden
         val all = pins.map { it.copy(name = it.name.ifBlank { name(site(it.url), null) }) to true } +
-            top(st).filter { site(it.url) !in have && site(it.url) !in hidden }.take((11 - pins.size).coerceAtLeast(0)).map { it to false }
-        StartIcons.keep(c, all.map { it.first.url })
+            (if (sec(st)) emptyList() else top(st)).filter { site(it.url) !in have && site(it.url) !in hidden }.take((11 - pins.size).coerceAtLeast(0)).map { it to false }
+        StartIcons.keep(c, st, all.map { it.first.url })
         return JSONArray(all.map { (l, pin) ->
             JSONObject().put("u", l.url).put("n", l.name).put("p", if (pin) 1 else 0)
-                .put("ic", StartIcons.cached(c, l.url)?.let { "data:image/png;base64," + Base64.encodeToString(it, Base64.NO_WRAP) } ?: JSONObject.NULL)
+                .put("ic", StartIcons.cached(c, st, l.url)?.let { "data:image/png;base64," + Base64.encodeToString(it, Base64.NO_WRAP) } ?: JSONObject.NULL)
         })
     }
 
@@ -125,20 +150,20 @@ object StartPage {
             val key = java.util.UUID.randomUUID().toString().replace("-", "")
             val dark = t.incognito || a.isDark()
             val bg = Palette.of(t.base, t.incognito, dark).bg
-            val st = a.store(Mode.NORMAL)
+            val st = a.store(t.base)
             t.startKey = key
             io.execute {
-                val page = runCatching { build(a.applicationContext, st, key, dark, if (plain(t)) bg else null) }.getOrNull() ?: return@execute
+                val page = runCatching { build(a.applicationContext, st, key, dark, if (plain(t)) bg else null, !t.incognito) }.getOrNull() ?: return@execute
                 ui.post {
                     if (t.web !== w || t.startKey != key || !a.isInternal(w.url ?: "")) return@post
                     w.evaluateJavascript("window.BzStart={post:function(m){BzNew.postMessage(m)}};document.open();document.write(${JSONObject.quote(page)});document.close()", null)
-                    if (!plain(t)) StartIcons.fetch(a.applicationContext, st)
+                    if (!t.incognito) StartIcons.fetch(a.applicationContext, st)
                 }
             }
         }
     }
 
-    private fun build(c: Context, st: Store, key: String, dark: Boolean, plainBg: Int?): String {
+    private fun build(c: Context, st: Store, key: String, dark: Boolean, plainBg: Int?, withLinks: Boolean): String {
         val src = html ?: c.assets.open("start/start.html").bufferedReader().readText().also { html = it }
         val tr = JSONObject()
         if (L.code != "lv") Regex("\\bT\\('([^']+)'").findAll(src).forEach { m -> val k = m.groupValues[1]; val v = L.t(k); if (v != k) tr.put(k, v) }
@@ -146,6 +171,7 @@ object StartPage {
         if (plainBg != null) {
             // privātā cilne: tikai debesis un logo – ne saišu, ne pierakstu, ne pieprasījumu tīklā
             d.put("plain", true).put("logo", "logo.svg").put("bg", String.format("#%06X", plainBg and 0xFFFFFF))
+            if (withLinks) d.put("links", links(c, st)) // slepenajā režīmā – savas saites (tikai pašam pievienotās)
         } else {
             state(c)?.let { d.put("s", JSONObject(it)) }
             d.put("linksOn", Prefs(c).startLinksOn).put("links", links(c, st))
@@ -164,28 +190,29 @@ object StartPage {
     // ---------- Ziņas lapai ----------
     var activity: java.lang.ref.WeakReference<BrowserActivity>? = null
 
-    fun push(o: JSONObject, except: Tab? = null) = ui.post {
+    fun push(o: JSONObject, except: Tab? = null, mode: Mode = Mode.NORMAL) = ui.post {
         val a = activity?.get() ?: return@post
-        a.tabs[Mode.NORMAL]!!.forEach { if (it !== except) send(a, it, o) }
+        a.tabs[mode]!!.forEach { if (it !== except) send(a, it, o) }
     }
 
     private fun send(a: BrowserActivity, t: Tab, o: JSONObject) {
         val w = t.web ?: return
-        if (t.startKey.isEmpty() || plain(t) || !a.isInternal(w.url ?: "")) return
+        if (t.startKey.isEmpty() || t.incognito || !a.isInternal(w.url ?: "")) return
         w.evaluateJavascript("window.__bz&&__bz($o)", null)
     }
 
     fun refreshLinks(c: Context, st: Store) = io.execute {
-        runCatching { push(JSONObject().put("linksOn", Prefs(c).startLinksOn).put("links", links(c, st))) }
+        runCatching { push(JSONObject().put("linksOn", Prefs(c).startLinksOn).put("links", links(c, st)), mode = st.mode) }
     }
 
     // ---------- Ziņas no lapas ----------
     fun onMessage(a: BrowserActivity, t: Tab, data: String) {
         val o = runCatching { JSONObject(data) }.getOrNull() ?: return
-        if (t.startKey.isEmpty() || o.optString("k") != t.startKey || plain(t) || !a.isInternal(t.web?.url ?: "")) return
-        val c = a.applicationContext; val p = a.prefs; val st = a.store(Mode.NORMAL)
+        if (t.startKey.isEmpty() || o.optString("k") != t.startKey || t.incognito || !a.isInternal(t.web?.url ?: "")) return
+        val c = a.applicationContext; val p = a.prefs; val st = a.store(t.base); val sec = sec(st)
+        if (sec && o.optString("a") !in setOf("open", "ladd", "ledit", "lpin", "ldel", "lmove")) return
         val u = o.optString("u")
-        fun changed(l: List<Link>) { setPins(p, l); refreshLinks(c, st); StartIcons.fetch(c, st) }
+        fun changed(l: List<Link>) { setPins(c, st, l); refreshLinks(c, st); StartIcons.fetch(c, st); Sync.touchSoon(a) }
         when (o.optString("a")) {
             "save" -> o.optJSONObject("s")?.let { s -> io.execute { if (save(c, s.toString())) push(JSONObject().put("s", s), except = t) } }
             "open" -> webUrl(u)?.let { url ->
@@ -195,17 +222,17 @@ object StartPage {
             }
             "ladd", "ledit" -> {
                 val nu = webUrl(u) ?: return a.toast(tr("Nederīga adrese"))
-                val l = pins(p); val old = o.optString("old")
+                val l = pins(c, st); val old = o.optString("old")
                 val i = l.indexOfFirst { it.url == old }.takeIf { it >= 0 } ?: l.indexOfFirst { it.url == nu }
                 val n = Link(nu, o.optString("n").take(60))
                 if (i >= 0) l[i] = n else l += n
-                p.startHidden = p.startHidden - site(nu)
+                if (!sec) p.startHidden = p.startHidden - site(nu)
                 changed(l)
             }
-            "lpin" -> changed(pins(p).apply { removeAll { it.url == u }; if (o.optBoolean("on")) webUrl(u)?.let { add(Link(u, o.optString("n").take(60))) } })
-            "ldel" -> { site(u).takeIf { it.isNotEmpty() }?.let { p.startHidden = p.startHidden + it }; changed(pins(p).apply { removeAll { it.url == u } }) }
+            "lpin" -> changed(pins(c, st).apply { removeAll { it.url == u }; if (o.optBoolean("on")) webUrl(u)?.let { add(Link(u, o.optString("n").take(60))) } })
+            "ldel" -> { site(u).takeIf { it.isNotEmpty() && !sec }?.let { p.startHidden = p.startHidden + it }; changed(pins(c, st).apply { removeAll { it.url == u } }) }
             "lmove" -> {
-                val l = pins(p); val i = l.indexOfFirst { it.url == u }; val j = i + if (o.optInt("by") < 0) -1 else 1
+                val l = pins(c, st); val i = l.indexOfFirst { it.url == u }; val j = i + if (o.optInt("by") < 0) -1 else 1
                 if (i >= 0 && j in l.indices) { val x = l[i]; l[i] = l[j]; l[j] = x; changed(l) }
             }
             "linkson" -> { p.startLinksOn = o.optBoolean("on"); refreshLinks(c, st) }

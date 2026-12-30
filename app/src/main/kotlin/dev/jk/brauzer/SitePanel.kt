@@ -105,7 +105,7 @@ fun BrowserActivity.openSitePanel(t: Tab) {
     box.addView(label(tr("Sīkdatņu un uznirstošie logi"), p.dim, 13f, bold = true).apply { setPadding(0, dp(14), 0, dp(2)) })
     box.addView(label(when {
         off -> tr("Šajā vietnē logus neaizver – vari tos apstiprināt pats.")
-        t.consent == "accepted" -> tr("Sīkdatņu logs apstiprināts (noraidīt nevarēja)")
+        t.consent == "accepted" -> tr("Sīkdatņu logs apstiprināts")
         t.consent == "rejected" -> tr("Sīkdatņu logs noraidīts")
         else -> tr("Sīkdatņu logs šajā lapā nav atrasts")
     }, p.text, 14f, lines = 3))

@@ -14,10 +14,11 @@ var BZX = (function () {
     var st = document.createElement('style');
     st.textContent =
       '*{box-sizing:border-box;font-family:"Segoe UI",system-ui,sans-serif}' +
-      '.p{position:fixed;top:16px;right:16px;width:380px;max-height:80vh;min-width:280px;min-height:120px;resize:both;display:flex;flex-direction:column;background:#232328;color:#e8e8ee;border:1px solid #3a3a44;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:13px;overflow:hidden}' +
-      '.h{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#2b2b31;cursor:move;user-select:none;font-weight:600}' +
+      '.p{position:fixed;top:16px;right:16px;width:380px;max-width:calc(100vw - 16px);max-height:80vh;min-width:280px;min-height:120px;resize:both;display:flex;flex-direction:column;background:#232328;color:#e8e8ee;border:1px solid #3a3a44;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:13px;overflow:hidden}' +
+      '.h{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#2b2b31;cursor:move;touch-action:none;user-select:none;font-weight:600}' +
       '.h span{flex:1}.x{border:0;background:none;color:#aaa;font-size:16px;cursor:pointer;padding:2px 6px;border-radius:5px}.x:hover{background:#3a3a44;color:#fff}' +
       '.b{padding:10px 12px;overflow:auto}' +
+      '@media (pointer:coarse){.p{top:8px;right:8px}.x{font-size:20px;padding:6px 12px}button.k{padding:9px 14px;font-size:14px}input,textarea,select{font-size:16px}.ib{width:38px;height:38px}}' +
       'button.k{border:1px solid #44444e;background:#303037;color:#e8e8ee;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:12.5px}button.k:hover{background:#3a3a44}button.a,button.a:hover{background:#1a8cff;border-color:#1a8cff;color:#fff}button.a:hover{background:#3d9bff}' +
       'input,textarea,select{background:#1c1c20;color:#e8e8ee;border:1px solid #44444e;border-radius:6px;padding:5px 7px;font-size:12.5px;width:100%}' +
       'textarea{resize:vertical;font-family:Consolas,"Cascadia Mono",monospace;line-height:1.45}.m{color:#9a9aa6;font-size:12px}'+
@@ -40,12 +41,12 @@ var BZX = (function () {
     function close() { p.remove(); onClose && onClose(); }
     x.onclick = close;
     var dx, dy;
-    h.onmousedown = function (e) {
-      if (e.target === x) return;
+    h.onpointerdown = function (e) {
+      if (e.target === x || e.button) return;
       var rc = p.getBoundingClientRect(); dx = e.clientX - rc.left; dy = e.clientY - rc.top;
-      function mv(ev) { p.style.left = (ev.clientX - dx) + 'px'; p.style.top = (ev.clientY - dy) + 'px'; p.style.right = 'auto'; }
-      function up() { removeEventListener('mousemove', mv, true); removeEventListener('mouseup', up, true); }
-      addEventListener('mousemove', mv, true); addEventListener('mouseup', up, true);
+      function mv(ev) { p.style.left = Math.min(innerWidth - 60, Math.max(60 - rc.width, ev.clientX - dx)) + 'px'; p.style.top = Math.min(innerHeight - 40, Math.max(0, ev.clientY - dy)) + 'px'; p.style.right = 'auto'; }
+      function up() { ['pointerup', 'pointercancel'].forEach(function (n) { removeEventListener(n, up, true); }); removeEventListener('pointermove', mv, true); }
+      addEventListener('pointermove', mv, true); ['pointerup', 'pointercancel'].forEach(function (n) { addEventListener(n, up, true); });
     };
     return { el: p, body: b, close: close };
   }

@@ -110,7 +110,7 @@ public partial class MainWindow
         if (!on) return;
         ConsentBadge.Opacity = allowed ? 0.55 : 1;
         ConsentBadge.ToolTip = allowed ? L.T("Šajā vietnē sīkdatņu un uznirstošos logus neaizver")
-            : t!.Consent == "accepted" ? L.T("Sīkdatņu logs apstiprināts (noraidīt nevarēja)")
+            : t!.Consent == "accepted" ? L.T("Sīkdatņu logs apstiprināts")
             : t.Consent == "rejected" ? L.T("Sīkdatņu logs noraidīts")
             : L.T("Aizvērti uznirstošie logi: {0}", t.PopupsClosed);
     }
@@ -213,7 +213,7 @@ public partial class MainWindow
         p.Children.Add(UI.Text(host, 12.5, "Dim", margin: new Thickness(0, 2, 0, 8)));
         var allowed = S.ConsentAllowed(t.Host);
         p.Children.Add(UI.Text(allowed ? L.T("Šajā vietnē logus neaizver – vari tos apstiprināt pats.")
-            : t.Consent == "accepted" ? L.T("Sīkdatņu logs apstiprināts (noraidīt nevarēja)")
+            : t.Consent == "accepted" ? L.T("Sīkdatņu logs apstiprināts")
             : t.Consent == "rejected" ? L.T("Sīkdatņu logs noraidīts")
             : L.T("Sīkdatņu logs šajā lapā nav atrasts"), 13, "Text", wrap: true));
         if (t.PopupsClosed > 0) p.Children.Add(UI.Text(L.T("Aizvērti uznirstošie logi: {0}", t.PopupsClosed), 13, margin: new Thickness(0, 4, 0, 0)));

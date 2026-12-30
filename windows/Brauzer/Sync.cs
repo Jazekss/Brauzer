@@ -55,6 +55,15 @@ public static class Sync
         _ = Task.Delay(4000).ContinueWith(_ => Application.Current.Dispatcher.InvokeAsync(() => { lastKick = DateTime.Now; _ = NowAsync(); }));
     }
 
+    static System.Windows.Threading.DispatcherTimer? soon;
+    /// <summary>Pēc lietotāja izmaiņas (jaunās cilnes saites): sinhronizē pēc 3 s, vairākas izmaiņas – vienā reizē</summary>
+    public static void TouchSoon()
+    {
+        if (Load() == null) return;
+        if (soon == null) { soon = new() { Interval = TimeSpan.FromSeconds(3) }; soon.Tick += (_, _) => { soon.Stop(); lastKick = DateTime.Now; _ = NowAsync(); }; }
+        soon.Stop(); soon.Start();
+    }
+
     static string FilePath => Path.Combine(Settings.Root, "sync.dat");
     static readonly byte[] Entropy = Encoding.UTF8.GetBytes("Brauzer.sync");
     static State? st;
@@ -248,6 +257,8 @@ public static class Sync
         new Coll("bm", SnapBookmarks, ApplyBookmark),
         new Coll("pw", () => SnapPasswords(false), (k, v) => ApplyPassword(false, k, v)),
         new Coll("s.pw", () => SnapPasswords(true), (k, v) => ApplyPassword(true, k, v)),
+        new Coll("link", () => StartPage.SnapLinks(false), (k, v) => { StartPage.ApplyLink(false, k, v); linksChanged = true; }),
+        new Coll("s.link", () => StartPage.SnapLinks(true), (k, v) => { StartPage.ApplyLink(true, k, v); secretLinksChanged = true; }),
         new Coll("rule", SnapRules, ApplyRule),
         new Coll("hist", SnapHistory, ApplyHistory, Lean: true),
     };
@@ -291,8 +302,13 @@ public static class Sync
     {
         var folders = Store.AllFolders().ToDictionary(f => f.Id);
         var d = new Dictionary<string, JsonObject>();
+        var imported = Store.ImportedUrls();
         foreach (var b in Store.Bookmarks())
-            d[b.Url] = new JsonObject { ["url"] = b.Url, ["title"] = b.Title, ["folder"] = FolderPath(b.Folder, folders) };
+        {
+            var o = new JsonObject { ["url"] = b.Url, ["title"] = b.Title, ["folder"] = FolderPath(b.Folder, folders), ["pos"] = (long)Math.Round(b.Pos) };
+            if (imported.Contains(b.Url)) o["imp"] = 1; // telefons rindā virs adreses rāda tikai paša pievienotās; ja nav – lauku nesūta (cita datora vērtība paliek)
+            d[b.Url] = o;
+        }
         return d;
     }
 
@@ -307,8 +323,14 @@ public static class Sync
         {
             if (b.Title != title) Store.RenameBookmark(url, title);
             if (b.Folder != folder) Store.MoveBookmark(url, folder);
+            // vieta mainīta citā datorā; telefons pārvietojot atstāj veco vietu – tad paliek mapes beigās
+            if ((long?)v["pos"] is { } p && p != (long)Math.Round(b.Pos)) Store.SetBookmarkPos(url, p);
         }
-        else Store.AddBookmark(url, title, null, folder);
+        else
+        {
+            Store.AddBookmark(url, title, null, folder);
+            if ((long?)v["pos"] is { } p) Store.SetBookmarkPos(url, p);
+        }
     }
 
     static Dictionary<string, JsonObject> SnapPasswords(bool secret) =>
@@ -331,6 +353,7 @@ public static class Sync
         return d;
     }
 
+    static bool linksChanged, secretLinksChanged;
     static bool rulesChanged;
     static void ApplyRule(string key, JsonObject? v)
     {
@@ -459,6 +482,8 @@ public static class Sync
             var incoming = new List<(string coll, string key, JsonObject? v)>();
             var inbox = new List<(string key, JsonObject v)>();
             var tabs = new Dictionary<string, JsonObject>();
+            var live = new HashSet<string>(); // ieraksti, kas līdz šim te bija (ne dzēsti)
+            var hv0 = s.Hv;
 
             // 1) Lejup
             var seq = s.Seq;
@@ -485,6 +510,7 @@ public static class Sync
                     s.Items.TryGetValue(sk, out var cur);
                     if (cur != null && cur.T >= t) continue;
                     colls.TryGetValue(c, out var cc);
+                    if (cur is { D: false }) live.Add(sk);
                     s.Items[sk] = new Item { T = t, D = del, V = LeanV(cc, v), H = v == null ? "" : Hash(v) };
                     if (colls.ContainsKey(c)) incoming.Add((c, key, v == null ? null : (JsonObject)v.DeepClone()));
                 }
@@ -496,7 +522,8 @@ public static class Sync
             var pushes = new List<(string id, string coll, string data)>();
             await Application.Current.Dispatcher.InvokeAsync(() =>
             {
-                rulesChanged = false;
+                rulesChanged = linksChanged = secretLinksChanged = false;
+                StartPage.SnapLinks(false); StartPage.SnapLinks(true); // numurē, lai saņemto kārtību var salikt kopā ar vietējo
                 // versijas līdz 0.2.27 vēstures ierakstus glabāja stāvoklī, bet nelietoja – ieliek tos vēsturē, citādi tie izskatītos lokāli dzēsti
                 if (s.Hv < 1)
                 {
@@ -508,8 +535,25 @@ public static class Sync
                     }
                     s.Hv = 1;
                 }
+                // līdz 0.2.37 jaunās cilnes saites no telefona stāvoklī nonāca, bet netika liktas – citādi tās izskatītos dzēstas
+                if (s.Hv < 2)
+                {
+                    foreach (var (sk, it) in s.Items.Where(x => (x.Key.StartsWith("link\n") || x.Key.StartsWith("s.link\n")) && !x.Value.D && x.Value.V != null).ToList())
+                    { var i = sk.IndexOf('\n'); try { colls[sk[..i]].Apply(sk[(i + 1)..], it.V); } catch (Exception ex) { App.Log(ex); } }
+                    s.Hv = 2;
+                }
+                // lietotājs te tikko izdzēsa, bet dzēšana vēl nav nosūtīta – citas ierīces kopija to nedrīkst atjaunot (zemāk nosūtīs dzēšanu)
+                var have = new Dictionary<string, HashSet<string>?>();
+                HashSet<string>? Have(string c)
+                {
+                    if (!have.TryGetValue(c, out var h)) { try { h = colls[c].Snapshot().Keys.ToHashSet(); } catch (Exception ex) { App.Log(ex); } have[c] = h; }
+                    return h;
+                }
+                incoming.RemoveAll(x => x.v != null && !colls[x.coll].Lean && live.Contains(x.coll + "\n" + x.key) && (hv0 >= 2 || x.coll is not ("link" or "s.link")) && Have(x.coll)?.Contains(x.key) == false);
                 foreach (var (c, key, v) in incoming)
                     try { colls[c].Apply(key, v); } catch (Exception ex) { App.Log(ex); }
+                if (linksChanged) StartPage.LinksApplied(false);
+                if (secretLinksChanged) StartPage.LinksApplied(true);
                 if (rulesChanged) { App.S.Save(); _ = MainWindow.RefreshHideScriptsAsync(); }
                 if (incoming.Any(x => x.coll == "bm"))
                     foreach (var w in App.Windows) { w.RefreshBookmarksBar(); foreach (var t in w.Tabs) if (t.Page is SettingsPage sp && sp.Top == "bookmarks") sp.Refresh(); }
@@ -544,8 +588,9 @@ public static class Sync
                         var v = c.Lean ? local : Merge(local, prev?.V);
                         var h = Hash(v);
                         if (prev != null && !prev.D && prev.H == h) continue;
-                        s.Items[sk] = new Item { T = now, H = h, V = LeanV(c, v) };
-                        pushes.Add(MakeRec(k, c.Name, key, new JsonObject { ["c"] = c.Name, ["k"] = key, ["t"] = now, ["d"] = 0, ["v"] = v.DeepClone() }));
+                        var at = Math.Max(now, (prev?.T ?? 0) + 1); // arī tad, ja otras ierīces pulkstenis steidzas
+                        s.Items[sk] = new Item { T = at, H = h, V = LeanV(c, v) };
+                        pushes.Add(MakeRec(k, c.Name, key, new JsonObject { ["c"] = c.Name, ["k"] = key, ["t"] = at, ["d"] = 0, ["v"] = v.DeepClone() }));
                     }
                     foreach (var (sk, it) in s.Items.Where(x => x.Key.StartsWith(c.Name + "\n") && !x.Value.D).ToList())
                     {
@@ -553,8 +598,9 @@ public static class Sync
                         if (snap.ContainsKey(key)) continue;
                         // vēsture, kas vienkārši novecojusi (> 30 d.) vai sinhronizācija izslēgta – nedzēš citās ierīcēs
                         if (c.Lean && (!App.S.SyncHistory || ((long?)it.V?["last"] ?? 0) < HistCut + 3600_000)) { s.Items.Remove(sk); continue; }
-                        s.Items[sk] = new Item { T = now, D = true };
-                        pushes.Add(MakeRec(k, c.Name, key, new JsonObject { ["c"] = c.Name, ["k"] = key, ["t"] = now, ["d"] = 1 }));
+                        var at = Math.Max(now, it.T + 1);
+                        s.Items[sk] = new Item { T = at, D = true };
+                        pushes.Add(MakeRec(k, c.Name, key, new JsonObject { ["c"] = c.Name, ["k"] = key, ["t"] = at, ["d"] = 1 }));
                     }
                 }
                 // manas cilnes (tikai parastais režīms, bez inkognito)

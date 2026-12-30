@@ -161,6 +161,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.ContextMenuRequested += async (_, e) =>
         {
             if (t.IsInternal) return;
+            pwAtMenu = false;
             var def = e.GetDeferral();
             try
             {
@@ -173,6 +174,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 (string, string)? media = null;
                 if (probe == null && !tg.IsEditable && !tg.HasSelection && Converter.On(t.Incognito) && !(tg.HasSourceUri && tg.Kind != CoreWebView2ContextMenuTargetKind.Page))
                     media = await MediaAtAsync(cw, e.Location.X / Math.Max(0.25, t.Web.ZoomFactor), e.Location.Y / Math.Max(0.25, t.Web.ZoomFactor));
+                if (tg.IsEditable) pwAtMenu = await cw.ExecuteScriptAsync(PwFieldJs) is { Length: > 2 } pv && pv != "null";
                 BuildPageMenu(t, cw, e, probe, media);
             }
             catch (Exception ex) { App.Log(ex); }
@@ -193,7 +195,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             t.Loading = true;
             t.Sleeping = false;
             if (!IsBlank(e.Uri)) UpdateStart(t, hide: true);
-            if (S.CleanLinks && CleanUrl.Clean(e.Uri) is { } clean)
+            if (S.CleanLinks && t.Popup == null && CleanUrl.Clean(e.Uri) is { } clean)
             {
                 e.Cancel = true;
                 cw.Navigate(clean);
@@ -205,7 +207,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.NavigationCompleted += (_, e) =>
         {
             t.Loading = false;
-            if (cw.Source == "about:blank" && (e.IsSuccess || t.StartKey.Length == 0)) _ = InjectStartAsync(t); // jaunās cilnes lapa; arī ja navigācija kļuva par lejupielādi
+            if (cw.Source == "about:blank" && !t.Linked && (e.IsSuccess || t.StartKey.Length == 0)) _ = InjectStartAsync(t); // jaunās cilnes lapa; arī ja navigācija kļuva par lejupielādi
             if (t == cur) UpdateBlocked();   // startā adrese vēl nebija zināma
             if (e.IsSuccess) RecordVisit(t);
             if (e.IsSuccess && pendingHideEdit.Remove(t)) _ = RunHideEditorAsync(t);
@@ -221,16 +223,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         cw.PermissionRequested += (_, e) => OnPermission(t, e);
         cw.NewWindowRequested += (_, e) =>
         {
+            if (OpenLinked(t, e)) return;
             e.Handled = true;
             var uri = e.Uri;
             // vidējais klikšķis vai Ctrl + klikšķis – fonā; ziņa no lapas var pienākt mirkli vēlāk par pašu pieprasījumu
             var maybe = S.MiddleBackground && e.IsUserInitiated;
             void Open()
             {
-                if (!Tabs.Contains(t)) return;
+                if (!Tabs.Contains(t) && t.Popup == null) return;
                 var bg = maybe && DateTime.UtcNow < t.BgClickUntil;
                 t.BgClickUntil = default;
-                var i = Tabs.IndexOf(t) + 1;
+                var i = t.Popup != null ? Tabs.Count : Tabs.IndexOf(t) + 1;
                 // vairākas fonā atvērtas saites stājas klikšķu secībā
                 if (bg) while (i < Tabs.Count && Tabs[i].OpenedFrom == t) i++;
                 // jaunā cilne paliek tās pašas grupas sastāvā
@@ -244,8 +247,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         };
         // iegultās lapas (iframe) ziņas pienāk atsevišķi
         cw.FrameCreated += (_, e) => e.Frame.WebMessageReceived += (_, m) => { try { if (m.TryGetWebMessageAsString() == "{\"t\":\"bgclick\"}") t.BgClickUntil = DateTime.UtcNow.AddSeconds(1); } catch { } };
-        cw.ContainsFullScreenElementChanged += (_, _) => SetFullScreen(cw.ContainsFullScreenElement);
-        cw.WindowCloseRequested += (_, _) => CloseTab(t);
+        cw.ContainsFullScreenElementChanged += (_, _) => { if (t.Popup == null) SetFullScreen(cw.ContainsFullScreenElement); };
+        KeepWindowOnClose(t.Web, cw);
+        cw.WindowCloseRequested += (_, _) => Dispatcher.BeginInvoke(() => CloseTab(t)); // pēc notikuma – iznīcinot WebView tā laikā, programma beidz darbu
         Downloads.Hook(this, cw);
 
         // straumes bez .m3u8 adresē (iegultie atskaņotāji) – pēc atbildes tipa
@@ -279,6 +283,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         await AddScriptsAsync(t, cw);
         ApplySiteMute(t);
 
+        if (t.Linked) return; // saturu ieliek lapa, kas šo logu atvēra
         var url = t.PendingUrl;
         if (string.IsNullOrWhiteSpace(url) || InternalPages.IsInternal(url)) cw.Navigate("about:blank");
         else cw.Navigate(url);
@@ -390,6 +395,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public void CloseTab(BrowserTab t)
     {
+        if (t.Popup != null) { t.Popup.Close(); return; }
         var i = Tabs.IndexOf(t);
         if (i < 0) return;
         if (!t.Private && !IsBlank(t.Url))

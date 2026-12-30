@@ -18,7 +18,8 @@ data class SavedTab(val url: String, val title: String, val desktop: Boolean, va
     val pinned: Boolean = false, val archived: Boolean = false)
 data class Credential(val host: String, val user: String, val pass: String)
 data class DownloadItem(val dmId: Long, val name: String, val url: String, val ts: Long)
-data class Bookmark(val uuid: String, val url: String, val title: String)
+/** folder – mapes ceļš "A/B" ("" – bez mapes, null – vēl nav zināms); imported – datorā importēta no cita pārlūka */
+data class Bookmark(val uuid: String, val url: String, val title: String, val folder: String? = null, val spos: Long? = null, val imported: Boolean = false)
 data class UserRule(val uuid: String, val host: String, val selector: String)
 /** Raksts lasīšanas režīmam (saved = id, ja saglabāts "Lasīt vēlāk") */
 data class Article(val url: String, val title: String, val site: String, val lang: String, val html: String,
@@ -40,8 +41,8 @@ fun hostChain(host: String): List<String> {
  * Viena datubāze katram režīmam (normal.db / secret.db). Režīmi savā starpā nesaistās.
  * Paroles glabājas šifrētas ar Android Keystore atslēgu (AES-GCM), katram režīmam sava atslēga.
  */
-class Store(ctx: Context, private val mode: Mode) :
-    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 7) {
+class Store(ctx: Context, val mode: Mode) :
+    SQLiteOpenHelper(ctx, "${mode.key}.db", null, 8) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE history(id INTEGER PRIMARY KEY, url TEXT NOT NULL, title TEXT, ts INTEGER NOT NULL)")
@@ -50,7 +51,7 @@ class Store(ctx: Context, private val mode: Mode) :
         db.execSQL("CREATE TABLE passwords(host TEXT NOT NULL, user TEXT NOT NULL, enc TEXT NOT NULL, ts INTEGER, PRIMARY KEY(host, user))")
         db.execSQL("CREATE TABLE downloads(dm_id INTEGER PRIMARY KEY, name TEXT, url TEXT, ts INTEGER)")
         db.execSQL("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)")
-        onUpgrade(db, 1, 7)
+        onUpgrade(db, 1, 8)
     }
 
     /**
@@ -95,6 +96,12 @@ class Store(ctx: Context, private val mode: Mode) :
         if (oldVersion < 7) {
             db.execSQL("ALTER TABLE tabs ADD COLUMN pinned INTEGER DEFAULT 0")
             db.execSQL("ALTER TABLE tabs ADD COLUMN arch INTEGER DEFAULT 0")
+        }
+        // v8 – grāmatzīmju mapes un secība kā datorā
+        if (oldVersion < 8) {
+            db.execSQL("ALTER TABLE bookmarks ADD COLUMN folder TEXT")
+            db.execSQL("ALTER TABLE bookmarks ADD COLUMN spos INTEGER")
+            db.execSQL("ALTER TABLE bookmarks ADD COLUMN imp INTEGER DEFAULT 0")
         }
     }
 
@@ -171,10 +178,28 @@ class Store(ctx: Context, private val mode: Mode) :
 
     fun bookmarks(): List<Bookmark> {
         val out = ArrayList<Bookmark>()
-        readableDatabase.rawQuery("SELECT uuid,url,title FROM bookmarks ORDER BY pos, updated", null).use { c ->
-            while (c.moveToNext()) out += Bookmark(c.getString(0), c.getString(1), c.getString(2) ?: "")
-        }
+        readableDatabase.rawQuery("SELECT $BM FROM bookmarks ORDER BY spos IS NULL, spos, pos, updated", null).use { c -> while (c.moveToNext()) out += bm(c) }
         return out
+    }
+
+    private val BM = "uuid,url,title,folder,spos,imp"
+    private fun bm(c: android.database.Cursor) = Bookmark(c.getString(0), c.getString(1), c.getString(2) ?: "", c.getString(3), if (c.isNull(4)) null else c.getLong(4), c.getInt(5) != 0)
+
+    fun bookmark(url: String): Bookmark? =
+        readableDatabase.rawQuery("SELECT $BM FROM bookmarks WHERE url=? LIMIT 1", arrayOf(url)).use { if (it.moveToFirst()) bm(it) else null }
+
+    /** Pārvieto; vietu mapē noteiks dators (spos) */
+    fun moveBookmark(url: String, folder: String) {
+        writableDatabase.update("bookmarks", ContentValues().apply { put("folder", folder); putNull("spos"); put("updated", System.currentTimeMillis()) }, "url=?", arrayOf(url))
+    }
+
+    /** Mape, vieta un izcelsme no sinhronizācijas; null – laukā nekas nav atsūtīts, tad paliek esošais */
+    fun setBookmarkMeta(url: String, folder: String?, spos: Long?, imported: Boolean) {
+        writableDatabase.update("bookmarks", ContentValues().apply {
+            if (folder != null) put("folder", folder)
+            if (spos != null) put("spos", spos)
+            put("imp", if (imported) 1 else 0)
+        }, "url=?", arrayOf(url))
     }
 
     fun isBookmarked(url: String): Boolean =
@@ -410,6 +435,10 @@ class Store(ctx: Context, private val mode: Mode) :
         return out to cur
     }
 
+    /** Slepenā režīma jaunās cilnes saites (šifrētas) */
+    fun links(): String? = getMeta("links")?.let { runCatching { decrypt(it) }.getOrNull() }
+    fun setLinks(json: String) { setMeta(writableDatabase, "links", encrypt(json)) }
+
     fun saveGroups(json: String) = setMeta(writableDatabase, "tab_groups", json)
     fun loadGroups(): String? = getMeta("tab_groups")
 
@@ -436,8 +465,8 @@ class Store(ctx: Context, private val mode: Mode) :
 
     /** Konti pieteikšanās laukiem: šīs adreses un tās pašas vietnes citu adrešu. Bez lietotāja – tikai, ja cita nav. */
     fun loginsFor(host: String): Pair<List<Credential>, List<Credential>> {
-        var exact = passwordsFor(host)
-        var rel = relatedPasswords(host).filter { r -> exact.none { it.user == r.user && it.pass == r.pass } }.distinctBy { it.user + "\n" + it.pass }
+        var exact = passwordsFor(host).filter { !isAddress(it.host, it.pass) }
+        var rel = relatedPasswords(host).filter { r -> !isAddress(r.host, r.pass) && exact.none { it.user == r.user && it.pass == r.pass } }.distinctBy { it.user + "\n" + it.pass }
         if ((exact + rel).any { it.user.isNotEmpty() }) { exact = exact.filter { it.user.isNotEmpty() }; rel = rel.filter { it.user.isNotEmpty() } }
         return exact to rel
     }

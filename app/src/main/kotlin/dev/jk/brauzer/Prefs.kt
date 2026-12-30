@@ -36,6 +36,9 @@ class Prefs(ctx: Context) {
     var startHidden: Set<String> get() = sp.getStringSet("start_hidden", null)?.toSet() ?: emptySet(); set(v) = sp.edit().putStringSet("start_hidden", v).apply()
     var timerAsked: Boolean get() = b("timer_asked", false); set(v) = setB("timer_asked", v)
 
+    /** Grāmatzīmju josla lietotnes augšā (kā datorā) */
+    var bookmarkBar: Boolean get() = b("bm_bar", false); set(v) = setB("bm_bar", v)
+
     // ---- Lasīšana ----
     var readerZoom: Int get() = sp.getInt("reader_zoom", 100); set(v) = sp.edit().putInt("reader_zoom", v).apply()
     var ttsRate: Float get() = sp.getFloat("tts_rate", 1f); set(v) = sp.edit().putFloat("tts_rate", v).apply()

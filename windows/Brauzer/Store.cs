@@ -397,6 +397,11 @@ public static class Store
         }
     }
 
+    public static void SetBookmarkPos(string url, double pos) => Exec("UPDATE bookmarks SET pos = $p WHERE url = $u", ("$p", pos), ("$u", url));
+
+    /// <summary>Adreses, kas nākušas no citu pārlūku importa</summary>
+    public static HashSet<string> ImportedUrls() => Query("SELECT DISTINCT local FROM import_map WHERE kind = 'bm'", r => r.GetString(0)).ToHashSet();
+
     public static void MoveBookmark(string url, long folder)
     {
         var pos = Query("SELECT COALESCE(MAX(pos), 0) FROM bookmarks WHERE folder = $f", r => r.GetDouble(0), ("$f", folder))[0] + 1;
@@ -522,11 +527,36 @@ public static class Store
         SavePassword(host, user, pass, secret);
     }
 
+    /// <summary>«Parole» ir pašas vietnes adrese (gribu.lv vietnē www.gribu.lv) – to laukā ielikusi sistēmas aizpilde</summary>
+    public static bool IsAddress(string host, string pass)
+    {
+        static string N(string s) { s = s.Trim().ToLowerInvariant(); var i = s.IndexOf("://"); if (i >= 0) s = s[(i + 3)..]; s = s.TrimEnd('/'); return s.StartsWith("www.") ? s[4..] : s; }
+        var p = N(pass); var h = N(host);
+        return p.Contains('.') && (p == h || p == Site(h));
+    }
+
+    // Slepenā režīma jaunās cilnes saites – šifrētas
+    static List<QuickLink>? secretLinks;
+    public static List<QuickLink> SecretLinks()
+    {
+        lock (Lock) if (secretLinks != null) return secretLinks;
+        var l = new List<QuickLink>();
+        try
+        {
+            Exec("CREATE TABLE IF NOT EXISTS secret_links(k INTEGER PRIMARY KEY, enc BLOB)");
+            if (Query("SELECT enc FROM secret_links WHERE k = 1", r => (byte[])r[0]).FirstOrDefault() is { } e) l = JsonSerializer.Deserialize<List<QuickLink>>(Dec(e)) ?? l;
+        }
+        catch (Exception ex) { App.Log(ex); }
+        lock (Lock) return secretLinks ??= l;
+    }
+    public static void SaveSecretLinks() => Exec("INSERT OR REPLACE INTO secret_links(k, enc) VALUES(1, $e)", ("$e", Enc(JsonSerializer.Serialize(SecretLinks()))));
+
     /// <summary>Konti pieteikšanās laukiem: šīs adreses un tās pašas vietnes citu adrešu. Bez lietotāja – tikai, ja cita nav.</summary>
     public static (List<Credential> Exact, List<Credential> Related) LoginsFor(string host, bool secret = false)
     {
         var exact = PasswordsFor(host, secret);
-        var rel = RelatedPasswords(host, secret).Where(r => !exact.Any(c => c.User == r.User && c.Pass == r.Pass)).GroupBy(r => r.User + "\n" + r.Pass).Select(g => g.First()).ToList();
+        exact.RemoveAll(c => IsAddress(c.Host, c.Pass));
+        var rel = RelatedPasswords(host, secret).Where(r => !IsAddress(r.Host, r.Pass) && !exact.Any(c => c.User == r.User && c.Pass == r.Pass)).GroupBy(r => r.User + "\n" + r.Pass).Select(g => g.First()).ToList();
         if (exact.Concat(rel).Any(c => c.User.Length > 0)) { exact.RemoveAll(c => c.User.Length == 0); rel.RemoveAll(c => c.User.Length == 0); }
         return (exact, rel);
     }

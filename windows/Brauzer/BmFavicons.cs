@@ -18,16 +18,16 @@ public static class BmFavicons
     static string Host(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host : "";
 
     /// <summary>Vietnes ikona no apmeklēto lapu ikonu keša</summary>
-    public static byte[]? Cached(string url) => Store.IconFor(Host(url));
+    public static byte[]? Cached(string url, bool secret = false) => Store.IconFor(Host(url), secret);
 
     /// <summary>Ikona no keša vai no vietnes (saglabā kešā)</summary>
-    public static async Task<byte[]?> IconAsync(string url)
+    public static async Task<byte[]?> IconAsync(string url, bool secret = false)
     {
         var h = Host(url);
         if (h.Length == 0) return null;
-        if (Store.IconFor(h) is { } c) return c;
-        lock (tried) if (!tried.Add(h)) return null;
-        try { var png = await LoadAsync(url); if (png != null) Store.SaveIcon(h, png); return png; }
+        if (Store.IconFor(h, secret) is { } c) return c;
+        lock (tried) if (!tried.Add((secret ? "s:" : "") + h)) return null;
+        try { var png = await LoadAsync(url); if (png != null) Store.SaveIcon(h, png, secret); return png; }
         catch { return null; }
     }
 

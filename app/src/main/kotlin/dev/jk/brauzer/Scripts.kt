@@ -7,9 +7,11 @@ package dev.jk.brauzer
 object Scripts {
     /** window.brauzer jkdizains.lv lapām (tāpat kā Windows versijā, bet paplašinājumu uzstādīšanas Android vēl nav) */
     fun siteBridge(version: String) = "(function(){if(window.top!==window)return;var h=location.hostname;if(h!=='jkdizains.lv'&&h!=='www.jkdizains.lv')return;" +
-        "window.brauzer={name:'Brauzer',version:" + org.json.JSONObject.quote(version) + ",platform:'android'," +
-        "installed:function(){return Promise.resolve({ok:true,installed:{}})}," +
-        "install:function(){return Promise.resolve({ok:false,error:'android'})}};" +
+        "var cb={},n=0;function ask(o){return new Promise(function(res){var id=++n;cb[id]=res;o.cb=id;try{BzStore.postMessage(JSON.stringify(o))}catch(e){res({ok:false,error:String(e)})}})}" +
+        "window.brauzer={name:'Brauzer',version:" + org.json.JSONObject.quote(version) + ",platform:'android',canInstall:typeof BzStore!=='undefined'," +
+        "installed:function(){return ask({t:'extlist'})}," +
+        "install:function(x){return ask({t:'extinstall',id:x.id,url:x.url,sha256:x.sha256})}," +
+        "_done:function(id,r){if(cb[id]){cb[id](r);delete cb[id]}}};" +
         "var f=function(){document.documentElement.setAttribute('data-brauzer','android');dispatchEvent(new Event('brauzer-ready'))};" +
         "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',f);else f()})();"
 
@@ -36,6 +38,10 @@ var lastTouch=0;
 addEventListener('touchstart',function(){lastTouch=Date.now()},true);
 addEventListener('keydown',function(){lastTouch=Date.now()},true);
 function fixedRoot(el){var f=null;while(el&&el!==D.body&&el!==D.documentElement){if(getComputedStyle(el).position==='fixed')f=el;el=el.parentElement}return f}
+// Piekrišanas (sīkdatņu, privātuma) logu nepaslēpj: tas jāapstiprina, citādi lapa var nestrādāt
+function consent(f){var t=(f.innerText||'').slice(0,6000);if(/cookie|s[iī]kdat|s[iī]kfail|gdpr|куки/i.test(t))return true;
+ if(/privātum|privacy|konfidenc|konfident|datenschutz|prywatno|privatum|конфиденц|конфіденц|personvern|integritet/i.test(t)&&!f.querySelector('input[type=email]')&&/accept|agree|consent|piekr[iī]t|apstiprin|pieņem|принять|соглас|погодж|прийня|akzept|zustimm|akcept|sutinku|nõus|godta|godkänn/i.test(t))return true;
+ return !!f.querySelector('iframe[id^="sp_message"],iframe[src*="consent"],iframe[src*="privacy"],iframe[title*="consent" i],iframe[title*="cookie" i],[id*="onetrust"],[id*="didomi"],[id*="usercentrics"],[id^="cmp"]')}
 function killOverlays(){
  if(Date.now()-lastTouch<2500||!D.body)return;
  var W=innerWidth,H=innerHeight,hit=false;
@@ -46,6 +52,7 @@ function killOverlays(){
   var r=found.getBoundingClientRect();
   if(r.width*r.height<W*H*0.45||found.querySelector('video'))break;
   if(/18\s*\+|\b18\s*(gad|year|лет)|pilngad|vecum[sa]|verify your age|are you over|adults? only|совершеннолет/i.test((found.innerText||'').slice(0,4000)))break;
+  if(consent(found))break;
   var under=false;for(i=0;i<els.length;i++){var e=els[i];if(!found.contains(e)&&e!==D.body&&e!==D.documentElement){under=true;break}}
   if(!under)break;
   found.style.setProperty('display','none','important');hit=true}

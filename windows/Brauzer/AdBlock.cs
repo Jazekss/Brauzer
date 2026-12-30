@@ -51,6 +51,10 @@ public static class AdBlock
     }
 
     /// <summary>Vai pieprasījums jābloķē. Galveno lapu (document) nebloķē nekad.</summary>
+    /// <summary>Piekrišanas (sīkdatņu, privātuma) platformas: ja tās bloķē, logu nevar apstiprināt un lapa iestrēgst</summary>
+    static readonly HashSet<string> consent = new(StringComparer.OrdinalIgnoreCase)
+    { "cookiebot.com", "consensu.org", "quantcast.com", "onetrust.com", "cookielaw.org", "didomi.io", "privacy-center.org", "usercentrics.eu", "cookiefirst.com", "cookieyes.com", "iubenda.com", "consentmanager.net", "trustarc.com", "privacy-mgmt.com", "fundingchoicesmessages.google.com", "osano.com" };
+
     public static bool ShouldBlock(string url, string pageHost)
     {
         if (block.Count == 0) return false;
@@ -60,7 +64,7 @@ public static class AdBlock
         if (!string.IsNullOrEmpty(pageHost) && SameSite(h, pageHost)) return false;
         for (var d = h; d.Length > 0;)
         {
-            if (allow.Contains(d)) return false;
+            if (allow.Contains(d) || consent.Contains(d)) return false;
             if (block.Contains(d)) return true;
             var i = d.IndexOf('.');
             if (i < 0) break;

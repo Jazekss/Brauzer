@@ -24,8 +24,12 @@ static class MusicPlayer
         service == "spotify" && Regex.IsMatch(id, @"^(playlist|album|track|artist|show|episode)/\w{10,40}$") ? "https://open.spotify.com/" + id :
         service == "soundcloud" && Regex.IsMatch(id, @"^https://((www|m|on)\.)?soundcloud\.com/[\w./%~-]+$") ? id : null;
 
+    /// <summary>Tumšajai tēmai: SoundCloud atskaņotājam sava tumšā izskata nav – apgriež krāsas, vāku attēlus atstājot īstus</summary>
+    static readonly string DarkJs = "if(location.hostname==='w.soundcloud.com'){var s=document.createElement('style');s.textContent=" + JsonSerializer.Serialize(DarkCss) + ";(document.head||document.documentElement).appendChild(s)}";
+    const string DarkCss = "html{filter:invert(.9) hue-rotate(180deg)!important;background:#fff!important}img,video,[style*='background-image']{filter:invert(1) hue-rotate(180deg)!important}";
+
     static string Embed(string service, string page) => service == "spotify"
-        ? page.Replace("spotify.com/", "spotify.com/embed/")
+        ? page.Replace("spotify.com/", "spotify.com/embed/") + (Theme.IsDark ? "?theme=0" : "")
         : "https://w.soundcloud.com/player/?url=" + Uri.EscapeDataString(page) + "&auto_play=true&visual=false&show_teaser=false";
 
     internal static JsonObject? State() => win == null ? null : new JsonObject { ["id"] = id, ["on"] = on };
@@ -48,6 +52,7 @@ static class MusicPlayer
             (service, id, name, on) = (svc, item, title, false);
             if (win == null) Create(owner);
             win!.Title = title + " – Brauzer";
+            MainWindow.DarkTitle(win, Theme.IsDark);
             Changed();
             var my = web!;
             if (my.CoreWebView2 == null) await my.EnsureCoreWebView2Async(await App.EnvAsync(), await OptionsAsync());
@@ -66,13 +71,14 @@ static class MusicPlayer
 
     static void Create(MainWindow owner)
     {
-        web = new WebView2();
+        web = new WebView2 { DefaultBackgroundColor = Theme.IsDark ? System.Drawing.Color.FromArgb(24, 24, 28) : System.Drawing.Color.White };
         web.CoreWebView2InitializationCompleted += (_, e) =>
         {
             if (!e.IsSuccess || web?.CoreWebView2 is not { } cw) return;
             cw.IsMuted = Environment.GetEnvironmentVariable("BRAUZER_DATA") is { Length: > 0 }; // testos klusumā
             cw.IsDocumentPlayingAudioChanged += (_, _) => { on = cw.IsDocumentPlayingAudio; Changed(); };
             cw.NewWindowRequested += (_, n) => { n.Handled = true; if (n.Uri.StartsWith("https://")) (App.LastActive ?? App.Windows.LastOrDefault())?.OpenTab(n.Uri); };
+            cw.DOMContentLoaded += (_, _) => { if (Theme.IsDark) _ = cw.ExecuteScriptAsync("(function(){" + DarkJs + "})()"); };
             cw.NavigationCompleted += (_, n) => { if (n.IsSuccess) AutoStart(web!, id); };
         };
         win = new Window

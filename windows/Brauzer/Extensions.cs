@@ -52,8 +52,8 @@ public static class Extensions
     {
         ("adblock", "Reklāmu un izsekotāju bloķētājs", "Bloķē reklāmas un izsekotājus",
             "Izmanto EasyList un EasyPrivacy sarakstus (atjaunojas reizi nedēļā). Bloķēto pieprasījumu skaitu rāda adreses joslā. Pašas vietnes saturu neaiztiek.", "", "#1A8CFF", false),
-        ("cookies", "Sīkdatņu logu noraidītājs", "Sīkdatņu paziņojumos izvēlas «Noraidīt visu»",
-            "Sīkdatņu paziņojumos pats nospiež «Noraidīt visu» vai «Tikai nepieciešamās». Vecuma apstiprinājuma (18+) logus neaiztiek, lai vietne tevi ielaistu.", "", "#F2A93B", false),
+        ("cookies", "Sīkdatņu logu apstiprinātājs", "Sīkdatņu paziņojumos izvēlas «Apstiprināt visu»",
+            "Sīkdatņu un privātuma paziņojumus pats apstiprina, lai lapa strādā pareizi. Vecuma apstiprinājuma (18+) logus neaiztiek.", "", "#F2A93B", false),
         ("popups", "Uznirstošo logu aizvērējs", "Aizver logus, kas aizsedz lapu",
             "Paslēpj abonēšanas, reklāmas un «atslēdz bloķētāju» logus, kas aizsedz lielāko lapas daļu. Video un vecuma apstiprinājumus neaiztiek.", "", "#B36BF2", false),
         ("passwords", "Paroļu pārvaldnieks", "Saglabā un aizpilda paroles",

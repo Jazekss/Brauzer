@@ -152,7 +152,7 @@ public partial class MainWindow
                 SiteStats.SetConsent(t, accepted);
                 if (t == cur) UpdateConsentBadge();
                 if (t == cur && cookieToastHosts.Add(t.Host))
-                    Toast(accepted ? L.T("Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)") : L.T("Sīkdatnes noraidītas"));
+                    Toast(accepted ? L.T("Sīkdatņu logs apstiprināts") : L.T("Sīkdatnes noraidītas"));
             }
             else if (kind == "overlay")
             {
@@ -210,7 +210,7 @@ public partial class MainWindow
 
     void RecordVisit(BrowserTab t)
     {
-        if (t.Incognito) return;
+        if (t.Incognito || t.Popup != null) return; // pieteikšanās lodziņi vēsturē nav vajadzīgi
         var url = t.Url; var title = t.Web.CoreWebView2?.DocumentTitle ?? ""; var sec = t.Secret;
         if (IsBlank(url)) return;
         Task.Run(() => { try { Store.AddVisit(url, title, sec); } catch { } });
@@ -349,7 +349,7 @@ public partial class MainWindow
                 if (!S.SavePasswords || t.Incognito) return;
                 var user = Str(o, "u"); var pass = Str(o, "p");
                 if (user.Length > 200) user = user[..200];
-                if (pass.Length == 0 || pass.Length > 500) return;
+                if (pass.Length == 0 || pass.Length > 500 || Store.IsAddress(host, pass)) return; // vietnes adrese, nevis parole
                 if (pass.Equals(host, StringComparison.OrdinalIgnoreCase) || source.Contains(pass, StringComparison.OrdinalIgnoreCase) && pass.Contains('.')) return; // adrese, nevis parole
                 var known = Store.PasswordsFor(host, sec).Concat(Store.RelatedPasswords(host, sec)).ToList();
                 if (user.Length > 0) { if (known.Any(c => c.User == user && c.Pass == pass)) return; }
@@ -390,7 +390,7 @@ public partial class MainWindow
     /// <summary>Saglabātie konti zem lapas lauka, uz kura uzklikšķināja (rect – lapas CSS pikseļos)</summary>
     void ShowLoginMenu(BrowserTab t, string host, bool sec, Rect field)
     {
-        if (loginMenu?.IsOpen == true || t != Current) return;
+        if (loginMenu?.IsOpen == true || t != Current && t.Popup == null) return;
         // related – tās pašas vietnes citas adreses (piem. saglabāts telefonā m.… vai importēts ar www.) – ar adresi
         var (creds, related) = Store.LoginsFor(host, sec);
         if (creds.Count + related.Count == 0) return;

@@ -516,6 +516,18 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
         visibility = if (showIncognito || group != null || mode == Mode.SECRET) View.INVISIBLE else View.VISIBLE
     }
     bottom.addView(incogBtn, LinearLayout.LayoutParams(dp(48), dp(48)))
+    // apakšā labajā stūrī – grāmatzīmes
+    val bottomBox = FrameLayout(this).apply {
+        addView(bottom, FrameLayout.LayoutParams(-1, -2))
+        addView(ImageView(context).apply {
+            setImageResource(R.drawable.ic_star)
+            imageTintList = ColorStateList.valueOf(p.accent)
+            setPadding(dp(11), dp(11), dp(11), dp(11))
+            background = ripple(p.field, withAlpha(p.text, 0x33), dp(24).toFloat())
+            contentDescription = tr("Grāmatzīmes")
+            setOnClickListener { openBookmarks(inNew = true, incognito = showIncognito) }
+        }, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END or Gravity.TOP).apply { rightMargin = dp(10); topMargin = dp(12) })
+    }
     val foot = column()
     closedTabs.lastOrNull()?.let { c ->
         val bar = row().apply {
@@ -532,7 +544,7 @@ fun BrowserActivity.openTabs(showIncognito: Boolean = cur?.incognito == true, gr
         })
         foot.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), 0, dp(12), 0) })
     }
-    if (!archived) foot.addView(bottom) else foot.setPadding(0, 0, 0, dp(14))
+    if (!archived) foot.addView(bottomBox) else foot.setPadding(0, 0, 0, dp(14))
     stack.addView(foot, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
     body.addView(stack, lp(h = 0, weight = 1f))
 

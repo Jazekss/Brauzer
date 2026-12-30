@@ -136,6 +136,13 @@ object Sync {
         lastTouch = now
         Handler(Looper.getMainLooper()).postDelayed({ lastKick = System.currentTimeMillis(); now(a) }, 4000)
     }
+    private val soonUi = Handler(Looper.getMainLooper())
+    /** Pēc lietotāja izmaiņas (jaunās cilnes saites): sinhronizē pēc 3 s, vairākas izmaiņas – vienā reizē */
+    fun touchSoon(a: BrowserActivity) {
+        if (!on(a)) return
+        soonUi.removeCallbacksAndMessages(null)
+        soonUi.postDelayed({ lastKick = System.currentTimeMillis(); now(a) }, 3000)
+    }
     fun lastSync(ctx: Context) = load(ctx)?.last ?: 0L
     fun lastError(ctx: Context) = load(ctx)?.lastError ?: ""
     fun endpoint(ctx: Context) = load(ctx)?.endpoint ?: DEFAULT_ENDPOINT
@@ -252,6 +259,9 @@ object Sync {
     private fun histCut() = System.currentTimeMillis() - HIST_DAYS * 86_400_000L
     private fun leanV(c: Coll?, v: JSONObject?): JSONObject? = if (v == null || c?.lean != true) v else JSONObject().put("last", v.optLong("last"))
 
+    private fun bmMeta(n: Store, url: String, v: JSONObject) =
+        n.setBookmarkMeta(url, if (v.has("folder")) v.optString("folder") else null, if (v.has("pos")) v.optLong("pos") else null, v.optInt("imp") == 1)
+
     private fun colls(a: BrowserActivity, s0: State): List<Coll> {
         val n = a.store(Mode.NORMAL); val sec = a.store(Mode.SECRET)
         fun pwColl(name: String, s: Store) = Coll(name,
@@ -261,15 +271,20 @@ object Sync {
                 if (i >= 0) { if (v == null) s.deletePassword(key.substring(0, i), key.substring(i + 1)) else s.savePassword(v.optString("host", key.substring(0, i)), v.optString("user", key.substring(i + 1)), v.optString("pass")) }
             })
         return listOf(
-            Coll("bm", { n.bookmarks().associate { it.url to JSONObject().put("url", it.url).put("title", it.title) } }, { url, v ->
+            // mapi, vietu un "imp" sūta tikai, ja tie zināmi – citādi merge() atstāj datora vērtības
+            Coll("bm", { n.bookmarks().associate { b -> b.url to JSONObject().put("url", b.url).put("title", b.title).apply {
+                b.folder?.let { put("folder", it) }; b.spos?.let { put("pos", it) }; if (b.imported) put("imp", 1) } } }, { url, v ->
                 if (v == null) n.removeBookmark(url)
                 else {
                     val title = v.optString("title")
-                    val ex = n.bookmarks().firstOrNull { it.url == url }
+                    val ex = n.bookmark(url)
                     if (ex == null) n.addBookmark(url, title) else if (ex.title != title) n.renameBookmark(ex.uuid, title)
+                    bmMeta(n, url, v)
                 }
             }),
             pwColl("pw", n), pwColl("s.pw", sec),
+            Coll("link", { StartPage.snapLinks(a.applicationContext, n) }, { u, v -> StartPage.applyLink(a.applicationContext, n, u, v) }),
+            Coll("s.link", { StartPage.snapLinks(a.applicationContext, sec) }, { u, v -> StartPage.applyLink(a.applicationContext, sec, u, v) }),
             Coll("hist", {
                 val m = LinkedHashMap<String, JSONObject>()
                 if (a.prefs.syncHistory) for (h in n.historyLatest(histCut())) {
@@ -340,6 +355,8 @@ object Sync {
         val incoming = ArrayList<Triple<String, String, JSONObject?>>()
         val inbox = ArrayList<Pair<String, JSONObject>>()
         val tabs = HashMap<String, JSONObject?>()
+        val live = HashSet<String>() // ieraksti, kas līdz šim te bija (ne dzēsti)
+        val hv0 = s.hv
         var seq = s.seq
         for (guard in 0 until 200) {
             val (code, body) = http("GET", s.endpoint + "/v1/" + acct + "/pull?since=" + seq + "&limit=500", tok)
@@ -361,6 +378,7 @@ object Sync {
                         val sk = "$c\n$key"
                         val cur = s.items[sk]
                         if (cur != null && cur.t >= t) continue
+                        if (cur != null && !cur.d) live += sk
                         s.items[sk] = Item(t, v?.let { hash(it) } ?: "", del, leanV(cs[c], v))
                         if (cs.containsKey(c)) incoming += Triple(c, key, v)
                     }
@@ -381,7 +399,32 @@ object Sync {
             }
             s.hv = 1
         }
-        for ((c, key, v) in incoming) runCatching { cs[c]!!.apply(key, v) }
+        // līdz 0.9.23 jaunās cilnes saites no datora stāvoklī nonāca, bet netika liktas – citādi tās izskatītos dzēstas
+        val touched = HashSet<String>()
+        if (s.hv < 2) {
+            for ((sk, it) in s.items.entries.toList()) {
+                val c = sk.substringBefore('\n')
+                if (c != "link" && c != "s.link" || it.d || it.v == null) continue
+                runCatching { cs[c]!!.apply(sk.substringAfter('\n'), it.v) }; touched += c
+            }
+            s.hv = 2
+        }
+        // līdz 0.9.23 grāmatzīmju mapes no datora netika liktas – ieliek jau saņemtās (tikai esošajām grāmatzīmēm)
+        if (s.hv < 3) {
+            val n = a.store(Mode.NORMAL)
+            for ((sk, it) in s.items.entries.toList()) if (sk.startsWith("bm\n") && !it.d && it.v != null) runCatching { bmMeta(n, sk.substring(3), it.v!!) }
+            s.hv = 3
+            ui.post { a.buildBookmarkBar() }
+        }
+        // lietotājs te tikko izdzēsa, bet dzēšana vēl nav nosūtīta – citas ierīces kopija to nedrīkst atjaunot (zemāk nosūtīs dzēšanu)
+        val have = HashMap<String, Set<String>?>()
+        incoming.removeAll { (c, key, v) ->
+            v != null && "$c\n$key" in live && !cs[c]!!.lean && (hv0 >= 2 || c != "link" && c != "s.link") &&
+                have.getOrPut(c) { runCatching { cs[c]!!.snap().keys.toSet() }.getOrNull() }?.contains(key) == false
+        }
+        for ((c, key, v) in incoming) { runCatching { cs[c]!!.apply(key, v) }; if (c == "link" || c == "s.link") touched += c }
+        if (incoming.any { it.first == "bm" }) ui.post { a.buildBookmarkBar() }
+        for (c in touched) StartPage.linksApplied(a.applicationContext, a.store(if (c == "link") Mode.NORMAL else Mode.SECRET))
 
         synchronized(otherTabs) {
             for ((dev, v) in tabs) {
@@ -416,8 +459,9 @@ object Sync {
                 val v = if (c.lean) local else merge(local, prev?.v)
                 val h = hash(v)
                 if (prev != null && !prev.d && prev.h == h) continue
-                s.items[sk] = Item(now, h, false, leanV(c, v))
-                pushes += makeRec(k, c.name, key, JSONObject().put("c", c.name).put("k", key).put("t", now).put("d", 0).put("v", v))
+                val at = maxOf(now, (prev?.t ?: 0) + 1) // arī tad, ja otras ierīces pulkstenis steidzas
+                s.items[sk] = Item(at, h, false, leanV(c, v))
+                pushes += makeRec(k, c.name, key, JSONObject().put("c", c.name).put("k", key).put("t", at).put("d", 0).put("v", v))
             }
             for (sk in s.items.keys.filter { it.startsWith(c.name + "\n") }) {
                 val it = s.items[sk]!!
@@ -426,8 +470,9 @@ object Sync {
                 if (snap.containsKey(key)) continue
                 // vēsture, kas vienkārši novecojusi vai sinhronizācija izslēgta – citās ierīcēs nedzēš
                 if (c.lean && (!a.prefs.syncHistory || (it.v?.optLong("last") ?: 0L) < histCut() + 3_600_000)) { s.items.remove(sk); continue }
-                s.items[sk] = Item(now, "", true, null)
-                pushes += makeRec(k, c.name, key, JSONObject().put("c", c.name).put("k", key).put("t", now).put("d", 1))
+                val at = maxOf(now, it.t + 1)
+                s.items[sk] = Item(at, "", true, null)
+                pushes += makeRec(k, c.name, key, JSONObject().put("c", c.name).put("k", key).put("t", at).put("d", 1))
             }
         }
         val th = hash(JSONObject().put("tabs", mine).put("cur", curObj ?: JSONObject()))

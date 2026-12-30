@@ -1,8 +1,8 @@
 {
   "id": "lv.brauzer.cookies",
-  "name": "Sīkdatņu logu noraidītājs",
-  "version": "1.0",
-  "description": "Sīkdatņu paziņojumos pats nospiež \"Noraidīt visu\" / \"Tikai nepieciešamās\". Vecuma apstiprinājuma (18+) logus neaiztiek, lai vietne tevi ielaistu.",
+  "name": "Sīkdatņu logu apstiprinātājs",
+  "version": "1.1",
+  "description": "Sīkdatņu un privātuma paziņojumus pats apstiprina, lai lapa strādā pareizi. Vecuma apstiprinājuma (18+) logus neaiztiek.",
   "author": "Brauzer",
   "content_scripts": [
     { "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_end", "all_frames": true }

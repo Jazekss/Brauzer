@@ -55,8 +55,10 @@ fun BrowserActivity.onExtMessage(t: Tab, data: String) {
             val h = t.pageHost ?: return
             t.consent = if (o.optJSONObject("d")?.optBoolean("accepted") == true) "accepted" else "rejected"
             if (t === cur) updateSiteBadge(t)
-            if (cookieToasted.add(h)) toast(if (o.optJSONObject("d")?.optBoolean("accepted") == true)
-                tr("Sīkdatņu logs aizvērts (noraidīt nevarēja – piekrists)") else tr("Sīkdatnes noraidītas"))
+            if (t.consent == "rejected" && cookieToasted.add(h)) toast(tr("Sīkdatnes noraidītas")) // apstiprināšanu rāda tikai ikona adreses joslā
+        }
+        "store" -> o.optJSONObject("d")?.let { d ->
+            if (d.toString().length < 4000 && Extensions.saveState(this, ext, d)) tabs.values.flatten().forEach { x -> x.web?.let { installExtScripts(it, x) } }
         }
         "adtap" -> adTap(t, o)
         "media" -> {
@@ -363,7 +365,7 @@ fun BrowserActivity.installExtScripts(w: WebView, t: Tab) {
     val off = store(t.base).consentOffHosts()
     val guard = "if(" + org.json.JSONArray(off).toString() + ".some(function(h){return location.hostname===h||location.hostname.endsWith('.'+h)}))return;"
     Extensions.enabled(this).forEach { e ->
-        val js = if (e.id == "lv.brauzer.cookies") e.wrapped.replace("(function(){", "(function(){$guard") else e.wrapped
+        val js = if (e.id == "lv.brauzer.cookies") e.wrapped.replace("(function(){", "(function(){$guard") else Extensions.code(this, e)
         if (e.scripts.isNotEmpty()) runCatching { t.extScripts += WebViewCompat.addDocumentStartJavaScript(w, js, setOf("*")) }
     }
 }
@@ -402,7 +404,8 @@ fun BrowserActivity.onExtensionFile(uri: Uri) {
     }.start()
 }
 
-private fun BrowserActivity.confirmInstall(p: Extensions.Pending) {
+/** done: (uzstādīts, kļūda) – (false, null), ja lietotājs atcēla */
+fun BrowserActivity.confirmInstall(p: Extensions.Pending, done: (Boolean, String?) -> Unit = { _, _ -> }) {
     val e = p.ext
     val sites = e.scripts.flatMap { it.matches }.distinct()
         .joinToString(", ") { if (it == "<all_urls>" || it == "*://*/*") tr("visās vietnēs") else it }
@@ -423,11 +426,12 @@ private fun BrowserActivity.confirmInstall(p: Extensions.Pending) {
             Thread {
                 val r = runCatching { Extensions.install(applicationContext, p) }
                 runOnUiThread {
-                    r.onFailure { toast(tr("Neizdevās: {0}", it.message)) }
-                    r.onSuccess { toast(tr("Instalēts: {0}", e.name)); refreshExtensions(); if (panel?.tag == "ext") openExtensions() }
+                    r.onFailure { toast(tr("Neizdevās: {0}", it.message)); done(false, it.message ?: "") }
+                    r.onSuccess { done(true, null); toast(tr("Instalēts: {0}", e.name)); refreshExtensions(reload = e.action.isEmpty()); if (panel?.tag == "ext") openExtensions() }
                 }
             }.start()
         }
-        .setNegativeButton(tr("Atcelt"), null)
+        .setNegativeButton(tr("Atcelt")) { _, _ -> done(false, null) }
+        .setOnCancelListener { done(false, null) }
         .show()
 }

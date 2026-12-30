@@ -215,7 +215,7 @@ public class SetupWizard : Window
                 sp.Children.Add(Title2(L.T("Aizsardzība un taupīšana"), L.T("Ieteiktie iestatījumi jau ieslēgti.")));
                 sp.Children.Add(UI.Card(
                     UI.Row(L.T("Reklāmu un izsekotāju bloķētājs"), "", UI.Switch(S.ExtOn("adblock", false), v => S.Ext("adblock").Normal = v), ""),
-                    UI.Row(L.T("Sīkdatņu logu noraidītājs"), "", UI.Switch(S.ExtOn("cookies", false), v => S.Ext("cookies").Normal = v), ""),
+                    UI.Row(L.T("Sīkdatņu logu apstiprinātājs"), "", UI.Switch(S.ExtOn("cookies", false), v => S.Ext("cookies").Normal = v), ""),
                     UI.Row(L.T("Uznirstošo logu aizvērējs"), "", UI.Switch(S.ExtOn("popups", false), v => S.Ext("popups").Normal = v), ""),
                     UI.Row(L.T("Piedāvāt saglabāt paroles"), "", UI.Switch(S.SavePasswords, v => S.SavePasswords = v), ""),
                     UI.Row(L.T("Taupības režīms"), sys.TotalRam > 0 && sys.TotalRam < 8L << 30 ? L.T("Ieteicams: maksimālais") : L.T("Ieteicams: līdzsvarots"),

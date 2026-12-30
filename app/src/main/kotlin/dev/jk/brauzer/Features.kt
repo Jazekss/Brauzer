@@ -114,7 +114,7 @@ private fun BrowserActivity.linkMenu(t: Tab, link: String?, img: String?, fx: Fl
         item(R.drawable.ic_add, tr("Atvērt jaunā cilnē")) { openInBackground(t, link) }
         item(R.drawable.ic_incognito, tr("Atvērt inkognito cilnē")) { newTab(link, true, focus = false) }
         item(R.drawable.ic_star_border, tr("Pievienot grāmatzīmēm")) {
-            store(t.base).addBookmark(link, Uri.parse(link).host ?: link); toast(tr("Pievienots grāmatzīmēm"))
+            store(t.base).addBookmark(link, Uri.parse(link).host ?: link); toast(tr("Pievienots grāmatzīmēm")); bookmarksChanged()
         }
         item(R.drawable.ic_share, tr("Kopēt saiti")) { copy(link); toast(tr("Saite nokopēta")) }
     }
@@ -300,52 +300,6 @@ private fun BrowserActivity.suggestRow(icon: Int, title: String, sub: String?, o
     if (sub != null) col.addView(label(sub, pal.dim, 12f))
     r.addView(col, lp(0, -2, 1f))
     return r
-}
-
-fun BrowserActivity.buildBookmarkStrip() {
-    bookmarkStrip.removeAllViews()
-    val t = cur ?: return
-    val st = store(t.base)
-    val p = pal
-    fun chip(text: String, letter: String?, onClick: () -> Unit, onLong: (() -> Unit)?): View {
-        val c = row().apply {
-            setPadding(dp(6), dp(4), dp(12), dp(4))
-            background = ripple(p.field, withAlpha(p.text, 0x22), dp(16).toFloat())
-            setOnClickListener { onClick() }
-            if (onLong != null) setOnLongClickListener { onLong(); true }
-        }
-        if (letter != null) c.addView(label(letter, p.bar, 12f, bold = true).apply {
-            gravity = Gravity.CENTER; background = rounded(p.accent, dp(11).toFloat())
-        }, LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(6) })
-        c.addView(label(text, p.text, 13.5f))
-        return c
-    }
-    val bms = st.bookmarks()
-    bms.forEach { b ->
-        val name = b.title.ifBlank { Uri.parse(b.url).host ?: b.url }.take(22)
-        val letter = (Uri.parse(b.url).host?.removePrefix("www.")?.firstOrNull() ?: '•').uppercaseChar().toString()
-        bookmarkStrip.addView(chip(name, letter, { go(b.url) }, { bookmarkOptions(st, b) }),
-            LinearLayout.LayoutParams(-2, dp(32)).apply { rightMargin = dp(6) })
-    }
-    if (!isInternal(t.url) && !st.isBookmarked(t.url)) {
-        bookmarkStrip.addView(chip(tr("★ Pievienot šo lapu"), null, {
-            st.addBookmark(t.url, t.title.ifBlank { Uri.parse(t.url).host ?: t.url }); buildBookmarkStrip()
-        }, null), LinearLayout.LayoutParams(-2, dp(32)))
-    }
-    (bookmarkStrip.parent as View).visibility = if (bookmarkStrip.childCount > 0) View.VISIBLE else View.GONE
-}
-
-private fun BrowserActivity.bookmarkOptions(st: Store, b: Bookmark) {
-    AlertDialog.Builder(this, dialogTheme())
-        .setTitle(b.title.ifBlank { b.url })
-        .setItems(arrayOf(tr("Pārdēvēt"), tr("Dzēst"))) { _, i ->
-            if (i == 0) {
-                val et = dialogInput(b.title).apply { setSelectAllOnFocus(true) }
-                AlertDialog.Builder(this, dialogTheme()).setTitle(tr("Nosaukums")).setView(et)
-                    .setPositiveButton(tr("Saglabāt")) { _, _ -> st.renameBookmark(b.uuid, et.text.toString().trim()); buildBookmarkStrip() }
-                    .setNegativeButton(tr("Atcelt"), null).show()
-            } else { st.removeBookmark(b.url); buildBookmarkStrip() }
-        }.show()
 }
 
 // ======================================================================

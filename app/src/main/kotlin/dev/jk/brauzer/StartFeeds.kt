@@ -259,15 +259,26 @@ object StartFeeds {
 
 /** Saišu ikonas – no pašām vietnēm, bez sīkdatnēm. Glabā tikai pašlaik redzamajām saitēm. */
 object StartIcons {
-    private fun dir(c: Context) = File(c.filesDir, "starticons").apply { mkdirs() }
-    private fun file(c: Context, url: String) = File(dir(c), java.security.MessageDigest.getInstance("SHA-256").digest(StartPage.site(url).toByteArray()).take(12).joinToString("") { "%02x".format(it) })
+    private fun dir(c: Context, st: Store) = File(c.filesDir, if (st.mode == Mode.SECRET) "starticons2" else "starticons").apply { mkdirs() }
+    private fun file(c: Context, st: Store, url: String) = File(dir(c, st), java.security.MessageDigest.getInstance("SHA-256").digest(StartPage.site(url).toByteArray()).take(12).joinToString("") { "%02x".format(it) })
 
     /** null – nav (vai vietnei ikonas nav: tukšs fails, mēģina vēlreiz pēc nedēļas) */
-    fun cached(c: Context, url: String): ByteArray? = file(c, url).takeIf { it.length() > 0 }?.readBytes()
+    fun cached(c: Context, st: Store, url: String): ByteArray? = file(c, st, url).takeIf { it.length() > 0 }?.readBytes()
 
-    fun keep(c: Context, urls: List<String>) {
-        val ok = urls.map { file(c, it).name }.toSet()
-        dir(c).listFiles()?.forEach { if (it.name !in ok) it.delete() }
+    /** Apmeklētas lapas ikona: ja vietne pati to pārlūka vietā neiedeva (piem., tikai SVG vai aizsardzība pret robotiem) */
+    fun visited(c: Context, st: Store, url: String, icon: Bitmap) = StartPage.io.execute {
+        runCatching {
+            if (icon.width < 16) return@execute
+            val f = file(c, st, url)
+            if (f.length() > 0 || StartPage.linkUrls(c, st).none { StartPage.site(it) == StartPage.site(url) }) return@execute
+            f.outputStream().use { icon.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            StartPage.refreshLinks(c, st)
+        }
+    }
+
+    fun keep(c: Context, st: Store, urls: List<String>) {
+        val ok = urls.map { file(c, st, it).name }.toSet()
+        dir(c, st).listFiles()?.forEach { if (it.name !in ok) it.delete() }
     }
 
     @Volatile private var busy = false
@@ -276,18 +287,18 @@ object StartIcons {
         busy = true
         StartPage.io.execute {
             val miss = runCatching { StartPage.linkUrls(c, st) }.getOrDefault(emptyList())
-                .filter { u -> file(c, u).let { f -> !f.exists() || f.length() == 0L && System.currentTimeMillis() - f.lastModified() > 7 * 86_400_000L } }
+                .filter { u -> file(c, st, u).let { f -> !f.exists() || f.length() == 0L && System.currentTimeMillis() - f.lastModified() > 7 * 86_400_000L } }
             if (miss.isEmpty()) { busy = false; return@execute }
             // tīkls ārpus io rindas, lai lapa neatpaliktu
             Thread {
-                val got = runCatching { StartFeeds.net.invokeAll(miss.map { u -> Callable { val b = runCatching { load(u) }.getOrNull(); file(c, u).writeBytes(b ?: ByteArray(0)); b != null } }).any { it.get() } }.getOrDefault(false)
+                val got = runCatching { StartFeeds.net.invokeAll(miss.map { u -> Callable { val b = runCatching { load(u) }.getOrNull(); file(c, st, u).writeBytes(b ?: ByteArray(0)); b != null } }).any { it.get() } }.getOrDefault(false)
                 busy = false
                 if (got) StartPage.refreshLinks(c, st)
             }.start()
         }
     }
 
-    private fun load(url: String): ByteArray? {
+    internal fun load(url: String): ByteArray? {
         val u = Uri.parse(url); val home = "${u.scheme}://${u.encodedAuthority}/"
         val html = runCatching { String(StartFeeds.get(home, 150_000, cut = true)) }.getOrDefault("")
         fun attr(tag: String, k: String) = Regex("\\b$k\\s*=\\s*(\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", RegexOption.IGNORE_CASE).find(tag)?.groupValues?.drop(2)?.firstOrNull { it.isNotEmpty() } ?: ""

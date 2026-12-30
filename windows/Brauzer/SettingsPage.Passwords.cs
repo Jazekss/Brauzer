@@ -61,7 +61,12 @@ public partial class SettingsPage
             Grid.SetColumn(site, 1); g.Children.Add(site);
             var user = UI.Text(c.User.Length > 0 ? c.User : L.T("(bez lietotājvārda)"), 13, c.User.Length > 0 ? "Text" : "Dim");
             user.VerticalAlignment = VerticalAlignment.Center; user.TextTrimming = TextTrimming.CharacterEllipsis; user.Margin = new Thickness(8, 0, 8, 0);
-            if (MainWindow.OddChars(c.Pass) || MainWindow.OddChars(c.User))
+            if (Store.IsAddress(c.Host, c.Pass))
+            {
+                user.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+                user.Text = "⚠ " + user.Text; user.ToolTip = L.T("Te ir vietnes adrese, nevis parole – izdzēs šo ierakstu");
+            }
+            else if (MainWindow.OddChars(c.Pass) || MainWindow.OddChars(c.User))
             {
                 user.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
                 user.Text = "⚠ " + user.Text; user.ToolTip = L.T("Ir lieka atstarpe vai neredzama zīme – atver «Labot»");

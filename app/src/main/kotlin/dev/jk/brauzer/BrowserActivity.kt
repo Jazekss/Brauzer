@@ -100,6 +100,7 @@ class BrowserActivity : Activity() {
     lateinit var suggestWrap: LinearLayout
     lateinit var suggestScroll: MaxHeightScrollView
     lateinit var bookmarkStrip: LinearLayout
+    lateinit var bookmarkBar: LinearLayout
     lateinit var pickerBox: LinearLayout
     private lateinit var promptBox: LinearLayout
     var pickerTab: Tab? = null
@@ -304,6 +305,7 @@ class BrowserActivity : Activity() {
             pickerTab != null -> stopPicker()
             popup?.isShowing == true -> popup?.dismiss()
             panel?.tag == "tabgroup" -> openTabs(cur?.incognito == true)
+            panel?.tag == "bmfolder" && bmUp != null -> bmUp?.invoke()
             panel != null -> closePanel()
             address.hasFocus() -> address.clearFocus()
             t?.web?.canGoBack() == true -> t.web!!.goBack()
@@ -319,6 +321,9 @@ class BrowserActivity : Activity() {
         root = FrameLayout(this)
         column = column()
         root.addView(column, FrameLayout.LayoutParams(-1, -1))
+
+        bookmarkBar = row().apply { setPadding(dp(6), dp(2), dp(6), dp(2)) }
+        column.addView(android.widget.HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; visibility = View.GONE; addView(bookmarkBar) }, lp())
 
         webHolder = FrameLayout(this)
         // Kamēr lapa vēl nav uzzīmēta (palaižot pārlūku) – logo un nosaukums, nevis tukšs pelēks laukums
@@ -507,6 +512,7 @@ class BrowserActivity : Activity() {
         promptBox.setBackgroundColor(pal.bar)
         pickerBox.setBackgroundColor(pal.bar)
         styleMediaButton()
+        buildBookmarkBar()
 
         val light = !pal.dark
         if (Build.VERSION.SDK_INT >= 30) {
@@ -661,7 +667,7 @@ class BrowserActivity : Activity() {
         showTab(t)
         scheduleSave(mode)
         // jaunās cilnes lapa redzama uzreiz; tastatūra atveras, pieskaroties adresei
-        if (focus && (url != null || t.incognito || mode == Mode.SECRET || !StartPage.on(this, t))) focusAddress()
+        if (focus && (url != null || t.incognito || mode == Mode.SECRET && !StartPage.hasPins(this, store(mode)) || !StartPage.on(this, t))) focusAddress()
         return t
     }
 
@@ -856,6 +862,8 @@ class BrowserActivity : Activity() {
             WebViewCompat.addWebMessageListener(w, "BzExt", setOf("*")) { _, msg, _, _, _ ->
                 onExtMessage(t, msg.data ?: "")
             }
+            // paplašinājumu veikals – tikai mūsu vietnē
+            WebViewCompat.addWebMessageListener(w, "BzStore", setOf("https://jkdizains.lv", "https://www.jkdizains.lv")) { _, msg, _, isMain, _ -> if (isMain) onStoreMessage(t, msg.data ?: "") }
             // poga «Straumēt uz TV» video stūrī (ziņu sūta tikai galvenā lapa)
             WebViewCompat.addWebMessageListener(w, "BzCast", setOf("*")) { _, msg, _, isMain, _ ->
                 if (isMain) onCastMessage(t, msg.data ?: "")
@@ -1054,6 +1062,13 @@ class BrowserActivity : Activity() {
             if (!t.incognito) store(t.base).updateHistoryTitle(u, title)
         }
 
+        override fun onReceivedIcon(view: WebView, icon: android.graphics.Bitmap?) {
+            val u = view.url ?: return
+            if (icon != null && !t.incognito && !isInternal(u) && u.startsWith("http")) {
+                StartIcons.visited(applicationContext, store(t.base), u, icon); BmIcons.visited(applicationContext, store(t.base), u, icon)
+            }
+        }
+
         override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
             if (!isUserGesture) return false // uznirstošos logus bez lietotāja klikšķa bloķējam
             if (t.base != mode) return false
@@ -1164,7 +1179,7 @@ class BrowserActivity : Activity() {
             "save" -> {
                 if (!prefs.savePasswords || t.incognito) return
                 val pass = o.optString("p").take(500)
-                if (pass.isEmpty()) return
+                if (pass.isEmpty() || isAddress(host, pass)) return // vietnes adrese, nevis parole
                 if (pass.equals(host, true) || (view.url ?: "").contains(pass, true) && '.' in pass) return // adrese, nevis parole
                 val st = store(t.base)
                 val known = st.passwordsFor(host) + st.relatedPasswords(host)
