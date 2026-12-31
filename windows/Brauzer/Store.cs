@@ -575,6 +575,41 @@ public static class Store
         else Exec("INSERT OR REPLACE INTO secret_perms(k, enc) VALUES($k, $e)", ("$k", HashKey("perm:" + site)), ("$e", Enc(JsonSerializer.Serialize(d))));
     }
 
+    // Šifrēto paplašinājumu glabātava (VaultExt): e – paplašinājums ("" – pats kods), k – atslēga, v – JSON
+    record VaultRow(string E, string K, string V);
+    static Dictionary<(string E, string K), string>? vault;
+    static Dictionary<(string E, string K), string> Vault()
+    {
+        if (vault != null) return vault;
+        Exec("CREATE TABLE IF NOT EXISTS secret_ext(k TEXT PRIMARY KEY, enc BLOB)");
+        var d = new Dictionary<(string, string), string>();
+        foreach (var b in Query("SELECT enc FROM secret_ext", r => (byte[])r[0]))
+            try { if (JsonSerializer.Deserialize<VaultRow>(Dec(b)) is { } v) d[(v.E, v.K)] = v.V; } catch { }
+        return vault = d;
+    }
+    public static Dictionary<(string E, string K), string> VaultAll() { lock (Lock) return new(Vault()); }
+    /// <summary>Viss vai nekas: kļūdas gadījumā neviens ieraksts netiek saglabāts un izsaucējs saņem izņēmumu</summary>
+    public static void VaultPut(string ext, Dictionary<string, string> items)
+    {
+        lock (Lock)
+        {
+            var d = Vault();
+            Exec("BEGIN");
+            try
+            {
+                foreach (var (k, v) in items)
+                    Exec("INSERT OR REPLACE INTO secret_ext(k, enc) VALUES($k, $e)", ("$k", HashKey("ext:" + ext + "\n" + k)), ("$e", Enc(JsonSerializer.Serialize(new VaultRow(ext, k, v)))));
+                Exec("COMMIT");
+            }
+            catch { try { Exec("ROLLBACK"); } catch { } throw; }
+            foreach (var (k, v) in items) d[(ext, k)] = v;
+        }
+    }
+    public static void VaultDelete(string ext, string k)
+    {
+        lock (Lock) { Vault().Remove((ext, k)); Exec("DELETE FROM secret_ext WHERE k = $k", ("$k", HashKey("ext:" + ext + "\n" + k))); }
+    }
+
     public static List<Credential> PasswordsFor(string host, bool secret = false) => ReadPw(secret, "WHERE host = $h", ("$h", host));
 
     /// <summary>Tās pašas vietnes citu adrešu paroles (m.facebook.com ↔ www.facebook.com, oho.lv ↔ www.oho.lv) –

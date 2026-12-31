@@ -525,6 +525,69 @@ class Store(ctx: Context, val mode: Mode) :
 
     fun deleteDownload(dmId: Long) = writableDatabase.delete("downloads", "dm_id=?", arrayOf(dmId.toString()))
 
+    // ---------- Šifrēto paplašinājumu glabātava (VaultExt) ----------
+    // Ierakstu var būt tūkstoši, un Keystore ir lēns: tas šifrē tikai vienu datu atslēgu, bet ierakstus – parasts AES-GCM ar to.
+    // Atslēgas vietā datubāzē ir tikai HMAC. Atslēgas pāris: paplašinājums ("" – pats kods), atslēga; vērtība – JSON teksts.
+
+    private var vaultKey: ByteArray? = null
+    private var vault: HashMap<Pair<String, String>, String>? = null
+
+    private fun vaultKey(): ByteArray = vaultKey ?: run {
+        val saved = getMeta("vault_key") // ja to nevar atšifrēt – kļūda, nevis jauna atslēga: vecie dati paliek neaiztikti
+        val k = if (saved != null) Base64.decode(decrypt(saved), Base64.NO_WRAP)
+        else ByteArray(32).also { java.security.SecureRandom().nextBytes(it); setMeta(writableDatabase, "vault_key", encrypt(Base64.encodeToString(it, Base64.NO_WRAP))) }
+        vaultKey = k
+        k
+    }
+
+    private fun vaultMap(): HashMap<Pair<String, String>, String> {
+        vault?.let { return it }
+        writableDatabase.execSQL("CREATE TABLE IF NOT EXISTS vault(k TEXT PRIMARY KEY, enc BLOB)")
+        val key = javax.crypto.spec.SecretKeySpec(vaultKey(), "AES")
+        val m = HashMap<Pair<String, String>, String>()
+        val c = Cipher.getInstance("AES/GCM/NoPadding")
+        readableDatabase.rawQuery("SELECT enc FROM vault", null).use { q ->
+            while (q.moveToNext()) runCatching {
+                val b = q.getBlob(0)
+                c.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, b, 0, 12))
+                val o = org.json.JSONObject(String(c.doFinal(b, 12, b.size - 12), Charsets.UTF_8))
+                m[o.getString("E") to o.getString("K")] = o.getString("V")
+            }
+        }
+        vault = m
+        return m
+    }
+
+    private fun vaultId(ext: String, k: String): String = javax.crypto.Mac.getInstance("HmacSHA256").run {
+        init(javax.crypto.spec.SecretKeySpec(vaultKey(), "HmacSHA256"))
+        doFinal((ext + "\n" + k).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }.take(32)
+    }
+
+    @Synchronized fun vaultAll(): Map<Pair<String, String>, String> = HashMap(vaultMap())
+
+    /** Viss vai nekas: kļūdas gadījumā neviens ieraksts netiek saglabāts un izsaucējs saņem izņēmumu */
+    @Synchronized fun vaultPut(ext: String, items: Map<String, String>) {
+        val m = vaultMap()
+        val key = javax.crypto.spec.SecretKeySpec(vaultKey(), "AES")
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            for ((k, v) in items) {
+                val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key) }
+                val ct = c.doFinal(org.json.JSONObject().put("E", ext).put("K", k).put("V", v).toString().toByteArray(Charsets.UTF_8))
+                db.insertWithOnConflict("vault", null, ContentValues().apply { put("k", vaultId(ext, k)); put("enc", c.iv + ct) }, SQLiteDatabase.CONFLICT_REPLACE)
+                    .let { check(it != -1L) }
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        for ((k, v) in items) m[ext to k] = v
+    }
+
+    @Synchronized fun vaultDelete(ext: String, k: String) {
+        vaultMap().remove(ext to k)
+        writableDatabase.delete("vault", "k=?", arrayOf(vaultId(ext, k)))
+    }
+
     // ---------- Šifrēšana ----------
 
     private val alias = "brauzer_pw_${mode.key}"

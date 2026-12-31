@@ -368,6 +368,7 @@ fun BrowserActivity.installExtScripts(w: WebView, t: Tab) {
         val js = if (e.id == "lv.brauzer.cookies") e.wrapped.replace("(function(){", "(function(){$guard") else Extensions.code(this, e)
         if (e.scripts.isNotEmpty()) runCatching { t.extScripts += WebViewCompat.addDocumentStartJavaScript(w, js, setOf("*")) }
     }
+    VaultExt.attach(this, w, t)
 }
 
 /** Pēc paplašinājumu ieslēgšanas/izslēgšanas: pārreģistrē skriptus visās dzīvajās cilnēs. */
@@ -384,6 +385,8 @@ fun BrowserActivity.refreshExtensions(reload: Boolean = true) {
 // ======================================================================
 
 const val REQ_EXT = 42
+/** Failu izvēle atvērta otrajā režīmā: kods pārdzīvo arī to, ka Android pa to laiku lietotni izmet no atmiņas */
+const val REQ_EXT_VAULT = 44
 
 fun BrowserActivity.pickExtensionFile() {
     val i = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -391,26 +394,28 @@ fun BrowserActivity.pickExtensionFile() {
         type = "*/*"
         putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
     }
-    runCatching { startActivityForResult(i, REQ_EXT) }.onFailure { toast(tr("Nav failu pārvaldnieka")) }
+    runCatching { startActivityForResult(i, if (mode == Mode.SECRET) REQ_EXT_VAULT else REQ_EXT) }.onFailure { toast(tr("Nav failu pārvaldnieka")) }
 }
 
-fun BrowserActivity.onExtensionFile(uri: Uri) {
+fun BrowserActivity.onExtensionFile(uri: Uri, vaultOk: Boolean) {
     Thread {
         val res = runCatching { Extensions.read(applicationContext, uri) }
         runOnUiThread {
             res.onFailure { toast(tr("Nevar instalēt: {0}", it.message)) }
-            res.onSuccess { p -> confirmInstall(p) }
+            res.onSuccess { p -> confirmInstall(p, vaultOk) }
         }
     }.start()
 }
 
 /** done: (uzstādīts, kļūda) – (false, null), ja lietotājs atcēla */
-fun BrowserActivity.confirmInstall(p: Extensions.Pending, done: (Boolean, String?) -> Unit = { _, _ -> }) {
+fun BrowserActivity.confirmInstall(p: Extensions.Pending, vaultOk: Boolean = false, done: (Boolean, String?) -> Unit = { _, _ -> }) {
     val e = p.ext
+    val vault = VaultExt.isVault(p.files)
+    if (vault && !vaultOk) { toast(tr("Nevar instalēt: {0}", e.name)); done(false, null); return }
     val sites = e.scripts.flatMap { it.matches }.distinct()
         .joinToString(", ") { if (it == "<all_urls>" || it == "*://*/*") tr("visās vietnēs") else it }
     val perms = e.permissions.map { Extensions.PERMISSION_NAMES[it] ?: it }
-    val replace = Extensions.all.any { it.id == e.id }
+    val replace = if (vault) VaultExt.list(this).any { it.id == e.id } else Extensions.all.any { it.id == e.id }
     val msg = buildString {
         append(e.description.ifBlank { tr("(bez apraksta)") }).append("\n\n")
         if (e.author.isNotBlank()) append("Autors: ").append(e.author).append("\n")
@@ -424,10 +429,10 @@ fun BrowserActivity.confirmInstall(p: Extensions.Pending, done: (Boolean, String
         .setMessage(msg)
         .setPositiveButton(if (replace) tr("Atjaunināt") else tr("Instalēt")) { _, _ ->
             Thread {
-                val r = runCatching { Extensions.install(applicationContext, p) }
+                val r = runCatching { if (vault) VaultExt.install(this, p.files) else Extensions.install(applicationContext, p) }
                 runOnUiThread {
                     r.onFailure { toast(tr("Neizdevās: {0}", it.message)); done(false, it.message ?: "") }
-                    r.onSuccess { done(true, null); toast(tr("Instalēts: {0}", e.name)); refreshExtensions(reload = e.action.isEmpty()); if (panel?.tag == "ext") openExtensions() }
+                    r.onSuccess { done(true, null); toast(tr("Instalēts: {0}", e.name)); refreshExtensions(reload = vault || e.action.isEmpty()); if (panel?.tag == "ext") openExtensions() }
                 }
             }.start()
         }

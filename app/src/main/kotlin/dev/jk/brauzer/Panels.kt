@@ -96,6 +96,9 @@ fun BrowserActivity.openMenu() {
     box.addView(menuItem(R.drawable.ic_extension, tr("Paplašinājumi"), badge = if (found > 0) "● $found" else null).apply {
         if (found > 0) (getChildAt(childCount - 1) as android.widget.TextView).setTextColor(p.accent)
     }.apply { setOnClickListener { popup?.dismiss(); openExtensions() } })
+    if (mode == Mode.SECRET) VaultExt.list(this).filter { it.on && it.action.isNotEmpty() }.forEach { e ->
+        box.addView(menuItem(R.drawable.ic_extension, e.name).apply { setOnClickListener { popup?.dismiss(); VaultExt.run(this@openMenu, e) } })
+    }
     box.addView(menuItem(R.drawable.ic_add, tr("Cilnes"), badge = tabs[mode]!!.size.toString()).apply {
         (getChildAt(0) as ImageView).setImageResource(0)
         (getChildAt(0) as ImageView).background = rounded(0, dp(4).toFloat(), dp(2), p.text)
@@ -723,6 +726,16 @@ fun BrowserActivity.openExtensions() {
         if (!e.builtin) box.addView(label(tr("Noņemt"), 0xFFE53935.toInt(), 13.5f).apply {
             setPadding(dp(40), dp(4), 0, dp(8))
             setOnClickListener { confirm(tr("Noņemt paplašinājumu \"{0}\"?", e.name)) { Extensions.remove(applicationContext, e.id); refreshExtensions(); openExtensions() } }
+        })
+    }
+    if (mode == Mode.SECRET) VaultExt.list(this).forEach { e ->
+        header(R.drawable.ic_extension, e.name, "v${e.version}\n${e.description}", e.on) { on -> VaultExt.set(this, e, on); refreshExtensions() }
+        if (e.on && e.action.isNotEmpty()) box.addView(label(tr("Atvērt"), p.accent, 14f, bold = true).apply {
+            setPadding(dp(40), dp(8), dp(16), dp(8)); background = ripple(0, withAlpha(p.accent, 0x22), dp(8).toFloat()); setOnClickListener { VaultExt.run(this@openExtensions, e) }
+        })
+        box.addView(label(tr("Noņemt"), 0xFFE53935.toInt(), 13.5f).apply {
+            setPadding(dp(40), dp(4), 0, dp(8))
+            setOnClickListener { confirm(tr("Noņemt paplašinājumu \"{0}\"?", e.name)) { VaultExt.remove(this@openExtensions, e); refreshExtensions(); openExtensions() } }
         })
     }
     box.addView(hline(this, p.divider).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(12) })

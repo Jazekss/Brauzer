@@ -159,7 +159,7 @@ public static class ExtFile
         var existing = App.S.Exts.FirstOrDefault(x => (x.Key.StartsWith("user:") || x.Key.StartsWith(ExtStore.Prefix)) && x.Value.Path.Length > 0 && x.Value.Name == info.Name).Key;
         var w = owner as MainWindow ?? App.LastActive;
         if (w == null || !await AskAsync(w, info, host.Length > 0 ? host : Path.GetFileName(path), trusted, existing != null)) return;
-        var err = await Extensions.InstallAsync(path, existing);
+        var err = await Extensions.InstallAsync(path, existing, w.SecretMode);
         if (err != null) { w.Toast(err); return; }
         w.Toast(existing != null ? L.T("Atjaunināts: {0}", info.Name) : L.T("Uzstādīts: {0}", info.Name));
     }

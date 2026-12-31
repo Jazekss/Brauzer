@@ -1132,7 +1132,7 @@ class BrowserActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQ_EXT && resultCode == RESULT_OK) data?.data?.let { onExtensionFile(it) }
+        if ((requestCode == REQ_EXT || requestCode == REQ_EXT_VAULT) && resultCode == RESULT_OK) data?.data?.let { onExtensionFile(it, requestCode == REQ_EXT_VAULT) }
         if (requestCode == REQ_FILE) {
             fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
             fileCallback = null

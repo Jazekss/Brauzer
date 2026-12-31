@@ -631,7 +631,7 @@ public partial class SettingsPage : Grid, IDisposable
     UIElement BuildExtensions()
     {
         var list = new StackPanel();
-        var allExt = Extensions.All(false);
+        var allExt = Extensions.All(false, win.SecretMode);
         var nInst = allExt.Count(x => !x.BuiltIn);
         if (extTab < 0) extTab = nInst > 0 ? 0 : 1;
         if (nInst == 0) extTab = 1;
@@ -655,6 +655,9 @@ public partial class SettingsPage : Grid, IDisposable
             info.Children.Add(UI.Text(x.Long, 12.5, "Dim", wrap: true, margin: new Thickness(0, 4, 0, 8)));
             // Katram režīmam savs slēdzis
             var modes = new WrapPanel();
+            if (x.Vault) modes.Children.Add(UI.Switch(x.On, v => Extensions.Set(x.Id, false, v)));
+            else
+            {
             var swN = UI.Switch(x.OnNormal, v => Extensions.Set(x.Id, false, v));
             var swI = UI.Switch(x.OnIncognito, v => Extensions.Set(x.Id, true, v));
             swI.IsEnabled = !x.NoIncognito;
@@ -662,6 +665,7 @@ public partial class SettingsPage : Grid, IDisposable
             var inc = UI.HStack(8, swI, UI.Text(x.NoIncognito ? L.T("Inkognito režīmā (nav pieejams)") : L.T("Inkognito režīmā"), 12.5, "Text"));
             inc.Margin = new Thickness(24, 0, 0, 0);
             modes.Children.Add(inc);
+            }
             info.Children.Add(modes);
             Grid.SetColumn(info, 1); g.Children.Add(info);
             var acts = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };

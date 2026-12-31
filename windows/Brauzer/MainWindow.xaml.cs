@@ -181,6 +181,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             finally { def.Complete(); }
         };
         try { await Extensions.SyncProfileAsync(cw.Profile, t.Incognito, o.ProfileName); } catch { }
+        VaultExt.Hook(t, cw);
 
         cw.SourceChanged += (_, e) =>
         {

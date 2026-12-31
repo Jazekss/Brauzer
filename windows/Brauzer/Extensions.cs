@@ -26,8 +26,10 @@ public class ExtInfo : INotifyPropertyChanged
     public string Version { get; init; } = "";
     public bool BuiltIn { get; init; }
     public bool Removable => !BuiltIn;
+    /// <summary>Glabājas šifrēti (VaultExt), savs slēdzis; iestatījumos netiek ierakstīts</summary>
+    public bool Vault { get; init; }
     /// <summary>Lietojamie (ar savu logu) – var piespraust; fona (bloķētājs, sīkdatnes, logi) – ne</summary>
-    public bool Pinnable => !BuiltIn || Id == "passwords";
+    public bool Pinnable => !Vault && (!BuiltIn || Id == "passwords");
     /// <summary>Lietotāja paplašinājumu var piespraust rīkjoslā</summary>
     public bool Pinned => App.S.PinnedExts.Contains(Id);
     public string PinGlyph => Pinned ? "\uE841" : "\uE718";
@@ -35,7 +37,7 @@ public class ExtInfo : INotifyPropertyChanged
     public bool ForIncognito { get; init; }
     /// <summary>Inkognito režīmā nav pieejams (paroles)</summary>
     public bool NoIncognito { get; init; }
-    public bool On => ForIncognito ? App.S.ExtOn(Id, true) : App.S.ExtOn(Id, false);
+    public bool On => Vault ? VaultExt.IsOn(Id) : ForIncognito ? App.S.ExtOn(Id, true) : App.S.ExtOn(Id, false);
     public bool OnNormal => App.S.ExtOn(Id, false);
     public bool OnIncognito => App.S.ExtOn(Id, true);
     public string Badge => BuiltIn ? "   " + L.T("iebūvēts") : Version.Length > 0 ? "   v" + Version : "";
@@ -64,7 +66,7 @@ public static class Extensions
             "YouTube video lapā blakus Patīk/Nepatīk (YouTube pašas lejupielādes pogas vietā) ieliek pogu «Lejupielādēt»: video izvēlētajā kvalitātē vai MP3 mūzikai. Kad lejupielāde ir pieejama, poga iekrāsojas un dažas reizes pamirgo. Ja YouTube tiešu lejupielādi neļauj, piedāvā lejupielādes servisu jaunā cilnē.", "\uE896", "#FF4E45", false),
     };
 
-    public static List<ExtInfo> All(bool incognito)
+    public static List<ExtInfo> All(bool incognito, bool vault = false)
     {
         var list = BuiltIns.Select(b => new ExtInfo
         {
@@ -80,12 +82,15 @@ public static class Extensions
                 Tint = new SolidColorBrush(Color.FromRgb(0x5A, 0x5F, 0x6A)), Image = g.Length > 0 ? null : IconFor(e.Path), ForIncognito = incognito, Plain = !S.ExtIconsColor,
             });
         }
+        if (vault) foreach (var e in VaultExt.All)
+            list.Add(new ExtInfo { Id = e.Id, Name = e.Name, Short = e.Description, Long = e.Description, Version = e.Version, Glyph = e.Glyph.Length == 1 ? e.Glyph : "\uEA86", Tint = new SolidColorBrush(Color.FromRgb(0x5A, 0x5F, 0x6A)), Vault = true, Plain = !S.ExtIconsColor });
         return list;
     }
 
     /// <summary>Ieslēdz/izslēdz paplašinājumu norādītajā režīmā</summary>
     public static void Set(string id, bool incognito, bool on)
     {
+        if (VaultExt.Has(id)) { VaultExt.Set(id, on); return; }
         var e = S.Ext(id);
         if (incognito) e.Incognito = on; else e.Normal = on;
         S.Save();
@@ -134,7 +139,7 @@ public static class Extensions
     }
 
     /// <summary>Pievieno Chrome paplašinājumu no mapes, .crx vai .zip faila. Atgriež kļūdas tekstu vai null.</summary>
-    public static async Task<string?> InstallAsync(string source, string? fixedId = null)
+    public static async Task<string?> InstallAsync(string source, string? fixedId = null, bool vault = false)
     {
         try
         {
@@ -162,6 +167,11 @@ public static class Extensions
             var manifest = Directory.GetFiles(target, "manifest.json", SearchOption.AllDirectories).OrderBy(f => f.Length).FirstOrDefault();
             if (manifest == null) { TryDelete(target); return L.T("Tas nav paplašinājums: nav atrasts manifest.json"); }
             var root = Path.GetDirectoryName(manifest)!;
+            if (VaultExt.IsVault(root))
+            {
+                try { if (!vault) return L.T("WebView2 neizdevās ielādēt šo paplašinājumu"); VaultExt.Install(root); return null; }
+                finally { TryDelete(target); }
+            }
             var (n, v, d) = ReadManifest(root);
             var id = fixedId ?? "user:" + Path.GetFileName(target);
             S.Exts[id] = new ExtPref { Path = root, Name = n, Version = v, Description = d, Normal = true, Incognito = true };
@@ -195,6 +205,7 @@ public static class Extensions
 
     public static async Task RemoveAsync(string id)
     {
+        if (VaultExt.Has(id)) { VaultExt.Remove(id); return; }
         if (!S.Exts.TryGetValue(id, out var e) || e.Path.Length == 0) return;
         if (id == UrlGuard.Id) S.UrlguardRemoved = true;
         foreach (var (p, _) in Profiles.Values)
@@ -356,7 +367,7 @@ public static class Extensions
             if (d.ShowDialog(w) == true) src = d.FileName;
         }
         if (src == null) return;
-        var err = await InstallAsync(src);
+        var err = await InstallAsync(src, vault: w.SecretMode);
         w.Toast(err == null ? L.T("Paplašinājums pievienots") : L.T("Neizdevās pievienot: {0}", err));
     }
 }
@@ -404,6 +415,7 @@ public partial class MainWindow
             b.MouseRightButtonUp += (_, ev) => { ev.Handled = true; PinnedExtMenu(b, key, true); };
             PinnedExtsBar.Children.Add(b);
         }
+        AddVaultButtons();
     }
 
     /// <summary>Labais klikšķis uz piespraustā paplašinājuma: paslēpt no rīkjoslas, atslēgt, iestatījumi</summary>
@@ -487,7 +499,7 @@ public partial class MainWindow
         mode.SetResourceReference(TextBlock.ForegroundProperty, inc ? "Incognito" : "Dim");
         root.Children.Add(mode);
 
-        var all = Extensions.All(inc);
+        var all = Extensions.All(inc, secret);
         var installed = all.Where(x => !x.BuiltIn).ToList();
         var list = new ItemsControl { ItemTemplate = (DataTemplate)FindResource("ExtRow"), Margin = new Thickness(6, 0, 6, 4) };
         Extensions.WireList(list, this, () => inc);

@@ -36,6 +36,7 @@ Katrs ieraksts saņem jaunu `seq` katrā push (pārraksta veco ar to pašu id).
 | `bm` | url | `{url, title, folder: "A/B"}` (Android mapes nezina – lauks saglabājas) |
 | `pw` | `host\nuser` | `{host, user, pass}` – parastais režīms |
 | `s.pw` | `host\nuser` | tas pats otrajam režīmam |
+| `s.ext` | `paplašinājums\natslēga` | `{x: vērtība kā JSON teksts}` – šifrēto paplašinājumu dati; tikai pievieno un maina, dzēšanu nesūta |
 | `rule` | `host\nselektors` | `{host, sel}` (bez `::unlock-scroll`) |
 | `tabs` | ierīces id | `{name, platform, time, tabs: [{u, t}]}` – tikai parastās cilnes, bez inkognito |
 | `inbox` | nejaušs | `{to: "windows"\|"android"\|ierīces id\|"any", app: "tab"\|"Note+"\|"AniSprite", title, text, url, pageUrl, img?, ext?, from, fromDevice}` |

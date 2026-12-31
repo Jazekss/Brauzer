@@ -196,6 +196,7 @@ object Sync {
         } else k = rnd(32)
         st = State(k = Base64.encodeToString(k, Base64.NO_WRAP), endpoint = ep, device = hex(rnd(16), 32),
             name = (Build.MANUFACTURER.replaceFirstChar { it.uppercase() } + " " + Build.MODEL).trim())
+        vaultRev = 0; vaultHealed = false
         save(ctx)
         return null
     }
@@ -254,7 +255,11 @@ object Sync {
 
     // ---------- Kolekcijas ----------
     /** lean – stāvoklī glabā tikai {last, dev} (vēsture: tūkstošiem ierakstu) */
-    private class Coll(val name: String, val snap: () -> Map<String, JSONObject>, val apply: (String, JSONObject?) -> Unit, val lean: Boolean = false)
+    private class Coll(val name: String, val snap: () -> Map<String, JSONObject>, val apply: (String, JSONObject?) -> Unit, val lean: Boolean = false,
+        /** tikai pievieno un maina: ja ieraksts te pazudis, to nevis dzēš citur, bet paņem atpakaļ no servera */
+        val append: Boolean = false)
+    private var vaultRev = 0L
+    private var vaultHealed = false
     private const val HIST_DAYS = 30L
     private fun histCut() = System.currentTimeMillis() - HIST_DAYS * 86_400_000L
     private fun leanV(c: Coll?, v: JSONObject?): JSONObject? = if (v == null || c?.lean != true) v else JSONObject().put("last", v.optLong("last"))
@@ -303,6 +308,7 @@ object Sync {
                     }
                 }
             }, lean = true),
+            Coll("s.ext", { VaultExt.snap(a) }, { _, _ -> }, append = true),
             Coll("rule", { n.allRules().filter { it.selector != UNLOCK_SCROLL }.associate { (it.host + "\n" + it.selector) to JSONObject().put("host", it.host).put("sel", it.selector) } }, { key, v ->
                 val i = key.indexOf('\n')
                 if (i >= 0) {
@@ -417,6 +423,15 @@ object Sync {
             ui.post { a.buildBookmarkBar() }
         }
         // lietotājs te tikko izdzēsa, bet dzēšana vēl nav nosūtīta – citas ierīces kopija to nedrīkst atjaunot (zemāk nosūtīs dzēšanu)
+        // šifrēto paplašinājumu dati – visi vienā reizē. Vērtība stāvoklī paliek, līdz tā tiešām ierakstīta datubāzē
+        // (arī tie, ko vecāka versija saņēma, bet nepazina)
+        incoming.removeAll { it.first == "s.ext" }
+        val vault = s.items.entries.filter { it.key.startsWith("s.ext\n") && it.value.v != null }.map { it.key.substring(6) to it.value.v!! }
+        if (vault.isNotEmpty()) {
+            VaultExt.apply(a, vault) // kļūda pārtrauc ciklu, un nākamreiz mēģina vēlreiz
+            for ((k0, _) in vault) s.items["s.ext\n$k0"]?.let { s.items["s.ext\n$k0"] = Item(it.t, it.h, it.d, null) }
+            vaultRev = 0
+        }
         val have = HashMap<String, Set<String>?>()
         incoming.removeAll { (c, key, v) ->
             v != null && "$c\n$key" in live && !cs[c]!!.lean && (hv0 >= 2 || c != "link" && c != "s.link") &&
@@ -449,7 +464,12 @@ object Sync {
             }
         }
 
+        // ja nosūtīt neizdodas, ieraksti atgriežas iepriekšējā stāvoklī – nākamreiz tos sūtīs vēlreiz
+        val undo = HashMap<String, Item?>()
+        var vaultNow = vaultRev
+        var heal = false
         for (c in cs.values) {
+            if (c.append) { if (VaultExt.rev == vaultRev) continue; vaultNow = VaultExt.rev }
             val snap = runCatching { c.snap() }.getOrNull() ?: continue
             for ((key, local) in snap) {
                 val sk = c.name + "\n" + key
@@ -460,7 +480,8 @@ object Sync {
                 val h = hash(v)
                 if (prev != null && !prev.d && prev.h == h) continue
                 val at = maxOf(now, (prev?.t ?: 0) + 1) // arī tad, ja otras ierīces pulkstenis steidzas
-                s.items[sk] = Item(at, h, false, leanV(c, v))
+                undo[sk] = prev
+                s.items[sk] = Item(at, h, false, if (c.append) null else leanV(c, v))
                 pushes += makeRec(k, c.name, key, JSONObject().put("c", c.name).put("k", key).put("t", at).put("d", 0).put("v", v))
             }
             for (sk in s.items.keys.filter { it.startsWith(c.name + "\n") }) {
@@ -468,9 +489,14 @@ object Sync {
                 if (it.d) continue
                 val key = sk.substring(c.name.length + 1)
                 if (snap.containsKey(key)) continue
+                if (c.append) {
+                    if (!vaultHealed) { s.items.remove(sk); heal = true } // vienreiz palaišanas laikā: nākamajā ciklā nolasa visu no sākuma
+                    continue
+                }
                 // vēsture, kas vienkārši novecojusi vai sinhronizācija izslēgta – citās ierīcēs nedzēš
                 if (c.lean && (!a.prefs.syncHistory || (it.v?.optLong("last") ?: 0L) < histCut() + 3_600_000)) { s.items.remove(sk); continue }
                 val at = maxOf(now, it.t + 1)
+                undo[sk] = it
                 s.items[sk] = Item(at, "", true, null)
                 pushes += makeRec(k, c.name, key, JSONObject().put("c", c.name).put("k", key).put("t", at).put("d", 1))
             }
@@ -482,7 +508,12 @@ object Sync {
             pushes += makeRec(k, "tabs", s.device, JSONObject().put("c", "tabs").put("k", s.device).put("t", now).put("d", 0)
                 .put("v", JSONObject().put("name", s.name).put("platform", PLATFORM).put("time", now).put("tabs", mine).apply { curObj?.let { put("cur", it) } }))
         }
-        if (pushes.isNotEmpty() && !push(s, k, pushes)) return s.lastError
+        var sent = false
+        try { sent = pushes.isEmpty() || push(s, k, pushes) }
+        finally { if (!sent) for ((sk, it) in undo) if (it == null) s.items.remove(sk) else s.items[sk] = it }
+        if (!sent) return s.lastError
+        vaultRev = vaultNow
+        if (heal) { vaultHealed = true; seq = 0 }
         s.seq = seq
         return null
     }

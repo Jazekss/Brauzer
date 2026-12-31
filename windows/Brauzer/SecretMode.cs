@@ -141,7 +141,7 @@ public partial class MainWindow
         else Activate(comingCur != null && Tabs.Contains(comingCur) ? comingCur : Tabs[^1]);
         SecretChip.Visibility = secret ? Visibility.Visible : Visibility.Collapsed;
         try { ApplyWindowPalette(animate: true); } catch (Exception ex) { App.Log(ex); }
-        UpdateGroups(); UpdateTabWidth(); UpdateAddress();
+        UpdateGroups(); UpdateTabWidth(); UpdateAddress(); RefreshPinnedExts();
     }
 
     // ---------- Slepenās sesijas glabāšana (šifrēta ar Windows DPAPI) ----------

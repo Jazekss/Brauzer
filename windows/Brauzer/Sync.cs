@@ -185,6 +185,7 @@ public static class Sync
         }
         else k = RandomNumberGenerator.GetBytes(32);
         st = new State { K = Convert.ToBase64String(k), Endpoint = ep.TrimEnd('/'), Device = Hex(RandomNumberGenerator.GetBytes(16), 32), Name = Environment.MachineName, Others = new() };
+        vaultRev = 0; vaultHealed = false;
         Save();
         Start();
         _ = NowAsync();
@@ -250,7 +251,8 @@ public static class Sync
 
     // ---------- Kolekcijas ----------
     /// <summary>Lean – stāvoklī glabā tikai {last} (vēsture: tūkstošiem ierakstu, sync.dat paliek mazs)</summary>
-    record Coll(string Name, Func<Dictionary<string, JsonObject>> Snapshot, Action<string, JsonObject?> Apply, bool Lean = false);
+    record Coll(string Name, Func<Dictionary<string, JsonObject>> Snapshot, Action<string, JsonObject?> Apply, bool Lean = false, bool Append = false);
+    // Append – tikai pievieno un maina: ja ieraksts te pazudis, to nevis dzēš citur, bet paņem atpakaļ no servera
 
     static Coll[] Collections() => new[]
     {
@@ -260,6 +262,7 @@ public static class Sync
         new Coll("link", () => StartPage.SnapLinks(false), (k, v) => { StartPage.ApplyLink(false, k, v); linksChanged = true; }),
         new Coll("s.link", () => StartPage.SnapLinks(true), (k, v) => { StartPage.ApplyLink(true, k, v); secretLinksChanged = true; }),
         new Coll("rule", SnapRules, ApplyRule),
+        new Coll("s.ext", VaultExt.Snap, (_, _) => { }, Append: true),
         new Coll("hist", SnapHistory, ApplyHistory, Lean: true),
     };
 
@@ -389,6 +392,7 @@ public static class Sync
         return r;
     }
 
+    static long vaultRev; static bool vaultHealed;
     static long NowMs() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
     // ---------- Sūtījumi (inbox) ----------
@@ -484,6 +488,9 @@ public static class Sync
             var tabs = new Dictionary<string, JsonObject>();
             var live = new HashSet<string>(); // ieraksti, kas līdz šim te bija (ne dzēsti)
             var hv0 = s.Hv;
+            // ja nosūtīt neizdodas, ieraksti atgriežas iepriekšējā stāvoklī – nākamreiz tos sūtīs vēlreiz
+            var undo = new Dictionary<string, Item?>();
+            var vaultNow = vaultRev; var heal = false;
 
             // 1) Lejup
             var seq = s.Seq;
@@ -549,6 +556,16 @@ public static class Sync
                     if (!have.TryGetValue(c, out var h)) { try { h = colls[c].Snapshot().Keys.ToHashSet(); } catch (Exception ex) { App.Log(ex); } have[c] = h; }
                     return h;
                 }
+                // šifrēto paplašinājumu dati – visi vienā reizē. Vērtība stāvoklī paliek, līdz tā tiešām ierakstīta datubāzē
+                // (arī tie, ko vecāka versija saņēma, bet nepazina)
+                incoming.RemoveAll(x => x.coll == "s.ext");
+                var vault = s.Items.Where(x => x.Key.StartsWith("s.ext\n") && x.Value.V != null).Select(x => (x.Key[6..], x.Value.V!)).ToList();
+                if (vault.Count > 0)
+                {
+                    VaultExt.Apply(vault); // kļūda pārtrauc ciklu, un nākamreiz mēģina vēlreiz
+                    foreach (var (sk, it) in s.Items.Where(x => x.Key.StartsWith("s.ext\n"))) it.V = null;
+                    vaultRev = 0;
+                }
                 incoming.RemoveAll(x => x.v != null && !colls[x.coll].Lean && live.Contains(x.coll + "\n" + x.key) && (hv0 >= 2 || x.coll is not ("link" or "s.link")) && Have(x.coll)?.Contains(x.key) == false);
                 foreach (var (c, key, v) in incoming)
                     try { colls[c].Apply(key, v); } catch (Exception ex) { App.Log(ex); }
@@ -577,6 +594,7 @@ public static class Sync
                 var now = NowMs();
                 foreach (var c in colls.Values)
                 {
+                    if (c.Append) { if (VaultExt.Rev == vaultRev) continue; vaultNow = VaultExt.Rev; }
                     Dictionary<string, JsonObject> snap;
                     try { snap = c.Snapshot(); } catch (Exception ex) { App.Log(ex); continue; }
                     foreach (var (key, local) in snap)
@@ -589,16 +607,23 @@ public static class Sync
                         var h = Hash(v);
                         if (prev != null && !prev.D && prev.H == h) continue;
                         var at = Math.Max(now, (prev?.T ?? 0) + 1); // arī tad, ja otras ierīces pulkstenis steidzas
-                        s.Items[sk] = new Item { T = at, H = h, V = LeanV(c, v) };
+                        undo[sk] = prev;
+                        s.Items[sk] = new Item { T = at, H = h, V = c.Append ? null : LeanV(c, v) };
                         pushes.Add(MakeRec(k, c.Name, key, new JsonObject { ["c"] = c.Name, ["k"] = key, ["t"] = at, ["d"] = 0, ["v"] = v.DeepClone() }));
                     }
                     foreach (var (sk, it) in s.Items.Where(x => x.Key.StartsWith(c.Name + "\n") && !x.Value.D).ToList())
                     {
                         var key = sk[(c.Name.Length + 1)..];
                         if (snap.ContainsKey(key)) continue;
+                        if (c.Append)
+                        {
+                            if (vaultHealed) continue; // vienreiz palaišanas laikā: nākamajā ciklā nolasa visu no sākuma
+                            s.Items.Remove(sk); heal = true; continue;
+                        }
                         // vēsture, kas vienkārši novecojusi (> 30 d.) vai sinhronizācija izslēgta – nedzēš citās ierīcēs
                         if (c.Lean && (!App.S.SyncHistory || ((long?)it.V?["last"] ?? 0) < HistCut + 3600_000)) { s.Items.Remove(sk); continue; }
                         var at = Math.Max(now, it.T + 1);
+                        undo[sk] = it;
                         s.Items[sk] = new Item { T = at, D = true };
                         pushes.Add(MakeRec(k, c.Name, key, new JsonObject { ["c"] = c.Name, ["k"] = key, ["t"] = at, ["d"] = 1 }));
                     }
@@ -620,7 +645,12 @@ public static class Sync
                 }
             });
 
-            if (pushes.Count > 0 && !await PushAsync(s, k, pushes)) { Save(); return s.LastError; }
+            var sent = false;
+            try { sent = pushes.Count == 0 || await PushAsync(s, k, pushes); }
+            finally { if (!sent) foreach (var (sk, it) in undo) if (it == null) s.Items.Remove(sk); else s.Items[sk] = it; }
+            if (!sent) { Save(); return s.LastError; }
+            vaultRev = vaultNow;
+            if (heal) { vaultHealed = true; seq = 0; }
             s.Seq = seq; s.Last = NowMs(); s.LastError = "";
             Save();
             Application.Current.Dispatcher.BeginInvoke(() => { RefreshDots(); Changed?.Invoke(); });
