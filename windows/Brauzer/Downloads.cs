@@ -20,6 +20,9 @@ namespace Brauzer;
 public class DlEntry : INotifyPropertyChanged
 {
     public long Id { get; set; }
+    /// <summary>WebView2 profils, no kura lejupielādēts; privātajos sarakstu diskā neglabā</summary>
+    public string Profile { get; set; } = "Default";
+    public bool Private => Profile != "Default";
     public string Url { get; set; } = "";
     string path = "";
     public string Path { get => path; set { path = value; On(); On(nameof(FileName)); } }
@@ -28,7 +31,7 @@ public class DlEntry : INotifyPropertyChanged
     public long Received { get; set; }
     /// <summary>0 = notiek, 1 = pabeigta, 2 = neizdevās, 3 = atcelta</summary>
     int state;
-    public int State { get => state; set { state = value; On(); On(nameof(Running)); On(nameof(Done)); On(nameof(IsExt)); } }
+    public int State { get => state; set { state = value; On(); On(nameof(Running)); On(nameof(Done)); On(nameof(IsExt)); On(nameof(ShowPlain)); On(nameof(ShowPrism)); } }
     public bool Running => state == 0;
     public bool Done => state == 1;
     bool paused;
@@ -39,6 +42,20 @@ public class DlEntry : INotifyPropertyChanged
     public CoreWebView2DownloadOperation? Op { get; set; }
     /// <summary>Paša Brauzer lejupielāde (HLS straume) – atcelšanai</summary>
     public System.Threading.CancellationTokenSource? Cancel { get; set; }
+    /// <summary>Lejupielāde pa daļām (vairāki savienojumi); null – parastā</summary>
+    SplitDownload? split;
+    public SplitDownload? Split { get => split; set { split = value; On(); On(nameof(ShowPlain)); On(nameof(ShowPrism)); } }
+    /// <summary>Tikko pabeigta – krāsas saplūst</summary>
+    bool merging;
+    public bool Merging { get => merging; set { merging = value; On(); On(nameof(ShowPrism)); } }
+    public bool ShowPlain => Running && split == null;
+    public bool ShowPrism => split != null && (Running || merging);
+    /// <summary>Kāpēc lejupielāde apstājās pati</summary>
+    public string? Note { get; set; }
+    /// <summary>Pārslēdzas no parastās uz dalīto – WebView2 notikumi neattiecas</summary>
+    public bool Switching { get; set; }
+    /// <summary>Ātrumu skaita no jauna (pēc pauzes)</summary>
+    public void Rebase() { lastBytes = Received; lastAt = DateTime.Now; speed = 0; }
     long lastBytes; DateTime lastAt = DateTime.Now; double speed;
 
     ImageSource? icon;
@@ -62,10 +79,11 @@ public class DlEntry : INotifyPropertyChanged
             if (state == 0)
             {
                 if (Label != null) return Label;
-                if (paused) return L.T("Apturēts") + " · " + Fmt.Size(Received) + (Total > 0 ? " / " + Fmt.Size(Total) : "");
+                if (paused) return (Note ?? L.T("Apturēts")) + " · " + Fmt.Size(Received) + (Total > 0 ? " / " + Fmt.Size(Total) : "");
                 var s = Fmt.Size(Received) + (Total > 0 ? " / " + Fmt.Size(Total) : "");
                 if (speed > 1) s += " · " + Fmt.Size((long)speed) + "/s";
                 if (speed > 1 && Total > Received) s += " · " + L.T("atlicis {0}", Fmt.Duration(TimeSpan.FromSeconds((Total - Received) / speed)));
+                if (split?.Active > 1) s += " · " + L.T("{0} sav.", split.Active);
                 return s;
             }
             if (state == 2) return L.T("Neizdevās");
@@ -119,11 +137,25 @@ public static class Fmt
 }
 
 /// <summary>Lejupielāžu pārvaldnieks – kopīgs visiem logiem.</summary>
-public static class Downloads
+public static partial class Downloads
 {
     public static ObservableCollection<DlEntry> Items { get; } = new();
     public static event Action? Changed;
-    public static void RaiseChanged() => Changed?.Invoke();
+    public static void RaiseChanged() { Changed?.Invoke(); DropPrivate(); }
+
+    /// <summary>Ko rādīt šajā logā</summary>
+    public static IEnumerable<DlEntry> For(MainWindow w) => Items.Where(i => i.Profile != "Secret" || w.SecretMode);
+
+    /// <summary>Kad privātās cilnes aizvērtas, to lejupielādes pazūd no saraksta (faili paliek). Notiekošās pabeidz un tad noņem.</summary>
+    public static void DropPrivate()
+    {
+        var gone = Items.Where(i => i.Private && (i.State != 0 || i.Paused) && !i.Merging && !App.Windows.Any(w => w.Uses(i.Profile))).ToList();
+        if (gone.Count == 0) return;
+        foreach (var i in gone) { Cancel(i); Items.Remove(i); }
+        if (!Items.Any(i => i.Done)) Unseen = false;
+        foreach (var w in App.Windows) w.RefreshDlList();
+        Changed?.Invoke();
+    }
     /// <summary>Ir pabeigta lejupielāde, ko lietotājs vēl nav apskatījis</summary>
     public static bool Unseen { get; set; }
     static bool loaded;
@@ -136,7 +168,11 @@ public static class Downloads
         try
         {
             foreach (var d in Store.Downloads(limit: 300))
-                Items.Add(new DlEntry { Id = d.Id, Url = d.Url, Path = d.Path, Total = d.Size, Received = d.Size, State = d.State == 0 ? 2 : d.State, Started = d.Started, Ended = d.Ended });
+            {
+                var it = new DlEntry { Id = d.Id, Url = d.Url, Path = d.Path, Total = d.Size, Received = d.Size, State = d.State == 0 ? 2 : d.State, Started = d.Started, Ended = d.Ended };
+                if (d.State == 0) RestoreSplit(it);
+                Items.Add(it);
+            }
         }
         catch { }
         // agrāk lejupielādētie paplašinājumi (zip/crx) – poga "Pievienot kā paplašinājumu"
@@ -160,42 +196,48 @@ public static class Downloads
                 w.Dispatcher.BeginInvoke(() =>
                 {
                     var d = new Microsoft.Win32.SaveFileDialog { FileName = name, InitialDirectory = S.Downloads, Title = L.T("Kur saglabāt?") };
-                    if (d.ShowDialog(w) == true) { e.ResultFilePath = d.FileName; Start(w, e); }
+                    if (d.ShowDialog(w) == true) { e.ResultFilePath = d.FileName; Start(w, cw, e, File.Exists(d.FileName)); }
                     else e.Cancel = true;
                     def.Complete();
                 });
                 return;
             }
             Directory.CreateDirectory(S.Downloads);
-            e.ResultFilePath = Unique(System.IO.Path.Combine(S.Downloads, name));
-            Start(w, e);
+            e.ResultFilePath = Free(System.IO.Path.Combine(S.Downloads, name));
+            Start(w, cw, e, false);
         };
     }
 
-    internal static string Unique(string path)
+    /// <summary>Brīvs faila vārds, skaitot arī vēl nepabeigtās lejupielādes (tikai lietotnes pavedienā)</summary>
+    static string Free(string path) => Unique(path, p => File.Exists(p) || Items.Any(i => i.Running && i.Path.Equals(p, StringComparison.OrdinalIgnoreCase)));
+
+    internal static string Unique(string path) => Unique(path, File.Exists);
+    static string Unique(string path, Func<string, bool> taken)
     {
-        if (!File.Exists(path)) return path;
+        if (!taken(path)) return path;
         var dir = System.IO.Path.GetDirectoryName(path)!;
         var n = System.IO.Path.GetFileNameWithoutExtension(path);
         var ext = System.IO.Path.GetExtension(path);
         for (int i = 1; ; i++)
         {
             var p = System.IO.Path.Combine(dir, $"{n} ({i}){ext}");
-            if (!File.Exists(p)) return p;
+            if (!taken(p)) return p;
         }
     }
 
-    static void Start(MainWindow w, CoreWebView2DownloadStartingEventArgs e)
+    static void Start(MainWindow w, CoreWebView2 cw, CoreWebView2DownloadStartingEventArgs e, bool overwrite)
     {
         var op = e.DownloadOperation;
         var it = new DlEntry
         {
             Url = op.Uri, Path = e.ResultFilePath, Total = (long)(op.TotalBytesToReceive ?? 0), Started = Store.Now(), Op = op, State = 0,
+            Profile = cw.Profile.ProfileName,
         };
-        try { it.Id = Store.AddDownload(it.Url, it.Path, it.Total); } catch { }
+        if (!it.Private) try { it.Id = Store.AddDownload(it.Url, it.Path, it.Total); } catch { }
         Items.Insert(0, it);
         op.BytesReceivedChanged += (_, _) =>
         {
+            if (it.Split != null) return;
             it.Received = op.BytesReceived;
             if (op.TotalBytesToReceive is { } tot) it.Total = (long)tot;
             it.Tick();
@@ -203,7 +245,9 @@ public static class Downloads
         };
         op.StateChanged += (_, _) =>
         {
-            if (op.State == CoreWebView2DownloadState.InProgress) return;
+            if (op.State == CoreWebView2DownloadState.InProgress || it.Split != null || it.State != 0) return;
+            // pauze arī ir «Interrupted» – tā nav beigas
+            if (op.State == CoreWebView2DownloadState.Interrupted && (it.Paused || it.Switching)) return;
             it.Ended = Store.Now();
             it.Path = op.ResultFilePath;
             if (op.State == CoreWebView2DownloadState.Completed) { it.State = 1; it.Total = it.Received = op.BytesReceived; Unseen = true; }
@@ -212,23 +256,30 @@ public static class Downloads
             try { Store.FinishDownload(it.Id, it.Path, it.Total, it.State); } catch { }
             it.Refresh();
             Changed?.Invoke();
-            if (it.State != 1) return;
-            var ext = System.IO.Path.GetExtension(it.Path).ToLowerInvariant();
-            if (ext is ".zip" or ".crx")
-            {
-                // paplašinājums? – uzreiz pajautā, vai pievienot (bez apstiprinājuma nekas netiek uzstādīts)
-                var path = it.Path;
-                _ = Task.Run(() => ExtFile.Probe(path)).ContinueWith(t =>
-                {
-                    if (t.Result is { } inf) { it.Ext = inf; _ = ExtFile.OfferAsync(App.LastActive ?? w, path, it.Url, inf); }
-                    else (App.LastActive ?? w).Toast(L.T("Lejupielādēts: {0}", it.FileName));
-                }, TaskScheduler.FromCurrentSynchronizationContext());
-                return;
-            }
-            (App.LastActive ?? w).Toast(L.T("Lejupielādēts: {0}", it.FileName));
+            if (it.State == 1) Finished(w, it);
+            DropPrivate();
         };
         Changed?.Invoke();
         w.ShowDownloads();
+        _ = SplitAsync(w, cw, it, op, overwrite);
+    }
+
+    /// <summary>Paziņojums pēc pabeigšanas; paplašinājumam – jautājums, vai pievienot</summary>
+    static void Finished(MainWindow w, DlEntry it)
+    {
+        var ext = System.IO.Path.GetExtension(it.Path).ToLowerInvariant();
+        if (ext is ".zip" or ".crx")
+        {
+            // paplašinājums? – uzreiz pajautā, vai pievienot (bez apstiprinājuma nekas netiek uzstādīts)
+            var path = it.Path;
+            _ = Task.Run(() => ExtFile.Probe(path)).ContinueWith(t =>
+            {
+                if (t.Result is { } inf) { it.Ext = inf; _ = ExtFile.OfferAsync(App.LastActive ?? w, path, it.Url, inf); }
+                else (App.LastActive ?? w).Toast(L.T("Lejupielādēts: {0}", it.FileName));
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+            return;
+        }
+        (App.LastActive ?? w).Toast(L.T("Lejupielādēts: {0}", it.FileName));
     }
 
     // ---------- Darbības ----------
@@ -251,8 +302,7 @@ public static class Downloads
 
     public static void Remove(DlEntry d)
     {
-        d.Op?.Cancel();
-        d.Cancel?.Cancel();
+        Cancel(d);
         Items.Remove(d);
         try { Store.DeleteDownload(d.Id); } catch { }
         Changed?.Invoke();
@@ -273,11 +323,12 @@ public static class Downloads
 
     public static void TogglePause(DlEntry d)
     {
-        if (d.Op == null) return;
+        if (d.Split != null) { ToggleSplit(d); return; }
+        if (d.Op == null || d.Switching) return;
         try
         {
             if (d.Paused) { d.Op.Resume(); d.Paused = false; }
-            else if (d.Op.CanResume || d.Op.State == CoreWebView2DownloadState.InProgress) { d.Op.Pause(); d.Paused = true; }
+            else if (d.Op.CanResume || d.Op.State == CoreWebView2DownloadState.InProgress) { d.Paused = true; d.Op.Pause(); }
         }
         catch { }
         d.Tick();
@@ -347,7 +398,7 @@ public static class Downloads
         }
         MainWindow.MI(m, L.T("Kopēt saiti"), "", () => { try { Clipboard.SetText(d.Url); } catch { } });
         MainWindow.MI(m, L.T("Lejupielādēt vēlreiz"), "", () => w.Download(d.Url), !d.Running && d.Url.StartsWith("http"));
-        if (d.Running) MainWindow.MI(m, L.T("Atcelt"), "", () => { d.Op?.Cancel(); d.Cancel?.Cancel(); });
+        if (d.Running) MainWindow.MI(m, L.T("Atcelt"), "", () => Cancel(d));
         MainWindow.Sep(m);
         MainWindow.MI(m, L.T("Noņemt no saraksta"), "", () => Remove(d));
         MainWindow.MI(m, L.T("Dzēst failu"), "", () =>
@@ -368,7 +419,7 @@ public static class Downloads
             {
                 case "folder": ShowInFolder(d); break;
                 case "remove": Remove(d); break;
-                case "cancel": d.Op?.Cancel(); break;
+                case "cancel": Cancel(d); break;
                 case "pause": TogglePause(d); break;
                 case "addext": _ = ExtFile.OfferAsync(w, d.Path, d.Url, d.Ext); break;
             }
@@ -396,7 +447,13 @@ public static class Downloads
 
 public partial class MainWindow
 {
+    /// <summary>Vai logā vēl ir šī profila cilnes (arī tās, kas pašlaik paslēptas)</summary>
+    internal bool Uses(string profile) => profile == "Secret" ? secret : IncognitoWindow || AllTabs.Any(t => t.Incognito);
+    internal IEnumerable<BrowserTab> AllTabs => Tabs.Concat(otherTabs);
+
     Popup? dlPopup;
+    ItemsControl? dlList;
+    internal void RefreshDlList() { if (dlList != null) dlList.ItemsSource = Downloads.For(this).Take(8).ToList(); }
 
     void Downloads_Click(object sender, RoutedEventArgs e) => ShowDownloads();
 
@@ -413,8 +470,13 @@ public partial class MainWindow
         Downloads.Load();
         Downloads.Unseen = false;
         UpdateDownloadButton();
-        if (dlPopup?.IsOpen == true) return;
-        var root = new StackPanel { Width = 400 };
+        if (dlPopup?.IsOpen == true)
+        {
+            if (dlList != null) { RefreshDlList(); return; } // jaunā lejupielāde parādās arī jau atvērtā lodziņā
+            dlPopup.IsOpen = false;
+        }
+        dlList = null;
+        var root = new StackPanel { Width = 450 };
         // Virsraksts
         var head = new DockPanel { Margin = new Thickness(14, 10, 8, 6) };
         var settings = new Button { Style = (Style)FindResource("IconBtn"), Content = "", ToolTip = L.T("Lejupielāžu iestatījumi") };
@@ -426,7 +488,7 @@ public partial class MainWindow
         head.Children.Add(title);
         root.Children.Add(head);
 
-        var recent = Downloads.Items.Take(8).ToList();
+        var recent = Downloads.For(this).Take(8).ToList();
         if (recent.Count == 0)
         {
             var empty = new TextBlock { Text = L.T("Lejupielāžu vēl nav. Faili tiks saglabāti mapē:") + "\n" + S.Downloads, Margin = new Thickness(16, 6, 16, 16), TextWrapping = TextWrapping.Wrap };
@@ -438,6 +500,7 @@ public partial class MainWindow
             var list = new ItemsControl { ItemsSource = recent, ItemTemplate = (DataTemplate)FindResource("DlRow"), Margin = new Thickness(6, 0, 6, 4) };
             Downloads.WireList(list, this);
             root.Children.Add(list);
+            dlList = list;
         }
         var foot = new DockPanel { Margin = new Thickness(8, 2, 8, 8) };
         var all = new Button { Style = (Style)FindResource("LinkBtn"), Content = L.T("Visas lejupielādes") };

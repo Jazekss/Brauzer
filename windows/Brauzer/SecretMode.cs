@@ -127,6 +127,7 @@ public partial class MainWindow
         cur = null;
         Tabs.Clear();
         secret = on;
+        Dispatcher.BeginInvoke(Downloads.DropPrivate);
         var coming = otherTabs.ToList();
         var comingCur = otherCur;
         otherTabs.Clear(); otherTabs.AddRange(leaving); otherCur = leavingCur;

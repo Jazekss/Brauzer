@@ -107,6 +107,8 @@ public class Settings
     // Lejupielādes
     public string DownloadDir { get; set; } = "";
     public bool AskWhereToSave { get; set; }
+    /// <summary>Savienojumi vienai lejupielādei (1 – parastā, bez dalīšanas)</summary>
+    public int DlConnections { get; set; } = 4;
     /// <summary>Video lejupielādes serviss (VideoGrab.Services id vai paša adrese ar {url}/{id})</summary>
     public string VideoService { get; set; } = "cobalt";
     /// <summary>Paša pievienotie video servisi (adreses ar {url}/{id})</summary>

@@ -1009,5 +1009,14 @@
   "Sīkdatņu paziņojumos izvēlas «Apstiprināt visu»": "Slapukų pranešimuose pasirenka «Priimti visus»",
   "Apstiprināt, nevis noraidīt": "Patvirtinti, o ne atmesti",
   "Daudzas lapas bez piekrišanas nestrādā pareizi. Izslēgts – pārlūks paziņojumus tikai noraida.": "Daug puslapių be sutikimo veikia netinkamai. Išjungta – naršyklė pranešimus tik atmeta.",
-  "Nav drošs savienojums": "Nesaugus ryšys"
+  "Nav drošs savienojums": "Nesaugus ryšys",
+  "{0} sav.": "{0} jungt.",
+  "Ātrāka lejupielāde pa daļām": "Greitesnis atsisiuntimas dalimis",
+  "Failus no 10 MB lādē ar vairākiem savienojumiem reizē. No tāliem serveriem tas ir ātrāk; ja serveris to neatļauj, lejupielādē kā parasti.": "Failai nuo 10 MB atsiunčiami keliais ryšiais vienu metu. Iš tolimų serverių tai greičiau; jei serveris to neleidžia, atsiunčiama įprastai.",
+  "Izslēgta": "Išjungta",
+  "4 savienojumi (ieteicams)": "4 ryšiai (rekomenduojama)",
+  "8 savienojumi": "8 ryšiai",
+  "Savienojums pārtrūka": "Ryšys nutrūko",
+  "Serveris failu vairs nedod – lejupielādē no lapas vēlreiz": "Serveris failo nebeduoda – atsisiųskite iš puslapio dar kartą",
+  "Diskā nevar ierakstīt": "Nepavyksta įrašyti į diską"
 }

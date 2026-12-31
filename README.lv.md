@@ -13,6 +13,12 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 
 ## Jaunumi
 
+**Windows 0.2.39**
+- **Ātrāka lejupielāde pa daļām** (Windows): failus no 10 MB lejupielādē ar vairākiem savienojumiem reizē, ja serveris to atļauj, un progresa josla katru daļu rāda savā krāsā. Ieguvums atkarīgs no servera: vislielākais tas ir tur, kur ierobežots viena savienojuma ātrums. Ja serveris to neatbalsta, lejupielāde turpinās kā parasti. Iestatījumos: izslēgts, 4 vai 8 savienojumi.
+- Šādas lejupielādes var apturēt, un tās turpinās arī pēc Brauzer pārstartēšanas.
+- **Inkognito lejupielādes** pazūd no saraksta, kad aizver inkognito cilnes, un vēsturē netiek ierakstītas. Paši faili paliek mapē.
+- Lejupielāžu panelis ir platāks un jaunu lejupielādi parāda uzreiz, arī ja tas jau ir atvērts.
+
 **Android 0.9.24 · Windows 0.2.38**
 - **Pieteikšanās lodziņi** (Google, Facebook u.c.) atveras atsevišķā mazā logā ar vietnes adresi un paši aizveras (Windows).
 - **Sīkdatņu un privātuma logus tagad apstiprina**, nevis noraida, jo bez tā dažas lapas nestrādā. Windows iestatījumos var pārslēgt atpakaļ.
@@ -138,6 +144,7 @@ Privāts pārlūks **Android un Windows**, kas spēj mazliet vairāk, nekā izsk
 **Sekošana un saglabāšana**
 - Lapu sargi pārbauda lapas fonā un paziņo par izmaiņām.
 - Video un audio lejupielāde, arī HLS (.m3u8), saglabā MP4.
+- Lielus failus lejupielādē pa daļām ar vairākiem savienojumiem (Windows).
 
 **Lēns vai dārgs internets**
 - Taupīgais un minimālais režīms.

@@ -1009,5 +1009,14 @@
   "Sīkdatņu paziņojumos izvēlas «Apstiprināt visu»": "Chooses «Accept all» in cookie notices",
   "Apstiprināt, nevis noraidīt": "Accept instead of rejecting",
   "Daudzas lapas bez piekrišanas nestrādā pareizi. Izslēgts – pārlūks paziņojumus tikai noraida.": "Many pages do not work properly without consent. Off – the browser only rejects the notices.",
-  "Nav drošs savienojums": "Not a secure connection"
+  "Nav drošs savienojums": "Not a secure connection",
+  "{0} sav.": "{0} conn.",
+  "Ātrāka lejupielāde pa daļām": "Faster download in parts",
+  "Failus no 10 MB lādē ar vairākiem savienojumiem reizē. No tāliem serveriem tas ir ātrāk; ja serveris to neatļauj, lejupielādē kā parasti.": "Files from 10 MB are downloaded over several connections at once. This is faster from distant servers; if the server does not allow it, the download runs as usual.",
+  "Izslēgta": "Off",
+  "4 savienojumi (ieteicams)": "4 connections (recommended)",
+  "8 savienojumi": "8 connections",
+  "Savienojums pārtrūka": "Connection lost",
+  "Serveris failu vairs nedod – lejupielādē no lapas vēlreiz": "The server no longer gives this file – download it from the page again",
+  "Diskā nevar ierakstīt": "Cannot write to the disk"
 }

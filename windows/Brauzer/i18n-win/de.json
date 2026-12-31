@@ -1009,5 +1009,14 @@
   "Sīkdatņu paziņojumos izvēlas «Apstiprināt visu»": "Wählt in Cookie-Hinweisen «Alle akzeptieren»",
   "Apstiprināt, nevis noraidīt": "Annehmen statt ablehnen",
   "Daudzas lapas bez piekrišanas nestrādā pareizi. Izslēgts – pārlūks paziņojumus tikai noraida.": "Viele Seiten funktionieren ohne Zustimmung nicht richtig. Aus – der Browser lehnt die Hinweise nur ab.",
-  "Nav drošs savienojums": "Keine sichere Verbindung"
+  "Nav drošs savienojums": "Keine sichere Verbindung",
+  "{0} sav.": "{0} Verb.",
+  "Ātrāka lejupielāde pa daļām": "Schnellerer Download in Teilen",
+  "Failus no 10 MB lādē ar vairākiem savienojumiem reizē. No tāliem serveriem tas ir ātrāk; ja serveris to neatļauj, lejupielādē kā parasti.": "Dateien ab 10 MB werden über mehrere Verbindungen gleichzeitig geladen. Von entfernten Servern geht das schneller; erlaubt es der Server nicht, wird normal geladen.",
+  "Izslēgta": "Aus",
+  "4 savienojumi (ieteicams)": "4 Verbindungen (empfohlen)",
+  "8 savienojumi": "8 Verbindungen",
+  "Savienojums pārtrūka": "Verbindung unterbrochen",
+  "Serveris failu vairs nedod – lejupielādē no lapas vēlreiz": "Der Server liefert die Datei nicht mehr – bitte erneut von der Seite laden",
+  "Diskā nevar ierakstīt": "Auf den Datenträger kann nicht geschrieben werden"
 }

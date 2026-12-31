@@ -195,8 +195,8 @@ if(t==='BODY'||t==='HTML')break;}}catch(e){}return null;})(" + x.ToString(System
             var path = Downloads.Unique(Path.Combine(S.Downloads, name + ext));
             await File.WriteAllBytesAsync(path, bytes);
             Downloads.Load();
-            var it = new DlEntry { Url = url.StartsWith("data:") ? t.Url : url, Path = path, Total = bytes.Length, Received = bytes.Length, Started = Store.Now(), Ended = Store.Now(), State = 1 };
-            try { it.Id = Store.AddDownload(it.Url, it.Path, it.Total); Store.FinishDownload(it.Id, it.Path, it.Total, 1); } catch { }
+            var it = new DlEntry { Url = url.StartsWith("data:") ? t.Url : url, Path = path, Total = bytes.Length, Received = bytes.Length, Started = Store.Now(), Ended = Store.Now(), State = 1, Profile = t.Incognito ? "Incognito" : t.Secret ? "Secret" : "Default" };
+            if (!it.Private) try { it.Id = Store.AddDownload(it.Url, it.Path, it.Total); Store.FinishDownload(it.Id, it.Path, it.Total, 1); } catch { }
             Downloads.Items.Insert(0, it);
             Downloads.Unseen = true; Downloads.RaiseChanged();
             Toast(L.T("Lejupielādēts: {0}", Path.GetFileName(path)));

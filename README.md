@@ -19,6 +19,12 @@ A private browser for **Android and Windows** that does a little more than it sh
 
 ## What's new
 
+**Windows 0.2.39**
+- **Faster downloads in parts** (Windows): files from 10 MB are downloaded over several connections at once when the server allows it, and the progress bar shows each part in its own colour. The gain depends on the server: it helps most where the speed of a single connection is limited. If the server doesn't support it, the download simply continues as usual. Off, 4 or 8 connections in the settings.
+- Such downloads can be paused and continue after Brauzer is restarted.
+- **Incognito downloads** disappear from the downloads list when the incognito tabs are closed and are never written to the history. The files themselves stay in your folder.
+- The downloads panel is wider and shows a new download right away, even when it is already open.
+
 **Android 0.9.24 · Windows 0.2.38**
 - **Sign-in windows work**: «Continue with Google / Facebook» and similar windows open in their own small window with the site's address on top and close when you are done – no more empty tab (Windows).
 - **Cookie and privacy notices are now accepted** instead of rejected, because some sites break without it. Age checks are never touched. On Windows you can switch back to rejecting in the settings.
@@ -219,6 +225,7 @@ A private browser for **Android and Windows** that does a little more than it sh
 **Watching and saving**
 - Page watchers check in the background and notify you about changes.
 - Media and HLS (.m3u8) downloader, which saves MP4.
+- Large files download in parts over several connections (Windows).
 
 **Slow or expensive internet**
 - Lean and minimal modes.

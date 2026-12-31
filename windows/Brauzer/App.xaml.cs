@@ -71,6 +71,7 @@ public partial class App : Application
         var w = e.Args.Contains("--incognito") ? new MainWindow { IncognitoWindow = true } : new MainWindow { Restore = true };
         Sync.Start();
         Updates.Start();
+        Exit += (_, _) => Downloads.StopAll();
         w.StartupUrls.AddRange(urls);
         w.PlaceFromSettings();
         Windows.Add(w);

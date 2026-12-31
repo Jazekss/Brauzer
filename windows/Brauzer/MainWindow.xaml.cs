@@ -406,6 +406,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Pages.Children.Remove(t.Frame);
         (t.Page as IDisposable)?.Dispose();
         t.Web.Dispose();
+        Dispatcher.BeginInvoke(Downloads.DropPrivate);
         if (Tabs.Count == 0)
         {
             cur = null;
@@ -854,7 +855,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (!IncognitoWindow && !App.Windows.Any(w => w != this && !w.IncognitoWindow)) SaveSession();
         SaveSecretOnClose();
         StopMonitors();
+        if (openFlyout?.IsOpen == true) openFlyout.IsOpen = false; // citādi lodziņš paliktu arī pēc loga aizvēršanas
         App.Windows.Remove(this);
+        Downloads.DropPrivate();
         if (App.Windows.Count == 0) { StartPage.Flush(); MusicPlayer.Stop(); }
         foreach (var t in Tabs) (t.Page as IDisposable)?.Dispose();
     }

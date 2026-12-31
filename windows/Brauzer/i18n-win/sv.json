@@ -1009,5 +1009,14 @@
   "Sīkdatņu paziņojumos izvēlas «Apstiprināt visu»": "Väljer «Godkänn alla» i cookie-meddelanden",
   "Apstiprināt, nevis noraidīt": "Godkänn i stället för att neka",
   "Daudzas lapas bez piekrišanas nestrādā pareizi. Izslēgts – pārlūks paziņojumus tikai noraida.": "Många sidor fungerar inte rätt utan samtycke. Av – webbläsaren nekar bara.",
-  "Nav drošs savienojums": "Ingen säker anslutning"
+  "Nav drošs savienojums": "Ingen säker anslutning",
+  "{0} sav.": "{0} ansl.",
+  "Ātrāka lejupielāde pa daļām": "Snabbare nedladdning i delar",
+  "Failus no 10 MB lādē ar vairākiem savienojumiem reizē. No tāliem serveriem tas ir ātrāk; ja serveris to neatļauj, lejupielādē kā parasti.": "Filer från 10 MB laddas ned via flera anslutningar samtidigt. Det går snabbare från avlägsna servrar; om servern inte tillåter det laddas filen ned som vanligt.",
+  "Izslēgta": "Av",
+  "4 savienojumi (ieteicams)": "4 anslutningar (rekommenderas)",
+  "8 savienojumi": "8 anslutningar",
+  "Savienojums pārtrūka": "Anslutningen bröts",
+  "Serveris failu vairs nedod – lejupielādē no lapas vēlreiz": "Servern lämnar inte längre ut filen – ladda ned den från sidan igen",
+  "Diskā nevar ierakstīt": "Det går inte att skriva till disken"
 }

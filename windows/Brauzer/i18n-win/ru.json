@@ -1009,5 +1009,14 @@
   "Sīkdatņu paziņojumos izvēlas «Apstiprināt visu»": "В окнах cookie выбирает «Принять все»",
   "Apstiprināt, nevis noraidīt": "Подтверждать, а не отклонять",
   "Daudzas lapas bez piekrišanas nestrādā pareizi. Izslēgts – pārlūks paziņojumus tikai noraida.": "Многие страницы без согласия работают неправильно. Выключено – браузер только отклоняет уведомления.",
-  "Nav drošs savienojums": "Незащищённое соединение"
+  "Nav drošs savienojums": "Незащищённое соединение",
+  "{0} sav.": "{0} соед.",
+  "Ātrāka lejupielāde pa daļām": "Быстрая загрузка по частям",
+  "Failus no 10 MB lādē ar vairākiem savienojumiem reizē. No tāliem serveriem tas ir ātrāk; ja serveris to neatļauj, lejupielādē kā parasti.": "Файлы от 10 МБ загружаются через несколько соединений сразу. С удалённых серверов это быстрее; если сервер не разрешает, загрузка идёт как обычно.",
+  "Izslēgta": "Выключена",
+  "4 savienojumi (ieteicams)": "4 соединения (рекомендуется)",
+  "8 savienojumi": "8 соединений",
+  "Savienojums pārtrūka": "Соединение прервано",
+  "Serveris failu vairs nedod – lejupielādē no lapas vēlreiz": "Сервер больше не отдаёт файл – загрузите его со страницы ещё раз",
+  "Diskā nevar ierakstīt": "Не удаётся записать на диск"
 }

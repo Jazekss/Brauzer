@@ -427,6 +427,9 @@ public partial class SettingsPage : Grid, IDisposable
             if (d.ShowDialog(win) == true) { S.DownloadDir = d.FolderName; S.Save(); Refresh(); }
         }));
         Add(dl, L.T("Vienmēr jautāt, kur saglabāt"), L.T("Pirms katras lejupielādes atver saglabāšanas logu"), UI.Switch(S.AskWhereToSave, v => { S.AskWhereToSave = v; S.Save(); }));
+        var cons = new[] { 1, 4, 8 };
+        Add(dl, L.T("Ātrāka lejupielāde pa daļām"), L.T("Failus no 10 MB lādē ar vairākiem savienojumiem reizē. No tāliem serveriem tas ir ātrāk; ja serveris to neatļauj, lejupielādē kā parasti."),
+            UI.Combo(new[] { L.T("Izslēgta"), L.T("4 savienojumi (ieteicams)"), L.T("8 savienojumi") }, Math.Max(0, Array.IndexOf(cons, S.DlConnections)), i => { S.DlConnections = cons[i]; S.Save(); }));
         {
             var all = VideoGrab.All(S);
             var curId = S.VideoService.Contains('{') ? "c:" + S.VideoService : S.VideoService;
@@ -894,14 +897,14 @@ public partial class SettingsPage : Grid, IDisposable
         void Fill(string query)
         {
             q = query;
-            list.ItemsSource = Downloads.Items.Where(d => q.Length == 0 || d.FileName.Contains(q, StringComparison.OrdinalIgnoreCase) || d.Url.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+            list.ItemsSource = Downloads.For(win).Where(d => q.Length == 0 || d.FileName.Contains(q, StringComparison.OrdinalIgnoreCase) || d.Url.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
         }
         Fill("");
         var card = new Border { Child = list };
         card.SetResourceReference(StyleProperty, "Card");
         var empty = UI.Text(L.T("Lejupielāžu vēl nav."), 13, "Dim", margin: new Thickness(4, 6, 0, 0));
         var content = new StackPanel();
-        if (Downloads.Items.Count == 0) content.Children.Add(empty); else content.Children.Add(card);
+        if (!Downloads.For(win).Any()) content.Children.Add(empty); else content.Children.Add(card);
 
         var (search, _) = UI.Search(L.T("Meklēt lejupielādēs"), Fill, 360);
         var folderRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };

@@ -1009,5 +1009,14 @@
   "Sīkdatņu paziņojumos izvēlas «Apstiprināt visu»": "Valib küpsiseteadetes «Nõustu kõigiga»",
   "Apstiprināt, nevis noraidīt": "Nõustu, mitte ära keeldu",
   "Daudzas lapas bez piekrišanas nestrādā pareizi. Izslēgts – pārlūks paziņojumus tikai noraida.": "Paljud lehed ei tööta nõusolekuta õigesti. Välja lülitatult brauser ainult keeldub.",
-  "Nav drošs savienojums": "Ühendus pole turvaline"
+  "Nav drošs savienojums": "Ühendus pole turvaline",
+  "{0} sav.": "{0} ühend.",
+  "Ātrāka lejupielāde pa daļām": "Kiirem allalaadimine osadena",
+  "Failus no 10 MB lādē ar vairākiem savienojumiem reizē. No tāliem serveriem tas ir ātrāk; ja serveris to neatļauj, lejupielādē kā parasti.": "Faile alates 10 MB laaditakse alla mitme ühendusega korraga. Kaugetest serveritest on see kiirem; kui server seda ei luba, laaditakse alla tavapäraselt.",
+  "Izslēgta": "Väljas",
+  "4 savienojumi (ieteicams)": "4 ühendust (soovitatav)",
+  "8 savienojumi": "8 ühendust",
+  "Savienojums pārtrūka": "Ühendus katkes",
+  "Serveris failu vairs nedod – lejupielādē no lapas vēlreiz": "Server ei anna enam seda faili – laadi see lehelt uuesti alla",
+  "Diskā nevar ierakstīt": "Kettale ei saa kirjutada"
 }

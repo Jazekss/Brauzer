@@ -131,16 +131,16 @@ public static class YouTubeDl
             foreach (var v in vids)
             {
                 var label = $"{v.Height}p" + (v.Codecs.StartsWith("av01") ? " · AV1" : "") + "   " + Fmt0(v.Size + audio.Size);
-                MainWindow.MI(m, label, "", () => Start(w, page, info.Title, v, audio));
+                MainWindow.MI(m, label, "", () => Start(w, t, page, info.Title, v, audio));
             }
         }
-        else foreach (var p in info.Formats.Where(f => f.Progressive)) MainWindow.MI(m, $"{p.Height}p   " + Fmt0(p.Size), "", () => Start(w, page, info.Title, p, null));
+        else foreach (var p in info.Formats.Where(f => f.Progressive)) MainWindow.MI(m, $"{p.Height}p   " + Fmt0(p.Size), "", () => Start(w, t, page, info.Title, p, null));
         if (audio != null)
         {
             m.Items.Add(new Separator());
-            MainWindow.MI(m, L.T("MP3 mūzikai") + "   ≈" + Fmt0(Mp3Size(info, audio)), "\uE8D6", () => Start(w, page, info.Title, audio, null, mp3: true))
+            MainWindow.MI(m, L.T("MP3 mūzikai") + "   ≈" + Fmt0(Mp3Size(info, audio)), "\uE8D6", () => Start(w, t, page, info.Title, audio, null, mp3: true))
                 .ToolTip = L.T("Tikai skaņa MP3 formātā (192 kbit/s) – klausīties bez interneta jebkurā atskaņotājā");
-            MainWindow.MI(m, L.T("Tikai audio (M4A)") + "   " + Fmt0(audio.Size), "\uE896", () => Start(w, page, info.Title, audio, null));
+            MainWindow.MI(m, L.T("Tikai audio (M4A)") + "   " + Fmt0(audio.Size), "\uE896", () => Start(w, t, page, info.Title, audio, null));
         }
         m.IsOpen = true;
     }
@@ -159,13 +159,13 @@ public static class YouTubeDl
     /// <summary>MP3 192 kbit/s izmērs pēc ilguma</summary>
     static long Mp3Size(Info info, Fmt audio) => info.Seconds > 0 ? (long)(info.Seconds * 24_000) : audio.Size * 3 / 2;
 
-    static async void Start(MainWindow w, string page, string title, Fmt main, Fmt? audio, bool mp3 = false)
+    static async void Start(MainWindow w, BrowserTab t, string page, string title, Fmt main, Fmt? audio, bool mp3 = false)
     {
         Downloads.Load();
         var cts = new CancellationTokenSource();
         Directory.CreateDirectory(App.S.Downloads);
         var final = Unique(Path.Combine(App.S.Downloads, Safe(title) + "." + (mp3 ? "mp3" : main.Ext)));
-        var it = new DlEntry { Url = page, Path = final, Started = Store.Now(), State = 0, Cancel = cts, Total = main.Size + (audio?.Size ?? 0) };
+        var it = new DlEntry { Url = page, Path = final, Started = Store.Now(), State = 0, Cancel = cts, Total = main.Size + (audio?.Size ?? 0), Profile = t.Incognito ? "Incognito" : t.Secret ? "Secret" : "Default" };
         Downloads.Items.Insert(0, it);
         w.ShowDownloads();
         var tmpV = final + ".v.part"; var tmpA = final + ".a.part";
@@ -199,7 +199,7 @@ public static class YouTubeDl
         catch (Exception ex) { App.Log(ex); it.State = 2; (App.LastActive ?? w).Toast(L.T("Neizdevās: {0}", ex.Message)); }
         if (it.State != 1) foreach (var f in new[] { tmpV, tmpA, final + ".part" }) try { File.Delete(f); } catch { }
         it.Ended = Store.Now(); it.Cancel = null;
-        try { if (it.State == 1) it.Id = Store.AddDownload(page, it.Path, it.Total); if (it.Id > 0) Store.FinishDownload(it.Id, it.Path, it.Total, it.State); } catch { }
+        if (!it.Private) try { if (it.State == 1) it.Id = Store.AddDownload(page, it.Path, it.Total); if (it.Id > 0) Store.FinishDownload(it.Id, it.Path, it.Total, it.State); } catch { }
         it.Refresh();
         Downloads.RaiseChanged();
     }

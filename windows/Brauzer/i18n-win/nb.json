@@ -1009,5 +1009,14 @@
   "Sīkdatņu paziņojumos izvēlas «Apstiprināt visu»": "Velger «Godta alle» i varsler om informasjonskapsler",
   "Apstiprināt, nevis noraidīt": "Godta i stedet for å avvise",
   "Daudzas lapas bez piekrišanas nestrādā pareizi. Izslēgts – pārlūks paziņojumus tikai noraida.": "Mange sider virker ikke riktig uten samtykke. Av – nettleseren bare avviser varslene.",
-  "Nav drošs savienojums": "Ikke en sikker tilkobling"
+  "Nav drošs savienojums": "Ikke en sikker tilkobling",
+  "{0} sav.": "{0} tilk.",
+  "Ātrāka lejupielāde pa daļām": "Raskere nedlasting i deler",
+  "Failus no 10 MB lādē ar vairākiem savienojumiem reizē. No tāliem serveriem tas ir ātrāk; ja serveris to neatļauj, lejupielādē kā parasti.": "Filer fra 10 MB lastes ned over flere tilkoblinger samtidig. Det går raskere fra fjerne servere; hvis serveren ikke tillater det, lastes filen ned som vanlig.",
+  "Izslēgta": "Av",
+  "4 savienojumi (ieteicams)": "4 tilkoblinger (anbefalt)",
+  "8 savienojumi": "8 tilkoblinger",
+  "Savienojums pārtrūka": "Tilkoblingen ble brutt",
+  "Serveris failu vairs nedod – lejupielādē no lapas vēlreiz": "Serveren gir ikke lenger ut filen – last den ned fra siden på nytt",
+  "Diskā nevar ierakstīt": "Kan ikke skrive til disken"
 }

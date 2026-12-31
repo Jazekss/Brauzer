@@ -291,7 +291,7 @@ public static class VideoGrab
     {
         Downloads.Load();
         var cts = new CancellationTokenSource();
-        var it = new DlEntry { Url = video, Path = Path.Combine(App.S.Downloads, name + ".ts"), Started = Store.Now(), State = 0, Cancel = cts };
+        var it = new DlEntry { Url = video, Path = Path.Combine(App.S.Downloads, name + ".ts"), Started = Store.Now(), State = 0, Cancel = cts, Profile = t.Incognito ? "Incognito" : t.Secret ? "Secret" : "Default" };
         Downloads.Items.Insert(0, it);
         w.ShowDownloads();
         w.Toast(L.T("Lejupielādē straumi: {0}", name));
@@ -310,7 +310,7 @@ public static class VideoGrab
         catch (OperationCanceledException) { it.State = 3; }
         catch (Exception ex) { App.Log(ex); it.State = 2; (App.LastActive ?? w).Toast(L.T("Neizdevās: {0}", ex.Message)); }
         it.Ended = Store.Now(); it.Cancel = null;
-        try { if (it.State == 1) it.Id = Store.AddDownload(it.Url, it.Path, it.Total); if (it.Id > 0) Store.FinishDownload(it.Id, it.Path, it.Total, it.State); } catch { }
+        if (!it.Private) try { if (it.State == 1) it.Id = Store.AddDownload(it.Url, it.Path, it.Total); if (it.Id > 0) Store.FinishDownload(it.Id, it.Path, it.Total, it.State); } catch { }
         it.Refresh();
         Downloads.RaiseChanged();
     }
